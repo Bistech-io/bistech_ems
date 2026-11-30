@@ -1,5 +1,10 @@
 import { z } from 'zod';
 import { successEnvelopeSchema } from '@ems/contracts';
+import {
+  employeeProfileSchema,
+  type EmployeeProfileData,
+  type UpdateMyProfilePayload,
+} from '@/features/account/api';
 import { apiRequest } from '@/lib/api/client';
 import type {
   CreateEmployeePayload,
@@ -7,6 +12,7 @@ import type {
   DesignationOption,
   EmployeeItem,
   EmploymentStatus,
+  EmploymentType,
 } from './types';
 
 export const departmentOptionSchema = z.object({
@@ -79,6 +85,7 @@ export type OrgAttendanceItem = z.infer<typeof orgAttendanceItemSchema>;
 
 const employeesListResponseSchema = successEnvelopeSchema(z.array(employeeItemSchema));
 const employeeSingleResponseSchema = successEnvelopeSchema(employeeItemSchema);
+const employeeProfileResponseSchema = successEnvelopeSchema(employeeProfileSchema);
 const departmentsResponseSchema = successEnvelopeSchema(z.array(departmentOptionSchema));
 const designationsResponseSchema = successEnvelopeSchema(z.array(designationOptionSchema));
 const designationSingleResponseSchema = successEnvelopeSchema(designationOptionSchema);
@@ -151,16 +158,70 @@ export async function createEmployee(
   return res.data;
 }
 
+export async function fetchEmployeeById(employeeId: string): Promise<EmployeeItem> {
+  const res = await apiRequest(`/employees/${employeeId}`, {
+    method: 'GET',
+    schema: employeeSingleResponseSchema,
+  });
+  return res.data;
+}
+
+export async function fetchEmployeeProfileById(
+  employeeId: string,
+): Promise<EmployeeProfileData> {
+  const res = await apiRequest(`/employees/${employeeId}/profile`, {
+    method: 'GET',
+    schema: employeeProfileResponseSchema,
+  });
+  return res.data;
+}
+
+export async function updateEmployeeProfileById(
+  employeeId: string,
+  payload: UpdateMyProfilePayload,
+): Promise<EmployeeProfileData> {
+  const res = await apiRequest(`/employees/${employeeId}/profile`, {
+    method: 'PATCH',
+    body: payload,
+    schema: employeeProfileResponseSchema,
+  });
+  return res.data;
+}
+
+export interface UpdateEmployeePayload {
+  firstName?: string;
+  lastName?: string;
+  workEmail?: string;
+  phone?: string | null;
+  employmentType?: EmploymentType;
+  employmentStatus?: EmploymentStatus;
+  joiningDate?: string;
+  designationId?: string;
+  designationTitle?: string;
+  departmentId?: string;
+  reason?: string;
+}
+
 export async function updateEmployeeDesignation(
   employeeId: string,
+  payload: UpdateEmployeePayload,
+): Promise<EmployeeItem> {
+  const res = await apiRequest(`/employees/${employeeId}`, {
+    method: 'PATCH',
+    body: payload,
+    schema: employeeSingleResponseSchema,
+  });
+  return res.data;
+}
+
+export async function updateEmployeeAccountStatus(
+  employeeId: string,
   payload: {
-    designationId?: string;
-    designationTitle?: string;
-    departmentId?: string;
+    frozen: boolean;
     reason?: string;
   },
 ): Promise<EmployeeItem> {
-  const res = await apiRequest(`/employees/${employeeId}`, {
+  const res = await apiRequest(`/employees/${employeeId}/account-status`, {
     method: 'PATCH',
     body: payload,
     schema: employeeSingleResponseSchema,

@@ -14,6 +14,8 @@ interface AttendanceCalendarProps {
   recordsByDate: Record<string, AttendanceDayRecord>;
   onSelectDate: (dateKey: string) => void;
   onMonthChange: (year: number, month: number) => void;
+  /** 'compact' shows status dots; 'detailed' renders spacious day boxes with check-in, check-out, and working time */
+  variant?: 'compact' | 'detailed';
 }
 
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'] as const;
@@ -93,7 +95,9 @@ export function AttendanceCalendar({
   recordsByDate,
   onSelectDate,
   onMonthChange,
+  variant = 'compact',
 }: AttendanceCalendarProps) {
+  const isDetailed = variant === 'detailed';
   const availableYears = useMemo(() => {
     const base = Math.max(year, 2026);
     return [base - 3, base - 2, base - 1, base, base + 1];
@@ -186,7 +190,7 @@ export function AttendanceCalendar({
       </div>
 
       {/* Weekday Labels */}
-      <div className="mt-5 grid grid-cols-7 gap-1.5 text-center">
+      <div className={cn('mt-5 grid grid-cols-7 text-center', isDetailed ? 'gap-2' : 'gap-1.5')}>
         {WEEKDAYS.map((day) => (
           <div
             key={day}
@@ -198,10 +202,15 @@ export function AttendanceCalendar({
       </div>
 
       {/* Days Grid */}
-      <div className="mt-1 grid grid-cols-7 gap-1.5">
+      <div className={cn('mt-1.5 grid grid-cols-7', isDetailed ? 'gap-2' : 'gap-1.5')}>
         {calendarCells.map((cell, idx) => {
           if (!cell.day || !cell.dateKey) {
-            return <div key={`empty-${idx}`} className="h-11" />;
+            return (
+              <div
+                key={`empty-${idx}`}
+                className={isDetailed ? 'min-h-[96px] sm:min-h-[108px]' : 'h-11'}
+              />
+            );
           }
 
           const record = recordsByDate[cell.dateKey];
@@ -209,6 +218,101 @@ export function AttendanceCalendar({
           const isToday = cell.dateKey === todayKey;
           const isSelected = cell.dateKey === selectedDateKey;
           const style = ATTENDANCE_STATUS_STYLE[status];
+
+          if (isDetailed) {
+            const hasAttendanceMetrics =
+              status === 'present' || status === 'late' || Boolean(record?.checkInTime);
+            const checkInLabel = record?.checkInTime ?? '—';
+            const checkOutLabel = record?.checkOutTime ?? '—';
+            const workedLabel = record?.workedDuration ?? '—';
+
+            return (
+              <motion.button
+                key={cell.dateKey}
+                type="button"
+                whileTap={{ scale: 0.98 }}
+                onClick={() => onSelectDate(cell.dateKey!)}
+                aria-label={
+                  hasAttendanceMetrics
+                    ? `${cell.dateKey} — ${style.label}, In ${checkInLabel}, Out ${checkOutLabel}, Worked ${workedLabel}`
+                    : `${cell.dateKey} — ${style.label}`
+                }
+                className={cn(
+                  'relative flex min-h-[96px] sm:min-h-[108px] flex-col justify-between rounded-2xl border p-2 sm:p-2.5 text-left transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]',
+                  isSelected
+                    ? 'border-[#4CAF7D] bg-[#1F5C3A]/45 text-[#F0F5F2]'
+                    : isToday
+                      ? 'border-[#2E8B57]/70 bg-[#1A2420] text-[#F0F5F2]'
+                      : status === 'weekend' || status === 'future' || status === 'empty'
+                        ? 'border-transparent bg-[#0B0F0E]/50 text-[#6E8078] hover:border-[#23302B] hover:text-[#A3B3AC]'
+                        : 'border-[#23302B]/70 bg-[#0B0F0E]/85 text-[#F0F5F2] hover:border-[#2E8B57]/60 hover:bg-[#1A2420]',
+                )}
+              >
+                {/* Day Number & Status Indicator */}
+                <div className="flex w-full items-center justify-between gap-1">
+                  <span
+                    className={cn(
+                      'font-heading text-xs font-bold leading-none sm:text-sm',
+                      isToday && 'text-[#4CAF7D]',
+                    )}
+                  >
+                    {cell.day}
+                  </span>
+                  <span
+                    title={style.label}
+                    className={cn('h-2 w-2 shrink-0 rounded-full', style.dot)}
+                  />
+                </div>
+
+                {/* 3 Short Attendance Metrics: In / Out / Working Time */}
+                {hasAttendanceMetrics ? (
+                  <div className="mt-1.5 w-full space-y-0.5 text-[10px] leading-tight sm:text-[11px]">
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[#6E8078]">In</span>
+                      <span
+                        className={cn(
+                          'truncate font-mono font-semibold',
+                          status === 'late' ? 'text-[#F59E0B]' : 'text-[#4CAF7D]',
+                        )}
+                      >
+                        {checkInLabel}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="text-[#6E8078]">Out</span>
+                      <span className="truncate font-mono font-medium text-[#F0F5F2]">
+                        {checkOutLabel}
+                      </span>
+                    </div>
+                    <div className="flex items-center justify-between gap-1 border-t border-[#23302B]/60 pt-0.5">
+                      <span className="text-[#6E8078]">Work</span>
+                      <span className="truncate font-mono font-semibold text-[#A3B3AC]">
+                        {workedLabel}
+                      </span>
+                    </div>
+                  </div>
+                ) : status === 'absent' ? (
+                  <span className="mt-auto text-[10px] font-semibold tracking-wide text-[#EF4444]">
+                    Absent
+                  </span>
+                ) : status === 'holiday' ? (
+                  <span className="mt-auto text-[10px] font-medium text-[#38BDF8]">
+                    Holiday
+                  </span>
+                ) : status === 'weekend' ? (
+                  <span className="mt-auto text-[10px] font-medium text-[#6E8078]">
+                    Off
+                  </span>
+                ) : status === 'pending' ? (
+                  <span className="mt-auto text-[10px] font-medium text-[#A3B3AC]">
+                    Pending
+                  </span>
+                ) : (
+                  <span className="mt-auto text-[10px] text-[#6E8078]/60">—</span>
+                )}
+              </motion.button>
+            );
+          }
 
           return (
             <motion.button
