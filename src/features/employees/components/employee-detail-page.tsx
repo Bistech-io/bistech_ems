@@ -22,7 +22,6 @@ import {
   User,
   UserCog,
 } from 'lucide-react';
-import type { EmployeeProfileData } from '@/features/account/api';
 import {
   fetchOrgRoles,
   putDepartmentHead,
@@ -145,7 +144,6 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
     activeRole === 'super_admin' || can(user, 'role.manage', 'org');
 
   const [employee, setEmployee] = useState<EmployeeItem | null>(null);
-  const [sensitiveProfile, setSensitiveProfile] = useState<EmployeeProfileData | null>(null);
   const [departments, setDepartments] = useState<DepartmentOption[]>([]);
   const [designations, setDesignations] = useState<DesignationOption[]>([]);
   const [liveStatus, setLiveStatus] = useState<EmployeeLiveStatus>('available');
@@ -195,9 +193,6 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
 
   useEffect(() => {
     let cancelled = false;
-    setIsLoading(true);
-    setLoadError(null);
-
     const todayIso = new Date().toISOString().slice(0, 10);
 
     Promise.all([
@@ -213,7 +208,6 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
         setEmployee(emp);
         setDepartments(depts);
         setDesignations(desigs);
-        setSensitiveProfile(profile);
         setAvailableCustomRoles(rolesList.filter((r) => !r.isSystem));
 
         const attRecord = attendance.find((a) => a.employeeId === emp.id);
@@ -335,7 +329,6 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
         emergencyContactPhone: personalForm.emergencyContactPhone.trim() || null,
         emergencyContactRelation: personalForm.emergencyContactRelation.trim() || null,
       });
-      setSensitiveProfile(updated);
       setPersonalForm({
         personalEmail: updated.personalEmail ?? '',
         personalPhone: updated.personalPhone ?? '',

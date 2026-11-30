@@ -16,7 +16,7 @@ export default async function EmployeeProfileRoutePage({
       permission="employee.read"
       minScope="managed"
     >
-      <EmployeeDetailPage employeeId={id} />
+      <EmployeeDetailPage key={id} employeeId={id} />
     </RoleGuard>
   );
 }
