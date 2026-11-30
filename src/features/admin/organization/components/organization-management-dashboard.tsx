@@ -99,6 +99,17 @@ export function OrganizationManagementDashboard() {
     return can(user, 'org.settings.manage', 'org');
   }, [user, activeRole]);
 
+  const savedOfficeIps = useMemo(
+    () => settings?.allowedOfficeIps ?? [],
+    [settings?.allowedOfficeIps],
+  );
+  const hasUnsavedIpChanges = useMemo(
+    () =>
+      savedOfficeIps.length !== allowedOfficeIps.length ||
+      savedOfficeIps.some((ip, idx) => ip !== allowedOfficeIps[idx]),
+    [savedOfficeIps, allowedOfficeIps],
+  );
+
   useEffect(() => {
     let cancelled = false;
     fetchOrganizationSettings()
@@ -301,7 +312,7 @@ export function OrganizationManagementDashboard() {
       initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: EASE }}
-      className="space-y-6"
+      className="space-y-6 pb-24"
     >
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#23302B] pb-5">
         <h1 className="font-heading text-2xl font-bold tracking-[-0.02em] text-[#F0F5F2] md:text-3xl">
@@ -548,25 +559,32 @@ export function OrganizationManagementDashboard() {
                   </div>
                 </div>
 
-                <span
-                  className={
-                    allowedOfficeIps.length > 0
-                      ? 'inline-flex items-center gap-1.5 rounded-full border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-3 py-1 text-xs font-semibold text-[#4CAF7D]'
-                      : 'inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-3 py-1 text-xs font-semibold text-[#F59E0B]'
-                  }
-                >
-                  {allowedOfficeIps.length > 0 ? (
-                    <>
-                      <ShieldCheck className="h-3.5 w-3.5" />
-                      Enforcement Active ({allowedOfficeIps.length})
-                    </>
-                  ) : (
-                    <>
-                      <ShieldOff className="h-3.5 w-3.5" />
-                      Unrestricted
-                    </>
+                <div className="flex flex-wrap items-center gap-2">
+                  {hasUnsavedIpChanges && (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/15 px-3 py-1 text-xs font-semibold text-[#F59E0B]">
+                      Unsaved Changes
+                    </span>
                   )}
-                </span>
+                  <span
+                    className={
+                      savedOfficeIps.length > 0
+                        ? 'inline-flex items-center gap-1.5 rounded-full border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-3 py-1 text-xs font-semibold text-[#4CAF7D]'
+                        : 'inline-flex items-center gap-1.5 rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-3 py-1 text-xs font-semibold text-[#F59E0B]'
+                    }
+                  >
+                    {savedOfficeIps.length > 0 ? (
+                      <>
+                        <ShieldCheck className="h-3.5 w-3.5" />
+                        Enforcement Active ({savedOfficeIps.length})
+                      </>
+                    ) : (
+                      <>
+                        <ShieldOff className="h-3.5 w-3.5" />
+                        Unrestricted
+                      </>
+                    )}
+                  </span>
+                </div>
               </div>
 
               {currentIp && (

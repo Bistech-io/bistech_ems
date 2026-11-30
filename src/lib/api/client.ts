@@ -124,6 +124,7 @@ export async function apiRequest<TDataSchema extends z.ZodTypeAny>(
     response = await fetch(buildUrl(path), {
       method,
       credentials: 'include',
+      cache: 'no-store',
       headers,
       body: options.body !== undefined ? JSON.stringify(options.body) : undefined,
     });
