@@ -20,6 +20,10 @@ export interface AttendanceDayRecord {
   checkOutTime?: string;
   /** Raw ISO 8601 check-out timestamp */
   checkOutIso?: string | null;
+  /** Counted working duration in minutes when both check-in and check-out exist */
+  workedMinutes?: number | null;
+  /** Formatted short working duration (e.g. "8h 15m") */
+  workedDuration?: string;
   lateMinutes?: number;
   note?: string;
   isDerived?: boolean;

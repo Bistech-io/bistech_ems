@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CalendarCheck, Clock, Search, X } from 'lucide-react';
+import { CalendarCheck, Clock, Search, Timer, X } from 'lucide-react';
 import { fetchDepartments, fetchEmployees } from '@/features/employees/api';
 import type { DepartmentOption, EmployeeItem } from '@/features/employees/types';
 import { useRegisterRightDrawer } from '@/lib/ui/right-drawer';
@@ -64,14 +64,46 @@ function getMonthBounds(year: number, month: number): { from: string; to: string
   };
 }
 
-function formatTimeFromIso(iso: string | null | undefined): string | undefined {
+function formatTimeFromIso(
+  iso: string | null | undefined,
+  timezone = 'Asia/Dhaka',
+): string | undefined {
   if (!iso) return undefined;
   const parsed = new Date(iso);
   if (Number.isNaN(parsed.getTime())) return undefined;
-  return new Intl.DateTimeFormat('en-US', {
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(parsed);
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+      timeZone: timezone,
+    }).format(parsed);
+  } catch {
+    return new Intl.DateTimeFormat('en-US', {
+      hour: '2-digit',
+      minute: '2-digit',
+    }).format(parsed);
+  }
+}
+
+function computeWorkedMinutes(
+  checkInIso: string | null | undefined,
+  checkOutIso: string | null | undefined,
+): number | null {
+  if (!checkInIso || !checkOutIso) return null;
+  const start = new Date(checkInIso).getTime();
+  const end = new Date(checkOutIso).getTime();
+  if (Number.isNaN(start) || Number.isNaN(end) || end < start) return null;
+  return Math.floor((end - start) / 60_000);
+}
+
+function formatWorkedDuration(totalMinutes: number | null | undefined): string | undefined {
+  if (totalMinutes === null || totalMinutes === undefined || totalMinutes < 0) {
+    return undefined;
+  }
+  const hrs = Math.floor(totalMinutes / 60);
+  const mins = totalMinutes % 60;
+  if (hrs === 0) return `${mins}m`;
+  return mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
 }
 
 function getInitials(name: string): string {
@@ -93,9 +125,32 @@ export function EmployeeAttendanceDashboard() {
   const [searchQuery, setSearchQuery] = useState('');
   const [departmentFilter, setDepartmentFilter] = useState('');
 
-  // Slide-over employee monthly calendar state
+  // Slide-over employee monthly calendar state (2/3 screen wide drawer)
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeItem | null>(null);
-  useRegisterRightDrawer(Boolean(selectedEmployee), 576);
+  const drawerAsideRef = useRef<HTMLElement | null>(null);
+  const [drawerWidthPx, setDrawerWidthPx] = useState<number>(960);
+  useRegisterRightDrawer(Boolean(selectedEmployee), drawerWidthPx);
+
+  useEffect(() => {
+    if (!selectedEmployee) return;
+    const el = drawerAsideRef.current;
+    const measure = () => {
+      if (el) {
+        const w = Math.round(el.getBoundingClientRect().width);
+        if (w > 0) setDrawerWidthPx(w);
+      } else if (typeof window !== 'undefined') {
+        setDrawerWidthPx(Math.round(window.innerWidth * (2 / 3)));
+      }
+    };
+    measure();
+    if (el && typeof ResizeObserver !== 'undefined') {
+      const observer = new ResizeObserver(measure);
+      observer.observe(el);
+      return () => observer.disconnect();
+    }
+    window.addEventListener('resize', measure);
+    return () => window.removeEventListener('resize', measure);
+  }, [selectedEmployee]);
   const [drawerYear, setDrawerYear] = useState<number>(2026);
   const [drawerMonth, setDrawerMonth] = useState<number>(10);
   const [drawerSelectedDate, setDrawerSelectedDate] = useState<string>('2026-11-23');
@@ -196,6 +251,7 @@ export function EmployeeAttendanceDashboard() {
         }
       })
       .finally(() => {
+        clearTimeout(startTimer);
         if (!cancelled) setIsLoadingDrawer(false);
       });
 
@@ -272,6 +328,7 @@ export function EmployeeAttendanceDashboard() {
   const drawerCalendarMap = useMemo(() => {
     const map: Record<string, AttendanceDayRecord> = {};
     const daysInMonth = new Date(drawerYear, drawerMonth + 1, 0).getDate();
+    const tz = shiftSettings?.timezone ?? 'Asia/Dhaka';
 
     const byDate = new Map<string, OrgAttendanceListItem>();
     for (const rec of drawerMonthRecords) {
@@ -292,11 +349,16 @@ export function EmployeeAttendanceDashboard() {
         ) {
           map[key] = { date: key, status: 'empty', note: 'No attendance record' };
         } else {
+          const workedMinutes = computeWorkedMinutes(rec.checkInAt, rec.checkOutAt);
           map[key] = {
             date: key,
             status: rec.status,
             checkInIso: rec.checkInAt,
-            checkInTime: formatTimeFromIso(rec.checkInAt),
+            checkInTime: formatTimeFromIso(rec.checkInAt, tz),
+            checkOutIso: rec.checkOutAt ?? null,
+            checkOutTime: formatTimeFromIso(rec.checkOutAt, tz),
+            workedMinutes,
+            workedDuration: formatWorkedDuration(workedMinutes),
             lateMinutes: rec.lateMinutes,
             note: rec.note ?? undefined,
             isDerived: rec.isDerived,
@@ -314,7 +376,14 @@ export function EmployeeAttendanceDashboard() {
       }
     }
     return map;
-  }, [drawerYear, drawerMonth, drawerMonthRecords, todayKey, effectiveDrawerFirstCheckInDate]);
+  }, [
+    drawerYear,
+    drawerMonth,
+    drawerMonthRecords,
+    todayKey,
+    effectiveDrawerFirstCheckInDate,
+    shiftSettings?.timezone,
+  ]);
 
   const drawerSummary = useMemo(() => {
     const values = Object.values(drawerCalendarMap);
@@ -322,7 +391,20 @@ export function EmployeeAttendanceDashboard() {
     const late = values.filter((r) => r.status === 'late').length;
     const absent = values.filter((r) => r.status === 'absent').length;
     const attended = present + late;
-    return { present, late, absent, attended };
+    const totalWorkedMinutes = values.reduce(
+      (sum, r) => sum + (typeof r.workedMinutes === 'number' ? r.workedMinutes : 0),
+      0,
+    );
+    const hasWorkedData = values.some((r) => typeof r.workedMinutes === 'number');
+    return {
+      present,
+      late,
+      absent,
+      attended,
+      totalWorkedLabel: hasWorkedData
+        ? (formatWorkedDuration(totalWorkedMinutes) ?? '0m')
+        : '—',
+    };
   }, [drawerCalendarMap]);
 
   return (
@@ -503,11 +585,12 @@ export function EmployeeAttendanceDashboard() {
             />
 
             <motion.aside
+              ref={drawerAsideRef}
               initial={{ x: '100%' }}
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ duration: 0.26, ease: EASE }}
-              className="relative z-10 flex h-full w-full max-w-xl flex-col overflow-y-auto border-l border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
+              className="relative z-10 flex h-full w-full flex-col overflow-y-auto border-l border-[#23302B] bg-[#131A17] p-6 shadow-2xl md:w-[82vw] lg:w-[66.6667vw] lg:min-w-[780px] xl:max-w-[1240px]"
             >
               <div className="flex items-start justify-between gap-4 border-b border-[#23302B] pb-4">
                 <div className="flex items-center gap-3.5">
@@ -540,7 +623,7 @@ export function EmployeeAttendanceDashboard() {
               </div>
 
               {/* Monthly Totals */}
-              <div className="mt-5 grid grid-cols-4 gap-2.5 text-center">
+              <div className="mt-5 grid grid-cols-2 gap-2.5 text-center sm:grid-cols-5">
                 <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3">
                   <span className="text-[11px] text-[#A3B3AC]">Attended</span>
                   <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[#4CAF7D]">
@@ -581,16 +664,30 @@ export function EmployeeAttendanceDashboard() {
                     )}
                   </p>
                 </div>
+                <div className="col-span-2 rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3 sm:col-span-1">
+                  <span className="inline-flex items-center gap-1 text-[11px] text-[#A3B3AC]">
+                    <Timer className="h-3 w-3 text-[#4CAF7D]" />
+                    Total Worked
+                  </span>
+                  <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[#F0F5F2]">
+                    {isLoadingDrawer ? (
+                      <span className="mx-auto inline-block h-6 w-14 animate-pulse rounded bg-[#1A2420]" />
+                    ) : (
+                      drawerSummary.totalWorkedLabel
+                    )}
+                  </p>
+                </div>
               </div>
 
-              {/* Monthly Calendar */}
+              {/* Expanded Detailed Monthly Calendar (2/3 Screen Drawer) */}
               <div className="mt-5">
                 {isLoadingDrawer ? (
-                  <div className="flex h-72 items-center justify-center rounded-3xl border border-[#23302B] bg-[#0B0F0E]/50">
+                  <div className="flex h-[540px] items-center justify-center rounded-3xl border border-[#23302B] bg-[#0B0F0E]/50">
                     <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#23302B] border-t-[#4CAF7D]" />
                   </div>
                 ) : (
                   <AttendanceCalendar
+                    variant="detailed"
                     year={drawerYear}
                     month={drawerMonth}
                     todayKey={todayKey}
@@ -607,14 +704,29 @@ export function EmployeeAttendanceDashboard() {
 
               {/* Selected Day Detail */}
               {drawerCalendarMap[drawerSelectedDate] && (
-                <div className="mt-4 flex items-center justify-between rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 px-4 py-3 text-xs">
+                <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 px-4 py-3.5 text-xs">
                   <div>
                     <span className="font-mono text-[#A3B3AC]">{drawerSelectedDate}</span>
-                    <p className="mt-0.5 text-[#F0F5F2]">
-                      {drawerCalendarMap[drawerSelectedDate].checkInTime
-                        ? `Checked in at ${drawerCalendarMap[drawerSelectedDate].checkInTime}`
-                        : ATTENDANCE_STATUS_STYLE[drawerCalendarMap[drawerSelectedDate].status].label}
-                    </p>
+                    <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-1 text-[#F0F5F2]">
+                      <span>
+                        <span className="text-[#6E8078]">Check In: </span>
+                        <strong className="font-mono">
+                          {drawerCalendarMap[drawerSelectedDate].checkInTime ?? '—'}
+                        </strong>
+                      </span>
+                      <span>
+                        <span className="text-[#6E8078]">Check Out: </span>
+                        <strong className="font-mono">
+                          {drawerCalendarMap[drawerSelectedDate].checkOutTime ?? '—'}
+                        </strong>
+                      </span>
+                      <span>
+                        <span className="text-[#6E8078]">Working Time: </span>
+                        <strong className="font-mono text-[#4CAF7D]">
+                          {drawerCalendarMap[drawerSelectedDate].workedDuration ?? '—'}
+                        </strong>
+                      </span>
+                    </div>
                   </div>
                   <span
                     className={cn(
