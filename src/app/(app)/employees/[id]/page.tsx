@@ -1,6 +1,8 @@
 import { RoleGuard } from '@/components/auth/role-guard';
 import { EmployeeDetailPage } from '@/features/employees/components/employee-detail-page';
 
+export const instant = false;
+
 export default async function EmployeeProfileRoutePage({
   params,
 }: {
