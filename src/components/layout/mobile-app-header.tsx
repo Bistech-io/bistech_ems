@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { useCallback, useRef, useState, type PointerEvent } from 'react';
 import Link from 'next/link';
 import { useQuery } from '@tanstack/react-query';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -12,18 +12,10 @@ import { getRoleLabel } from '@/lib/auth/permissions';
 import { useAuth } from '@/providers/auth-provider';
 import { useTheme } from '@/providers/theme-provider';
 
-function getInitials(name?: string | null): string {
-  if (!name) return 'BT';
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'BT';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
 /**
  * Floating Squircle Liquid Glass sticky topbar for both mobile & desktop.
- * - Mobile: <logo> bistech <<designation>>   <theme-icon> (single icon, blends with top status bar)
- * - Desktop: <logo> bistech <<designation>>   <profile-chip> <theme-icon> <logout-icon>
+ * - Mobile: <logo> <<designation>>   <theme-icon>
+ * - Desktop: <logo> bistech (extra bold) <<designation>>   <theme-icon> <logout-icon>
  */
 export function MobileAppHeader() {
   const { user, activeRole } = useAuth();
@@ -42,8 +34,6 @@ export function MobileAppHeader() {
 
   const designationLabel =
     profileData?.designation?.title || (activeRole ? getRoleLabel(activeRole) : null);
-
-  const initials = useMemo(() => getInitials(user?.name), [user?.name]);
 
   const handlePointerMove = useCallback((event: PointerEvent<HTMLDivElement>) => {
     const el = barRef.current;
@@ -85,7 +75,7 @@ export function MobileAppHeader() {
             className="liquid-dock-caustic pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
           />
 
-          {/* Left: <logo> <name> <<designation>> */}
+          {/* Left: <logo> [bistech on desktop] <<designation>> */}
           <Link
             href="/dashboard"
             className="group relative z-10 flex min-w-0 flex-1 items-center gap-2 rounded-[12px] pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D] md:flex-none md:gap-2.5"
@@ -99,12 +89,12 @@ export function MobileAppHeader() {
               />
             </div>
 
-            <span className="font-brand brand-wordmark shrink-0 text-[15px] font-bold tracking-[0.02em] lowercase md:text-[17px]">
+            <span className="font-brand brand-wordmark hidden shrink-0 text-[18px] font-black tracking-[0.02em] lowercase md:inline">
               bistech
             </span>
 
             {designationLabel && (
-              <span className="topbar-designation-pill inline-flex max-w-[175px] items-center gap-1.5 truncate rounded-[10px] px-2 py-0.5 text-[10.5px] font-medium md:max-w-[260px] md:rounded-[11px] md:px-2.5 md:py-1 md:text-[11.5px]">
+              <span className="topbar-designation-pill inline-flex max-w-[210px] items-center gap-1.5 truncate rounded-[10px] px-2.5 py-0.5 text-[11px] font-medium md:max-w-[280px] md:rounded-[11px] md:px-2.5 md:py-1 md:text-[11.5px]">
                 <span
                   aria-hidden="true"
                   className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#4CAF7D]"
@@ -114,20 +104,8 @@ export function MobileAppHeader() {
             )}
           </Link>
 
-          {/* Right: Mobile shows 1 icon (Theme); Desktop adds profile chip + Logout */}
-          <div className="relative z-10 flex shrink-0 items-center gap-1.5 md:gap-2">
-            {user?.name && (
-              <Link
-                href="/account/profile"
-                className="topbar-profile-chip hidden h-9 items-center gap-2 rounded-[12px] px-2.5 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D] md:inline-flex"
-              >
-                <span className="topbar-avatar-badge flex h-6 w-6 shrink-0 items-center justify-center rounded-[8px] text-[10px] font-bold">
-                  {initials}
-                </span>
-                <span className="max-w-[160px] truncate">{user.name}</span>
-              </Link>
-            )}
-
+          {/* Right: 1 icon on mobile (Theme), 2 icons on desktop (Theme + Logout) */}
+          <div className="relative z-10 flex shrink-0 items-center gap-1.5">
             <motion.button
               type="button"
               whileTap={{ scale: 0.88 }}

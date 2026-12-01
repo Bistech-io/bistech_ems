@@ -562,21 +562,6 @@ html.light .mobile-header-top-veil {
   color: rgba(240, 245, 242, 0.88);
 }
 
-.topbar-profile-chip {
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  color: rgba(240, 245, 242, 0.9);
-}
-
-.topbar-profile-chip:hover {
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.topbar-avatar-badge {
-  background: rgba(46, 139, 87, 0.28);
-  color: #63cf96;
-}
-
 .mobile-header-icon-btn {
   color: rgba(255, 255, 255, 0.76);
 }
@@ -600,21 +585,6 @@ html.light .topbar-designation-pill {
   background: rgba(20, 22, 19, 0.055) !important;
   border: 1px solid rgba(20, 22, 19, 0.09) !important;
   color: #272521 !important;
-}
-
-html.light .topbar-profile-chip {
-  background: rgba(20, 22, 19, 0.045) !important;
-  border: 1px solid rgba(20, 22, 19, 0.09) !important;
-  color: #272521 !important;
-}
-
-html.light .topbar-profile-chip:hover {
-  background: rgba(20, 22, 19, 0.08) !important;
-}
-
-html.light .topbar-avatar-badge {
-  background: rgba(46, 139, 87, 0.14) !important;
-  color: #1f5c3a !important;
 }
 
 html.light .mobile-header-icon-btn {
