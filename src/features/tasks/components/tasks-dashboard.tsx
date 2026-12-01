@@ -1,7 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   AlertTriangle,
   Archive,
@@ -10,7 +10,6 @@ import {
   CheckSquare,
   Clock,
   Layers,
-  Loader2,
   Plus,
   Search,
   ShieldCheck,
@@ -45,6 +44,7 @@ import type {
   TaskItem,
   TaskPriority,
 } from '../types';
+import { ConfirmDeleteTaskModal } from './confirm-delete-task-modal';
 import { CreateTaskModal } from './create-task-modal';
 import { SubTaskProgressBar } from './sub-task-progress-bar';
 import {
@@ -999,67 +999,25 @@ export function TasksDashboard() {
       />
 
       {/* Purge 2+ Month Old Tasks Confirmation Modal (Super Admin only) */}
-      <AnimatePresence>
-        {purgeOldModalOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
-            role="dialog"
-            aria-modal="true"
-            aria-labelledby="purge-old-tasks-modal-title"
-          >
-            <motion.div
-              initial={{ opacity: 0, scale: 0.96, y: 6 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.96, y: 6 }}
-              className="w-full max-w-md rounded-2xl border border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
-            >
-              <div className="flex items-start gap-3">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/15 text-[#EF4444]">
-                  <Trash2 className="h-5 w-5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <h3
-                    id="purge-old-tasks-modal-title"
-                    className="font-heading text-base font-bold text-[#F0F5F2]"
-                  >
-                    Delete 2+ Month Old Tasks
-                  </h3>
-                  <p className="mt-1.5 text-xs leading-relaxed text-[#A3B3AC]">
-                    Are you sure you want to permanently delete all{' '}
-                    <span className="font-semibold text-[#F0F5F2]">
-                      {twoMonthsOldTasks.length}
-                    </span>{' '}
-                    tasks created more than 2 months ago? This action cannot be undone.
-                  </p>
-                </div>
-              </div>
-
-              <div className="mt-5 flex justify-end gap-2.5">
-                <button
-                  type="button"
-                  disabled={isPurgingOld}
-                  onClick={() => setPurgeOldModalOpen(false)}
-                  className="rounded-xl border border-[#23302B] px-4 py-2 text-xs font-medium text-[#A3B3AC] hover:bg-[#1A2420] hover:text-[#F0F5F2] disabled:opacity-50"
-                >
-                  Cancel
-                </button>
-                <button
-                  type="button"
-                  disabled={isPurgingOld}
-                  onClick={handleConfirmPurgeOldTasks}
-                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#EF4444] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#DC2626] disabled:opacity-50"
-                >
-                  {isPurgingOld && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                  <span>Confirm Delete All</span>
-                </button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <ConfirmDeleteTaskModal
+        open={purgeOldModalOpen}
+        titleId="purge-old-tasks-modal-title"
+        title="Delete 2+ Month Old Tasks"
+        description={
+          <>
+            Are you sure you want to permanently delete all{' '}
+            <span className="font-semibold text-[#F0F5F2]">
+              {twoMonthsOldTasks.length}
+            </span>{' '}
+            tasks created more than 2 months ago? This action cannot be undone.
+          </>
+        }
+        confirmationPhrase="yes delete all old tasks"
+        confirmButtonLabel="Confirm Delete All"
+        isDeleting={isPurgingOld}
+        onCancel={() => setPurgeOldModalOpen(false)}
+        onConfirm={handleConfirmPurgeOldTasks}
+      />
     </motion.div>
   );
 }

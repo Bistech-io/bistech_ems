@@ -1344,7 +1344,14 @@ describe('Tasks workflow & backend persistence', () => {
     await user.click(within(drawer).getByRole('button', { name: /^delete task$/i }));
 
     const confirmModal = await screen.findByRole('dialog', { name: /delete task/i });
-    await user.click(within(confirmModal).getByRole('button', { name: /confirm delete/i }));
+    const confirmDeleteBtn = within(confirmModal).getByRole('button', { name: /confirm delete/i });
+    expect(confirmDeleteBtn).toBeDisabled();
+    await user.type(
+      within(confirmModal).getByLabelText(/type yes delete this task to confirm/i),
+      'yes delete this task',
+    );
+    expect(confirmDeleteBtn).toBeEnabled();
+    await user.click(confirmDeleteBtn);
 
     await waitFor(() => {
       expect(deletedIds).toContain(recentTaskId);
@@ -1357,7 +1364,14 @@ describe('Tasks workflow & backend persistence', () => {
 
     await user.click(screen.getByRole('button', { name: /delete all 2\+ month old tasks/i }));
     const purgeModal = await screen.findByRole('dialog', { name: /delete 2\+ month old tasks/i });
-    await user.click(within(purgeModal).getByRole('button', { name: /confirm delete all/i }));
+    const confirmPurgeBtn = within(purgeModal).getByRole('button', { name: /confirm delete all/i });
+    expect(confirmPurgeBtn).toBeDisabled();
+    await user.type(
+      within(purgeModal).getByLabelText(/type yes delete all old tasks to confirm/i),
+      'yes delete all old tasks',
+    );
+    expect(confirmPurgeBtn).toBeEnabled();
+    await user.click(confirmPurgeBtn);
 
     await waitFor(() => {
       expect(purgedOld).toBe(true);
