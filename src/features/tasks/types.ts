@@ -127,6 +127,14 @@ export interface UpdateTaskPayload {
   requiresReview?: boolean;
 }
 
+export type TaskOlderThanRange = '1w' | '2w' | '1m' | '2m';
+
+export interface DeleteOldTasksFilter {
+  olderThan?: TaskOlderThanRange;
+  createdFrom?: string;
+  createdTo?: string;
+}
+
 export interface ListTasksParams {
   status?: TaskLifecycleStatus;
   priority?: TaskPriority;
@@ -138,6 +146,9 @@ export interface ListTasksParams {
   dueTo?: string;
   overdue?: 'true' | 'false';
   ageBucket?: 'recent' | 'older' | 'all';
+  olderThan?: TaskOlderThanRange;
+  createdFrom?: string;
+  createdTo?: string;
   sort?: 'dueDate' | 'priority' | 'createdAt';
   order?: 'asc' | 'desc';
   page?: number;
