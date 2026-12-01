@@ -118,7 +118,7 @@ export function AttendanceQuickPopup() {
         can(user, "attendance.self", "own");
 
     const [board, setBoard] = useState<AttendanceBoardData | null>(null);
-    const [now, setNow] = useState<Date>(() => new Date());
+    const [now, setNow] = useState<Date | null>(null);
     const [dismissedKey, setDismissedKey] = useState<string | null>(null);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -146,7 +146,10 @@ export function AttendanceQuickPopup() {
         const loadLatest = () => {
             fetchMyAttendanceBoard()
                 .then((data) => {
-                    if (!cancelled) setBoard(data);
+                    if (!cancelled) {
+                        setNow(new Date());
+                        setBoard(data);
+                    }
                 })
                 .catch(() => {
                     // Fail silently — popup should never interrupt if API is unavailable
@@ -188,7 +191,7 @@ export function AttendanceQuickPopup() {
     const hasCheckedOut = Boolean(board?.today?.checkOutAt);
 
     const activeMode: AttendancePopupMode | null = useMemo(() => {
-        if (!canSelfAttend || !board) return null;
+        if (!canSelfAttend || !board || !now) return null;
         return evaluateAttendancePopupMode({
             now,
             timezone: board.timezone || "Asia/Dhaka",
@@ -221,9 +224,10 @@ export function AttendanceQuickPopup() {
 
     const timezone = board?.timezone || "Asia/Dhaka";
     const clockParts = useMemo(
-        () => getZonedClockParts(now, timezone),
+        () => (now ? getZonedClockParts(now, timezone) : null),
         [now, timezone],
     );
+    const formattedTime = clockParts?.formattedTime ?? "";
 
     const isIpBlocked = Boolean(
         board?.networkStatus?.isRestricted && !board?.networkStatus?.isAllowed,
@@ -262,7 +266,7 @@ export function AttendanceQuickPopup() {
                 const record = await postCheckIn();
                 const timeLabel =
                     formatTimeShort(record.checkInAt, timezone) ??
-                    clockParts.formattedTime;
+                    formattedTime;
                 setBoard((prev) =>
                     prev
                         ? {
@@ -284,7 +288,7 @@ export function AttendanceQuickPopup() {
                     formatTimeShort(
                         record.checkOutAt ?? new Date().toISOString(),
                         timezone,
-                    ) ?? clockParts.formattedTime;
+                    ) ?? formattedTime;
                 setBoard((prev) =>
                     prev
                         ? {
@@ -324,7 +328,7 @@ export function AttendanceQuickPopup() {
         }
     }, [
         activeMode,
-        clockParts.formattedTime,
+        formattedTime,
         isIpBlocked,
         isSubmitting,
         successInfo,
@@ -783,7 +787,7 @@ export function AttendanceQuickPopup() {
                             <div className="flex w-full items-center justify-between gap-2 border-t border-[#23302B]/70 pt-3.5 text-[11px]">
                                 <span className="inline-flex items-center gap-1.5 font-mono text-[#A3B3AC]">
                                     <Clock className="h-3.5 w-3.5 text-[#4CAF7D]" />
-                                    <span>{clockParts.formattedTime}</span>
+                                    <span>{formattedTime}</span>
                                 </span>
 
                                 {!successInfo && (
