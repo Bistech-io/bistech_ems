@@ -2,6 +2,8 @@ import { http, HttpResponse } from 'msw';
 import {
   authMeResponseSchema,
   ERROR_CODE_HTTP_STATUS,
+  forgotPasswordRequestSchema,
+  forgotPasswordResponseSchema,
   loginRequestSchema,
   loginResponseSchema,
   logoutResponseSchema,
@@ -212,16 +214,53 @@ export const authHandlers = [
     return HttpResponse.json(payload, { status: 200 });
   }),
 
+  http.post('/api/v1/auth/forgot-password', async ({ request }) => {
+    const body = await request.json().catch(() => null);
+    const parsedReq = forgotPasswordRequestSchema.safeParse(body);
+
+    if (!parsedReq.success) {
+      return HttpResponse.json(
+        buildErrorEnvelope('VALIDATION_ERROR', 'Validation failed', [
+          { field: 'email', message: 'Valid email is required' },
+        ]),
+        { status: ERROR_CODE_HTTP_STATUS.VALIDATION_ERROR },
+      );
+    }
+
+    const payload = forgotPasswordResponseSchema.parse({
+      success: true,
+      message: 'If an account with that email exists, a password reset link has been sent.',
+      data: null,
+      meta: null,
+    });
+
+    return HttpResponse.json(payload, { status: 200 });
+  }),
+
   http.post('/api/v1/auth/reset-password', async ({ request }) => {
     const body = await request.json().catch(() => null);
     const parsedReq = resetPasswordRequestSchema.safeParse(body);
 
     if (!parsedReq.success) {
       return HttpResponse.json(
-        buildErrorEnvelope('VALIDATION_ERROR', 'Password must be 12 to 128 characters', [
-          { field: 'newPassword', message: 'Password must be 12 to 128 characters' },
+        buildErrorEnvelope('VALIDATION_ERROR', 'Password does not meet requirements', [
+          { field: 'newPassword', message: 'Password must be strong and 8-128 characters' },
         ]),
         { status: ERROR_CODE_HTTP_STATUS.VALIDATION_ERROR },
+      );
+    }
+
+    if (parsedReq.data.token === 'expired-or-invalid-token') {
+      return HttpResponse.json(
+        {
+          success: false,
+          error: {
+            code: 'INVALID_TOKEN',
+            message: 'Password reset link is invalid or has expired',
+          },
+          requestId: 'mock-req-id',
+        },
+        { status: 401 },
       );
     }
 
