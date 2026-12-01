@@ -91,8 +91,8 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
     ).toBeInTheDocument();
   });
 
-  it('shows Organization Management (/admin/organization) instead of Own Attendance for Super Admin only', () => {
-    mockPathname = '/admin/organization';
+  it('shows Employee Attendance (/attendance/employees) instead of Own Attendance for Super Admin only', () => {
+    mockPathname = '/attendance/employees';
     vi.mocked(authProvider.useAuth).mockReturnValue({
       user: {
         userId: 'u-admin',
@@ -103,7 +103,6 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
           'dashboard.read': 'org',
           'feedback.read': 'org',
           'attendance.read': 'org',
-          'org.settings.manage': 'org',
           'task.read': 'org',
         },
       },
@@ -115,8 +114,8 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
     const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
     const links = Array.from(mobileNav.querySelectorAll('a'));
     expect(links[0]).toHaveAttribute('href', '/tasks');
-    expect(links[2]).toHaveAttribute('href', '/admin/organization');
-    expect(links[2]).toHaveAttribute('aria-label', 'Organization Management');
+    expect(links[2]).toHaveAttribute('href', '/attendance/employees');
+    expect(links[2]).toHaveAttribute('aria-label', 'Employee Attendance');
     expect(links[2]).toHaveAttribute('aria-current', 'page');
   });
 
@@ -132,7 +131,7 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
           'dashboard.read': 'org',
           'feedback.read': 'org',
           'attendance.self': 'own',
-          'org.settings.manage': 'org',
+          'attendance.read': 'org',
           'task.read': 'org',
         },
       },
