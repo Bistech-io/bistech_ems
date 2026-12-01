@@ -6,7 +6,7 @@ import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'framer-motion';
 import { AlertCircle, Eye, EyeOff, Loader2, Lock, User } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+import { useForm, useWatch } from 'react-hook-form';
 import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
 import { useAuth } from '@/providers/auth-provider';
 import { useLoginMutation } from '../hooks';
@@ -58,6 +58,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
   const {
     register,
     handleSubmit,
+    control,
     setValue,
     setError,
     setFocus,
@@ -69,6 +70,11 @@ export function LoginForm({ nextPath }: LoginFormProps) {
       password: '',
     },
   });
+
+  const watchedUsername = useWatch({ control, name: 'username' });
+  const forgotPasswordHref = watchedUsername?.trim()
+    ? `/forgot-password?username=${encodeURIComponent(watchedUsername.trim())}`
+    : '/forgot-password';
 
   const isBusy = isSubmitting || loginMutation.isPending;
 
@@ -198,7 +204,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
             Password
           </label>
           <Link
-            href="/forgot-password"
+            href={forgotPasswordHref}
             className="text-xs font-medium text-[#4CAF7D] transition-colors hover:text-[#6EE7A8] focus-visible:outline-none focus-visible:underline"
           >
             Forgot password?

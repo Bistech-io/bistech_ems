@@ -221,15 +221,24 @@ export const authHandlers = [
     if (!parsedReq.success) {
       return HttpResponse.json(
         buildErrorEnvelope('VALIDATION_ERROR', 'Validation failed', [
-          { field: 'email', message: 'Valid email is required' },
+          { field: 'email', message: 'Valid username and email are required' },
         ]),
         { status: ERROR_CODE_HTTP_STATUS.VALIDATION_ERROR },
       );
     }
 
+    if (parsedReq.data.email.trim().toLowerCase() === 'wrong@bistech.io') {
+      return HttpResponse.json(
+        buildErrorEnvelope('VALIDATION_ERROR', 'Wrong email address provided for this username', [
+          { field: 'email', message: 'Wrong email address provided for this username' },
+        ]),
+        { status: ERROR_CODE_HTTP_STATUS.BAD_REQUEST },
+      );
+    }
+
     const payload = forgotPasswordResponseSchema.parse({
       success: true,
-      message: 'If an account with that email exists, a password reset link has been sent.',
+      message: 'Password reset link has been sent to your email address.',
       data: null,
       meta: null,
     });

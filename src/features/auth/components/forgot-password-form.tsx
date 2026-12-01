@@ -1,16 +1,31 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'framer-motion';
-import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, Mail } from 'lucide-react';
+import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, Mail, User } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
 import { useForgotPasswordMutation } from '../hooks';
 import { forgotPasswordRequestSchema, type ForgotPasswordRequest } from '../schemas';
 
-export function ForgotPasswordForm() {
+const LAST_USERNAME_STORAGE_KEY = 'ems_last_login_username';
+
+function readStoredUsername(): string {
+  if (typeof window === 'undefined') return '';
+  try {
+    return window.localStorage?.getItem(LAST_USERNAME_STORAGE_KEY)?.trim() ?? '';
+  } catch {
+    return '';
+  }
+}
+
+interface ForgotPasswordFormProps {
+  initialUsername?: string;
+}
+
+export function ForgotPasswordForm({ initialUsername }: ForgotPasswordFormProps) {
   const forgotPasswordMutation = useForgotPasswordMutation();
 
   const [formError, setFormError] = useState<string | null>(null);
@@ -20,6 +35,7 @@ export function ForgotPasswordForm() {
   const {
     register,
     handleSubmit,
+    setValue,
     setError,
     setFocus,
     reset,
@@ -27,6 +43,7 @@ export function ForgotPasswordForm() {
   } = useForm<ForgotPasswordRequest>({
     resolver: zodResolver(forgotPasswordRequestSchema),
     defaultValues: {
+      username: initialUsername?.trim() ?? '',
       email: '',
     },
   });
@@ -34,8 +51,14 @@ export function ForgotPasswordForm() {
   const isBusy = isSubmitting || forgotPasswordMutation.isPending;
 
   useEffect(() => {
-    setFocus('email');
-  }, [setFocus]);
+    const resolved = initialUsername?.trim() || readStoredUsername();
+    if (resolved) {
+      setValue('username', resolved, { shouldDirty: false, shouldTouch: false });
+      setFocus('email');
+    } else {
+      setFocus('username');
+    }
+  }, [initialUsername, setFocus, setValue]);
 
   useEffect(() => {
     if (formError) {
@@ -43,26 +66,45 @@ export function ForgotPasswordForm() {
     }
   }, [formError]);
 
+  function handleUsernameKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter' || e.key === 'ArrowDown') {
+      e.preventDefault();
+      setFocus('email');
+    }
+  }
+
+  function handleEmailKeyDown(e: KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'ArrowUp') {
+      e.preventDefault();
+      setFocus('username');
+    }
+  }
+
   async function onSubmit(values: ForgotPasswordRequest) {
     setFormError(null);
 
     try {
       const message = await forgotPasswordMutation.mutateAsync({
+        username: values.username.trim(),
         email: values.email.trim(),
       });
       setSubmittedMessage(
-        message ||
-          'If an account with that email exists, a password reset link has been sent.',
+        message || 'Password reset link has been sent to your email address.',
       );
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.code === 'VALIDATION_ERROR' && err.details.length > 0) {
+          let focused = false;
           for (const detail of err.details) {
-            if (detail.field === 'email') {
-              setError('email', { type: 'server', message: detail.message });
+            if (detail.field === 'username' || detail.field === 'email') {
+              setError(detail.field, { type: 'server', message: detail.message });
+              if (!focused) {
+                setFocus(detail.field);
+                focused = true;
+              }
             }
           }
-          setFormError(getErrorMessageForCode('VALIDATION_ERROR'));
+          setFormError(err.message || getErrorMessageForCode('VALIDATION_ERROR'));
         } else {
           setFormError(err.message || getErrorMessageForCode(err.code));
         }
@@ -106,12 +148,13 @@ export function ForgotPasswordForm() {
           <button
             type="button"
             onClick={() => {
+              const keptUsername = initialUsername?.trim() || readStoredUsername();
               setSubmittedMessage(null);
-              reset({ email: '' });
+              reset({ username: keptUsername, email: '' });
             }}
             className="flex h-10 w-full items-center justify-center rounded-xl text-xs font-medium text-[#A3B3AC] transition-colors hover:text-[#F0F5F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]"
           >
-            Try another email address
+            Try another account
           </button>
         </div>
       </motion.div>
@@ -128,7 +171,7 @@ export function ForgotPasswordForm() {
       className="space-y-5"
     >
       <p className="text-xs leading-relaxed text-[#A3B3AC]">
-        Enter your work email address and we will send you a link to reset your password.
+        Enter your username and registered work email address to receive a password reset link.
       </p>
 
       {formError && (
@@ -144,6 +187,34 @@ export function ForgotPasswordForm() {
         </div>
       )}
 
+      {/* Username */}
+      <div className="space-y-2">
+        <label htmlFor="forgot-username" className="block text-xs font-medium text-[#A3B3AC]">
+          Username
+        </label>
+        <div className="relative">
+          <User className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[#6E8078]" />
+          <input
+            id="forgot-username"
+            type="text"
+            autoComplete="username"
+            disabled={isBusy}
+            aria-invalid={Boolean(errors.username)}
+            aria-describedby={errors.username ? 'forgot-username-error' : undefined}
+            placeholder="Enter your username"
+            onKeyDown={handleUsernameKeyDown}
+            {...register('username')}
+            className="h-12 w-full rounded-2xl border border-[#23302B] bg-[#0B0F0E]/90 pr-4 pl-11 text-sm text-[#F0F5F2] placeholder-[#6E8078] transition-colors outline-none focus:border-[#4CAF7D] disabled:cursor-not-allowed disabled:opacity-60"
+          />
+        </div>
+        {errors.username && (
+          <p id="forgot-username-error" role="alert" className="text-xs text-[#EF4444]">
+            {errors.username.message}
+          </p>
+        )}
+      </div>
+
+      {/* Work Email */}
       <div className="space-y-2">
         <label htmlFor="forgot-email" className="block text-xs font-medium text-[#A3B3AC]">
           Work Email
@@ -158,6 +229,7 @@ export function ForgotPasswordForm() {
             aria-invalid={Boolean(errors.email)}
             aria-describedby={errors.email ? 'forgot-email-error' : undefined}
             placeholder="name@company.com"
+            onKeyDown={handleEmailKeyDown}
             {...register('email')}
             className="h-12 w-full rounded-2xl border border-[#23302B] bg-[#0B0F0E]/90 pr-4 pl-11 text-sm text-[#F0F5F2] placeholder-[#6E8078] transition-colors outline-none focus:border-[#4CAF7D] disabled:cursor-not-allowed disabled:opacity-60"
           />
