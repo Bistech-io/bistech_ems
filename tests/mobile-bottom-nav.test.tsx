@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { FloatingFeedbackButton } from '@/components/layout/floating-feedback-button';
 import { Sidebar } from '@/components/layout/sidebar';
@@ -25,13 +25,16 @@ vi.mock('@/providers/theme-provider', () => ({
   useTheme: () => ({ theme: 'dark', toggleTheme: vi.fn() }),
 }));
 
+const mockSignOut = vi.fn();
+
 vi.mock('@/features/auth/hooks', () => ({
-  useSignOut: () => ({ signOut: vi.fn(), isPending: false }),
+  useSignOut: () => ({ signOut: mockSignOut, isPending: false }),
 }));
 
 describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
   beforeEach(() => {
     mockPathname = '/board';
+    mockSignOut.mockReset();
     vi.mocked(authProvider.useAuth).mockReturnValue({
       user: {
         userId: 'u-emp',
@@ -123,5 +126,32 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
     });
     expect(feedbackLink.className).toContain('hidden');
     expect(feedbackLink.className).toContain('md:inline-flex');
+  });
+
+  it('opens a confirmation modal on Sign Out and only calls signOut after confirmation', async () => {
+    render(<Sidebar />);
+
+    // Open mobile drawer and click Sign Out inside it
+    fireEvent.click(screen.getByRole('button', { name: /Open full navigation menu/i }));
+    const drawer = await screen.findByLabelText(/Mobile Navigation Drawer/i);
+    fireEvent.click(within(drawer).getByRole('button', { name: /Sign Out/i }));
+
+    // Confirmation dialog opens; signOut has NOT been called yet
+    const dialog = await screen.findByRole('dialog');
+    expect(dialog).toHaveTextContent(/Sign out of BisTech EMS\?/i);
+    expect(mockSignOut).not.toHaveBeenCalled();
+
+    // Cancel closes dialog without signing out
+    fireEvent.click(within(dialog).getByRole('button', { name: /^Cancel$/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+    });
+    expect(mockSignOut).not.toHaveBeenCalled();
+
+    // Re-open and confirm -> signOut is called
+    fireEvent.click(within(drawer).getByRole('button', { name: /Sign Out/i }));
+    const confirmDialog = await screen.findByRole('dialog');
+    fireEvent.click(within(confirmDialog).getByRole('button', { name: /^Sign Out$/i }));
+    expect(mockSignOut).toHaveBeenCalledTimes(1);
   });
 });

@@ -14,6 +14,7 @@ import {
   Sun,
   X,
 } from 'lucide-react';
+import { LogoutConfirmModal } from '@/components/layout/logout-confirm-modal';
 import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
 import {
   ACCOUNT_NAV_ITEMS,
@@ -62,6 +63,7 @@ export function Sidebar() {
   const [isHovered, setIsHovered] = useState(false);
   const [isPinned, setIsPinned] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
 
   const isExpanded = isHovered || isPinned;
@@ -73,14 +75,14 @@ export function Sidebar() {
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setMobileOpen(false);
+      if (e.key === 'Escape' && !logoutConfirmOpen) setMobileOpen(false);
     };
     window.addEventListener('keydown', handleKey);
     return () => {
       document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKey);
     };
-  }, [mobileOpen]);
+  }, [mobileOpen, logoutConfirmOpen]);
 
   const toggleSubmenu = useCallback((id: string) => {
     setOpenGroups((prev) => ({
@@ -455,7 +457,7 @@ export function Sidebar() {
             <button
               type="button"
               disabled={isSigningOut}
-              onClick={() => signOut(onNavigate)}
+              onClick={() => setLogoutConfirmOpen(true)}
               title={!expanded ? 'Sign Out' : undefined}
               className="flex h-11 w-full items-center gap-3 rounded-2xl px-3 text-sm font-medium text-[#A3B3AC] transition-colors duration-150 hover:bg-[#EF4444]/10 hover:text-[#EF4444] disabled:opacity-50"
             >
@@ -536,6 +538,20 @@ export function Sidebar() {
           </>
         )}
       </AnimatePresence>
+
+      {/* Sign Out Confirmation Modal */}
+      <LogoutConfirmModal
+        open={logoutConfirmOpen}
+        isPending={isSigningOut}
+        userName={user?.name}
+        onCancel={() => setLogoutConfirmOpen(false)}
+        onConfirm={() => {
+          signOut(() => {
+            setLogoutConfirmOpen(false);
+            setMobileOpen(false);
+          });
+        }}
+      />
     </>
   );
 }

@@ -30,11 +30,11 @@ interface DockSlot {
   href?: string;
 }
 
-const LIQUID_LENS_SPRING = {
+const CUTE_SPRING = {
   type: 'spring' as const,
-  stiffness: 390,
-  damping: 28,
-  mass: 0.72,
+  stiffness: 460,
+  damping: 22,
+  mass: 0.65,
 };
 
 const DOCK_EASE = [0.22, 1, 0.36, 1] as const;
@@ -137,28 +137,28 @@ export function MobileBottomNav({
         <nav
           key="mobile-bottom-nav"
           aria-label="Mobile Quick Navigation"
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[calc(0.9rem+env(safe-area-inset-bottom,0px))] pt-3 md:hidden"
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[calc(0.85rem+env(safe-area-inset-bottom,0px))] pt-2 md:hidden"
         >
           <motion.div
             ref={dockRef}
             onPointerMove={handlePointerMove}
             onPointerLeave={handlePointerLeave}
-            initial={{ y: 76, opacity: 0, scale: 0.94 }}
+            initial={{ y: 64, opacity: 0, scale: 0.9 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 76, opacity: 0, scale: 0.94 }}
-            transition={{ duration: 0.28, ease: DOCK_EASE }}
-            className="liquid-dock-shell pointer-events-auto relative h-[60px] w-full max-w-[368px] overflow-hidden rounded-full border border-white/25 bg-white/15 p-1.5 backdrop-blur-2xl"
+            exit={{ y: 64, opacity: 0, scale: 0.9 }}
+            transition={{ duration: 0.26, ease: DOCK_EASE }}
+            className="liquid-dock-shell pointer-events-auto relative h-[48px] w-fit overflow-hidden rounded-full px-2 py-1"
           >
             {/* Specular curved top highlight arc */}
             <span
               aria-hidden="true"
-              className="liquid-dock-sheen pointer-events-none absolute inset-x-3 top-[1px] z-0 h-[44%] rounded-full"
+              className="liquid-dock-sheen pointer-events-none absolute inset-x-3 top-[1px] z-0 h-[42%] rounded-full"
             />
 
             {/* Top edge Fresnel glass hairline glint */}
             <span
               aria-hidden="true"
-              className="liquid-dock-glint pointer-events-none absolute inset-x-8 top-0 z-0 h-[1px]"
+              className="liquid-dock-glint pointer-events-none absolute inset-x-6 top-0 z-0 h-[1px]"
             />
 
             {/* Interactive touch/pointer specular caustic */}
@@ -167,31 +167,42 @@ export function MobileBottomNav({
               className="liquid-dock-caustic pointer-events-none absolute inset-0 z-0 rounded-full"
             />
 
-            {/* Dedicated 5-column nav grid (isolated from decorative layers) */}
-            <div className="relative z-10 grid h-full w-full grid-cols-5 items-center">
+            {/* Compact 5-column icon dock */}
+            <div className="relative z-10 grid h-full grid-cols-5 items-center gap-0.5">
               {slots.map((slot) => {
                 const Icon = slot.icon;
                 const isActive = activeSlotId === slot.id;
 
                 const innerContent = (
-                  <motion.span
-                    whileTap={{ scale: isActive ? 1.16 : 0.86 }}
-                    animate={{
-                      scale: isActive ? 1.34 : 1,
-                      y: isActive ? -1 : 0,
-                    }}
-                    transition={LIQUID_LENS_SPRING}
-                    className="relative z-10 flex h-10 w-10 items-center justify-center"
-                  >
-                    <Icon
-                      className="h-[22px] w-[22px]"
-                      strokeWidth={isActive ? 2.45 : 1.75}
-                    />
-                  </motion.span>
+                  <div className="relative flex h-full w-full flex-col items-center justify-center">
+                    <motion.span
+                      whileTap={{ scale: isActive ? 1.12 : 0.84 }}
+                      animate={{
+                        scale: isActive ? 1.28 : 1,
+                        y: isActive ? -2 : 0,
+                      }}
+                      transition={CUTE_SPRING}
+                      className="flex items-center justify-center"
+                    >
+                      <Icon
+                        className="h-[19px] w-[19px]"
+                        strokeWidth={isActive ? 2.45 : 1.8}
+                      />
+                    </motion.span>
+
+                    {isActive && (
+                      <motion.span
+                        layoutId="mobile-cute-dot"
+                        transition={CUTE_SPRING}
+                        aria-hidden="true"
+                        className="liquid-dock-dot pointer-events-none absolute bottom-[2px] h-[3.5px] w-[3.5px] rounded-full"
+                      />
+                    )}
+                  </div>
                 );
 
                 const itemClassName = cn(
-                  'liquid-dock-item relative flex h-full w-full items-center justify-center rounded-full select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60',
+                  'liquid-dock-item relative flex h-10 w-11 items-center justify-center rounded-full select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60',
                   isActive ? 'liquid-dock-item-active' : 'liquid-dock-item-idle',
                 );
 
