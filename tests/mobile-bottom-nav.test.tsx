@@ -222,4 +222,36 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
     fireEvent.click(within(confirmDialog).getByRole('button', { name: /^Sign Out$/i }));
     expect(mockSignOut).toHaveBeenCalledTimes(1);
   });
+
+  it('shows only the floating glass capsule without icons before role finishes loading', () => {
+    vi.mocked(authProvider.useAuth).mockReturnValue({
+      user: null,
+      activeRole: null,
+      isLoading: true,
+    } as unknown as ReturnType<typeof authProvider.useAuth>);
+
+    render(<Sidebar />);
+
+    const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
+    expect(mobileNav).toBeInTheDocument();
+    expect(mobileNav.querySelectorAll('button, a')).toHaveLength(0);
+  });
+
+  it('immediately highlights a clicked icon before pathname finishes updating', () => {
+    mockPathname = '/board';
+    render(<Sidebar />);
+
+    const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
+    const tasksLink = within(mobileNav).getByRole('link', { name: /^Tasks$/i });
+    const boardLink = within(mobileNav).getByRole('link', { name: /Public Board/i });
+
+    expect(boardLink).toHaveAttribute('aria-current', 'page');
+    expect(tasksLink).not.toHaveAttribute('aria-current', 'page');
+
+    // Tap Tasks while pathname is still '/board' -> Tasks immediately becomes active
+    fireEvent.click(tasksLink);
+
+    expect(tasksLink).toHaveAttribute('aria-current', 'page');
+    expect(boardLink).not.toHaveAttribute('aria-current', 'page');
+  });
 });
