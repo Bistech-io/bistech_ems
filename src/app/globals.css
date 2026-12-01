@@ -529,19 +529,22 @@ html.light .role-perm-row-checked:hover .role-perm-key {
     inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
-.mobile-header-ems-badge {
-  background: linear-gradient(135deg, rgba(46, 139, 87, 0.34) 0%, rgba(31, 92, 58, 0.24) 100%);
-  border: 1px solid rgba(76, 175, 125, 0.42);
-  color: #63cf96;
-  box-shadow: 0 0 12px -4px rgba(76, 175, 125, 0.65);
+.mobile-header-divider {
+  background-color: rgba(255, 255, 255, 0.2);
 }
 
-.mobile-header-toggle {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.06) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow:
-    0 4px 12px -4px rgba(0, 0, 0, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+.mobile-header-designation {
+  color: rgba(255, 255, 255, 0.62);
+}
+
+.mobile-header-icon-btn {
+  color: rgba(255, 255, 255, 0.72);
+}
+
+.mobile-header-icon-btn:hover,
+.mobile-header-icon-btn:active {
+  background-color: rgba(255, 255, 255, 0.1);
+  color: #ffffff;
 }
 
 html.light .mobile-header-top-veil {
@@ -562,20 +565,22 @@ html.light .mobile-header-logo {
     inset 0 1px 0 rgba(255, 255, 255, 1) !important;
 }
 
-html.light .mobile-header-ems-badge {
-  background: linear-gradient(135deg, rgba(46, 139, 87, 0.14) 0%, rgba(46, 139, 87, 0.08) 100%) !important;
-  border: 1px solid rgba(46, 139, 87, 0.34) !important;
-  color: #1f5c3a !important;
-  box-shadow: none !important;
+html.light .mobile-header-divider {
+  background-color: rgba(20, 22, 19, 0.18) !important;
 }
 
-html.light .mobile-header-toggle {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0.42) 100%) !important;
-  border: 1px solid rgba(255, 255, 255, 0.95) !important;
-  box-shadow:
-    0 4px 12px -4px rgba(24, 28, 25, 0.15),
-    0 0 0 1px rgba(24, 28, 25, 0.07),
-    inset 0 1px 0 rgba(255, 255, 255, 1) !important;
+html.light .mobile-header-designation {
+  color: rgba(24, 25, 23, 0.58) !important;
+}
+
+html.light .mobile-header-icon-btn {
+  color: rgba(24, 25, 23, 0.66) !important;
+}
+
+html.light .mobile-header-icon-btn:hover,
+html.light .mobile-header-icon-btn:active {
+  background-color: rgba(20, 22, 19, 0.07) !important;
+  color: #141513 !important;
 }
 
 /* Outer floating vessel: true monochrome Liquid Glass with clear refraction */
