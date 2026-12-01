@@ -13,7 +13,6 @@ import { AnimatePresence, motion } from "framer-motion";
 import {
     CheckCircle2,
     Clock,
-    Fingerprint,
     Loader2,
     ShieldAlert,
     Sunrise,
@@ -491,45 +490,11 @@ export function AttendanceQuickPopup() {
 
                             {/* Center Glossy Brand-Colored Fingerprint Icon + Active-Only Circular Progress Ring */}
                             <div className="relative mt-5 mb-3 flex items-center justify-center p-2">
-                                {/* Inline SVG Gradients for Glossy Brand-Colored Fingerprint Stroke */}
-                                <svg
-                                    aria-hidden="true"
-                                    className="pointer-events-none absolute h-0 w-0 overflow-hidden"
-                                    focusable="false"
-                                >
-                                    <defs>
-                                        <linearGradient
-                                            id="bistech-fp-checkin"
-                                            x1="15%"
-                                            y1="0%"
-                                            x2="85%"
-                                            y2="100%"
-                                        >
-                                            <stop offset="0%" stopColor="#86EFAC" />
-                                            <stop offset="35%" stopColor="#4CAF7D" />
-                                            <stop offset="72%" stopColor="#2E8B57" />
-                                            <stop offset="100%" stopColor="#1D643D" />
-                                        </linearGradient>
-                                        <linearGradient
-                                            id="bistech-fp-checkout"
-                                            x1="15%"
-                                            y1="0%"
-                                            x2="85%"
-                                            y2="100%"
-                                        >
-                                            <stop offset="0%" stopColor="#FDE68A" />
-                                            <stop offset="35%" stopColor="#F59E0B" />
-                                            <stop offset="72%" stopColor="#D97706" />
-                                            <stop offset="100%" stopColor="#B45309" />
-                                        </linearGradient>
-                                    </defs>
-                                </svg>
-
                                 {/* Circular 2.5s Hold Progress Bar: hidden when idle, visible only while progress is active */}
                                 <svg
                                     aria-hidden="true"
                                     viewBox="0 0 176 176"
-                                    className="pointer-events-none absolute h-[160px] w-[160px] -rotate-90 overflow-visible transition-opacity duration-200 sm:h-[172px] sm:w-[172px]"
+                                    className="pointer-events-none absolute h-[160px] w-[160px] -rotate-90 overflow-visible transition-opacity duration-300 sm:h-[172px] sm:w-[172px]"
                                     style={{ opacity: showProgressRing ? 1 : 0 }}
                                 >
                                     <circle
@@ -598,8 +563,8 @@ export function AttendanceQuickPopup() {
                                     animate={{ scale: isHolding ? 0.94 : 1 }}
                                     transition={{
                                         type: "spring",
-                                        stiffness: 420,
-                                        damping: 24,
+                                        stiffness: 260,
+                                        damping: 26,
                                     }}
                                     aria-label={
                                         successInfo
@@ -721,21 +686,26 @@ export function AttendanceQuickPopup() {
                                                 }}
                                                 className="relative z-20 flex h-full w-full items-center justify-center p-4"
                                             >
-                                                {/* Glossy Brand-Colored Fingerprint Icon: dimmed base + rising glossy scan fill */}
-                                                <span className="attendance-glossy-fp relative flex h-[104px] w-[104px] items-center justify-center sm:h-[114px] sm:w-[114px]">
-                                                    <Fingerprint
-                                                        stroke={
-                                                            isCheckOut
-                                                                ? "url(#bistech-fp-checkout)"
-                                                                : "url(#bistech-fp-checkin)"
-                                                        }
+                                                {/* Glossy Brand-Colored Fingerprint SVG: dimmed base + rising glossy scan fill */}
+                                                <span
+                                                    className={cn(
+                                                        "attendance-glossy-fp relative flex h-[108px] w-[96px] items-center justify-center sm:h-[118px] sm:w-[105px]",
+                                                        isCheckOut &&
+                                                            "attendance-glossy-fp-checkout",
+                                                    )}
+                                                >
+                                                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                    <img
+                                                        src="/fingerprint.svg"
+                                                        alt=""
+                                                        aria-hidden="true"
+                                                        draggable={false}
                                                         className={cn(
-                                                            "h-full w-full transition-opacity duration-200",
+                                                            "pointer-events-none h-full w-full select-none object-contain transition-opacity duration-300",
                                                             isHolding
                                                                 ? "opacity-28"
                                                                 : "opacity-100",
                                                         )}
-                                                        strokeWidth={1.55}
                                                     />
                                                     {isHolding && (
                                                         <span
@@ -745,14 +715,13 @@ export function AttendanceQuickPopup() {
                                                                 clipPath: `inset(${((1 - holdProgress) * 100).toFixed(1)}% 0 0 0)`,
                                                             }}
                                                         >
-                                                            <Fingerprint
-                                                                stroke={
-                                                                    isCheckOut
-                                                                        ? "url(#bistech-fp-checkout)"
-                                                                        : "url(#bistech-fp-checkin)"
-                                                                }
-                                                                className="h-full w-full"
-                                                                strokeWidth={1.8}
+                                                            {/* eslint-disable-next-line @next/next/no-img-element */}
+                                                            <img
+                                                                src="/fingerprint.svg"
+                                                                alt=""
+                                                                aria-hidden="true"
+                                                                draggable={false}
+                                                                className="pointer-events-none h-full w-full select-none object-contain"
                                                             />
                                                         </span>
                                                     )}

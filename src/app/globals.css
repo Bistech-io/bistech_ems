@@ -997,26 +997,38 @@ html.light .attendance-popup-close:hover {
 }
 
 .attendance-scanner-beam {
-    animation: attendanceScannerSweep 2.4s ease-in-out infinite;
+    animation: attendanceScannerSweep 4.2s ease-in-out infinite;
 }
 
 .attendance-scanner-glow {
-    animation: attendanceScannerGlowSweep 2.4s ease-in-out infinite;
+    animation: attendanceScannerGlowSweep 4.2s ease-in-out infinite;
 }
 
 .attendance-scan-ripple {
-    animation: attendanceScanRipple 2.2s cubic-bezier(0.22, 1, 0.36, 1)
+    animation: attendanceScanRipple 3.8s cubic-bezier(0.22, 1, 0.36, 1)
         infinite;
 }
 
-/* Crisp glossy depth highlight on the brand-colored fingerprint icon */
+/* Crisp glossy depth highlight on the brand-colored fingerprint SVG */
 .attendance-glossy-fp {
-    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.28))
-        drop-shadow(0 -1px 1px rgba(255, 255, 255, 0.2));
+    filter: drop-shadow(0 3px 6px rgba(0, 0, 0, 0.32))
+        drop-shadow(0 -1px 1px rgba(255, 255, 255, 0.22));
+}
+
+.attendance-glossy-fp-checkout {
+    filter: hue-rotate(-110deg) saturate(1.45) brightness(1.06)
+        drop-shadow(0 3px 6px rgba(0, 0, 0, 0.32))
+        drop-shadow(0 -1px 1px rgba(255, 255, 255, 0.22));
 }
 
 html.light .attendance-glossy-fp {
-    filter: drop-shadow(0 3px 5px rgba(24, 28, 25, 0.14))
+    filter: drop-shadow(0 3px 6px rgba(24, 28, 25, 0.16))
+        drop-shadow(0 -1px 1px rgba(255, 255, 255, 0.85)) !important;
+}
+
+html.light .attendance-glossy-fp-checkout {
+    filter: hue-rotate(-110deg) saturate(1.45) brightness(1.04)
+        drop-shadow(0 3px 6px rgba(24, 28, 25, 0.16))
         drop-shadow(0 -1px 1px rgba(255, 255, 255, 0.85)) !important;
 }
 
