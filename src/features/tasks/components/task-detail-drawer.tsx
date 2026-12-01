@@ -16,7 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import type { EmployeeItem } from '@/features/employees/types';
-import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
+import { formatApiErrorMessage } from '@/lib/api/errors';
 import { useRegisterRightDrawer } from '@/lib/ui/right-drawer';
 import { cn } from '@/lib/utils';
 import {
@@ -308,13 +308,9 @@ export function TaskDetailDrawer({
       );
     } catch (err) {
       setSelectedStatus(prevStatus);
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message || getErrorMessageForCode(err.code));
-      } else if (err instanceof Error && err.message) {
-        setErrorMessage(err.message);
-      } else {
-        setErrorMessage('Failed to update task status. Please try again.');
-      }
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to update task status. Please try again.'),
+      );
     } finally {
       setIsUpdatingStatus(false);
     }
@@ -356,11 +352,9 @@ export function TaskDetailDrawer({
       setReviewNote('');
       setReviewSentNotice(`Review request sent to ${targetLabel}.`);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message || getErrorMessageForCode(err.code));
-      } else {
-        setErrorMessage('Failed to send review request. Please try again.');
-      }
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to send review request. Please try again.'),
+      );
     } finally {
       setIsSendingReview(false);
     }
@@ -389,11 +383,9 @@ export function TaskDetailDrawer({
       });
       setEntryBody('');
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message || getErrorMessageForCode(err.code));
-      } else {
-        setErrorMessage('Failed to post comment. Please try again.');
-      }
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to post comment. Please try again.'),
+      );
     } finally {
       setIsPostingComment(false);
     }
@@ -416,11 +408,9 @@ export function TaskDetailDrawer({
       await onTaskAssignedToEmployee(activeTask.id, targetEmp);
       setAssignNotice(`Assigned to ${targetEmp.fullName} (${targetEmp.employeeCode}).`);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message || getErrorMessageForCode(err.code));
-      } else {
-        setErrorMessage('Failed to assign task. Please try again.');
-      }
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to assign task. Please try again.'),
+      );
     } finally {
       setIsAssigning(false);
     }
@@ -450,11 +440,9 @@ export function TaskDetailDrawer({
       onTaskUpdated(merged);
       setEditMode(false);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message || getErrorMessageForCode(err.code));
-      } else {
-        setErrorMessage('Failed to save task changes. Please try again.');
-      }
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to save task changes. Please try again.'),
+      );
     } finally {
       setIsSavingEdit(false);
     }
@@ -473,11 +461,9 @@ export function TaskDetailDrawer({
       onTaskCancelled(activeTask.id, reason);
       setShowCancelBox(false);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message || getErrorMessageForCode(err.code));
-      } else {
-        setErrorMessage('Failed to cancel task. Please try again.');
-      }
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to cancel task. Please try again.'),
+      );
     } finally {
       setIsCancelling(false);
     }

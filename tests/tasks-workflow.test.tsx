@@ -36,15 +36,16 @@ function setupTaskApiHandlers(options?: { failStatusWithConflict?: boolean }) {
     assigns: [] as Array<{ taskId: string; assigneeId: string }>,
     reviews: [] as Array<{ taskId: string; targetRole: string; note?: string }>,
     comments: [] as Array<{ taskId: string; body: string }>,
+    creates: [] as Array<Record<string, unknown>>,
   };
 
   let tasks = [
     {
       id: TASK_1_ID,
       title: 'Fix payment webhook',
-      description: 'Ensure idempotency works.',
+      description: 'Ensure idempotency works.' as string | null,
       priority: 'high',
-      dueDate: '2026-12-10',
+      dueDate: '2026-12-10' as string | null,
       assignmentType: 'self',
       requiresReview: true,
       status: 'active',
@@ -295,6 +296,51 @@ function setupTaskApiHandlers(options?: { failStatusWithConflict?: boolean }) {
         { status: 201 },
       );
     }),
+    http.post('/api/v1/tasks', async ({ request }) => {
+      const body = (await request.json()) as Record<string, unknown>;
+      calls.creates.push(body);
+      if (body.title === 'Trigger server validation') {
+        return HttpResponse.json(
+          {
+            success: false,
+            error: {
+              code: 'VALIDATION_ERROR',
+              message: 'Validation failed',
+              details: [{ field: 'dueDate', message: 'dueDate cannot be in the past' }],
+            },
+            requestId: 'req-400',
+          },
+          { status: 400 },
+        );
+      }
+      const createdTask = {
+        id: '77777777-7777-4777-8777-777777777777',
+        title: String(body.title),
+        description: (body.description as string | undefined) ?? null,
+        priority: String(body.priority ?? 'medium'),
+        dueDate: (body.dueDate as string | undefined) ?? null,
+        assignmentType: String(body.assignmentType ?? 'self'),
+        requiresReview: Boolean(body.requiresReview),
+        status: 'active',
+        department: { id: DEPT_ID, name: 'Engineering' },
+        team: null,
+        creator: { id: 'user-admin', displayName: 'Admin User' },
+        progress: { done: 0, total: 1 },
+        assignments: [
+          {
+            id: ASG_1_ID,
+            status: 'todo',
+            employee: { id: EMP_ID, employeeCode: 'BST-10003', fullName: 'Mehedi Alam' },
+          },
+        ],
+        createdAt: '2026-12-01T11:25:00.000Z',
+      };
+      tasks = [createdTask, ...tasks];
+      return HttpResponse.json(
+        { success: true, message: 'Task created successfully', data: createdTask, meta: null },
+        { status: 201 },
+      );
+    }),
   );
 
   return calls;
@@ -471,6 +517,65 @@ describe('Tasks workflow & backend persistence', () => {
       expect(
         within(drawer).queryByText(/Task status updated to Done/i),
       ).not.toBeInTheDocument();
+    });
+  });
+
+  it('shows field-level validation details on past due dates and creates assigned task cleanly', async () => {
+    const user = userEvent.setup();
+    const calls = setupTaskApiHandlers();
+
+    render(
+      <QueryProvider>
+        <AuthProvider
+          initialSession={{
+            user: {
+              id: 'user-admin',
+              username: 'admin',
+              email: 'admin@bistech.io',
+              name: 'Admin User',
+              accountStatus: 'active',
+            },
+            employeeId: null,
+            roles: ['super_admin'],
+            permissions: {
+              'task.read': 'org',
+              'task.manage': 'org',
+              'task.assign': 'org',
+              'task.review': 'org',
+            },
+            csrfToken: 'csrf-4',
+          }}
+        >
+          <TasksDashboard />
+        </AuthProvider>
+      </QueryProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Fix payment webhook')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /create task/i }));
+    const modal = await screen.findByRole('dialog', { name: /create task/i });
+
+    await user.type(within(modal).getByLabelText(/task name/i), 'Trigger server validation');
+    await user.selectOptions(within(modal).getByLabelText(/assign to employee/i), EMP_ID);
+    await user.click(within(modal).getByRole('button', { name: /^create task$/i }));
+
+    await waitFor(() => {
+      expect(within(modal).getByRole('alert')).toHaveTextContent(
+        /dueDate: dueDate cannot be in the past/i,
+      );
+    });
+
+    const titleInput = within(modal).getByLabelText(/task name/i);
+    await user.clear(titleInput);
+    await user.type(titleInput, 'Valid assigned task');
+    await user.click(within(modal).getByRole('button', { name: /^create task$/i }));
+
+    await waitFor(() => {
+      expect(calls.creates).toHaveLength(2);
+      expect(screen.getByText('Valid assigned task')).toBeInTheDocument();
     });
   });
 });

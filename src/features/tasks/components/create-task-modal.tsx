@@ -9,7 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import type { EmployeeItem } from '@/features/employees/types';
-import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
+import { formatApiErrorMessage } from '@/lib/api/errors';
 import { cn } from '@/lib/utils';
 import { createTask } from '../api';
 import type {
@@ -27,6 +27,30 @@ interface CreateTaskModalProps {
   employees: EmployeeItem[];
   onClose: () => void;
   onCreated: (task: TaskItem) => void;
+}
+
+function getLocalIsoDate(offsetYears = 0): string {
+  const d = new Date();
+  if (offsetYears !== 0) {
+    d.setFullYear(d.getFullYear() + offsetYears);
+  }
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function formatReadableIsoDate(isoDate: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (Number.isNaN(dt.getTime())) return null;
+  return dt.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 }
 
 export function CreateTaskModal({
@@ -48,6 +72,10 @@ export function CreateTaskModal({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const minDueDate = getLocalIsoDate(0);
+  const maxDueDate = getLocalIsoDate(2);
+  const readableDueDate = dueDate ? formatReadableIsoDate(dueDate) : null;
+
   function resetForm() {
     setTitle('');
     setDescription('');
@@ -64,6 +92,24 @@ export function CreateTaskModal({
     if (!title.trim() || isSubmitting) return;
 
     setErrorMessage(null);
+
+    if (canAssignOthers && assignmentType === 'individual' && !assigneeId) {
+      setErrorMessage('Please select an employee to assign, or choose Self Task.');
+      return;
+    }
+
+    if (dueDate) {
+      if (dueDate < minDueDate) {
+        setErrorMessage(
+          `Due Date (${readableDueDate ?? dueDate}) cannot be in the past. Please choose today or a future date.`,
+        );
+        return;
+      }
+      if (dueDate > maxDueDate) {
+        setErrorMessage('Due Date cannot be more than 2 years ahead.');
+        return;
+      }
+    }
 
     const effectiveAssignmentType: TaskAssignmentType =
       canAssignOthers && assignmentType === 'individual' && assigneeId
@@ -94,11 +140,9 @@ export function CreateTaskModal({
       resetForm();
       onClose();
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message || getErrorMessageForCode(err.code));
-      } else {
-        setErrorMessage('Failed to create task. Please try again.');
-      }
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to create task. Please try again.'),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -112,7 +156,7 @@ export function CreateTaskModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="create-task-modal-title"
@@ -215,10 +259,17 @@ export function CreateTaskModal({
                   <input
                     id="task-duedate-input"
                     type="date"
+                    min={minDueDate}
+                    max={maxDueDate}
                     value={dueDate}
                     onChange={(e) => setDueDate(e.target.value)}
                     className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
                   />
+                  {readableDueDate && (
+                    <p className="mt-1 text-[11px] text-[#A3B3AC]">
+                      Selected: <span className="font-medium text-[#F0F5F2]">{readableDueDate}</span>
+                    </p>
+                  )}
                 </div>
               </div>
 

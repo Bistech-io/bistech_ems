@@ -61,3 +61,25 @@ export class ApiError extends Error {
     this.requestId = requestId;
   }
 }
+
+/** Formats an ApiError (including field-level validation details) into a user-facing message. */
+export function formatApiErrorMessage(
+  err: unknown,
+  fallback = 'Something went wrong. Please try again.',
+): string {
+  if (err instanceof ApiError) {
+    if (err.details.length > 0) {
+      const detailsText = err.details
+        .map((d) => (d.field ? `${d.field}: ${d.message}` : d.message))
+        .join('; ');
+      return err.message && err.message !== 'Validation failed'
+        ? `${err.message} (${detailsText})`
+        : detailsText;
+    }
+    return err.message || getErrorMessageForCode(err.code);
+  }
+  if (err instanceof Error && err.message) {
+    return err.message;
+  }
+  return fallback;
+}

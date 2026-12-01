@@ -820,6 +820,7 @@ export function TasksDashboard() {
 
       {/* Top-Right Create Task Modal (POST /api/v1/tasks) */}
       <CreateTaskModal
+        key={String(canAssignOthers)}
         open={createModalOpen}
         canAssignOthers={canAssignOthers}
         employees={employees}
