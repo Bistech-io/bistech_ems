@@ -24,6 +24,7 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
+import { BangladeshDateInput } from '@/components/ui/bangladesh-date-input';
 import {
   fetchMyProfile,
   updateMyProfile,
@@ -706,15 +707,14 @@ export function ProfileView() {
                     <Calendar className="h-3.5 w-3.5 text-[#4CAF7D]" />
                     <span>Date of Birth</span>
                   </label>
-                  <input
+                  <BangladeshDateInput
                     id="personal-dob"
-                    type="date"
                     value={personalDetails.dateOfBirth}
-                    onChange={(e) => {
-                      setPersonalDetails((p) => ({ ...p, dateOfBirth: e.target.value }));
+                    onChange={(iso) => {
+                      setPersonalDetails((p) => ({ ...p, dateOfBirth: iso }));
                       setPersonalSavedNotice(false);
                     }}
-                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
                   />
                 </div>
 
