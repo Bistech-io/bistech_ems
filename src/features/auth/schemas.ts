@@ -1,10 +1,17 @@
 export {
   authMeDataSchema,
   authMeResponseSchema,
+  forgotPasswordRequestSchema,
+  forgotPasswordResponseSchema,
   loginRequestSchema,
   loginResponseSchema,
   logoutResponseSchema,
   refreshResponseSchema,
+  resetPasswordRequestSchema,
+  resetPasswordResponseSchema,
+  strongPasswordSchema,
   type AuthMeData,
+  type ForgotPasswordRequest,
   type LoginRequest,
+  type ResetPasswordRequest,
 } from '@ems/contracts';

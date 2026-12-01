@@ -1,12 +1,14 @@
 import {
   authMeResponseSchema,
   changePasswordResponseSchema,
+  forgotPasswordResponseSchema,
   loginResponseSchema,
   logoutResponseSchema,
   refreshResponseSchema,
   resetPasswordResponseSchema,
   type AuthMeData,
   type ChangePasswordRequest,
+  type ForgotPasswordRequest,
   type LoginRequest,
   type ResetPasswordRequest,
 } from '@ems/contracts';
@@ -55,11 +57,22 @@ export async function logout(): Promise<void> {
   }
 }
 
+export async function forgotPassword(payload: ForgotPasswordRequest): Promise<string> {
+  const res = await apiRequest('/auth/forgot-password', {
+    method: 'POST',
+    body: payload,
+    schema: forgotPasswordResponseSchema,
+    skipAuthRefresh: true,
+  });
+  return res.message;
+}
+
 export async function resetPassword(payload: ResetPasswordRequest): Promise<string> {
   const res = await apiRequest('/auth/reset-password', {
     method: 'POST',
     body: payload,
     schema: resetPasswordResponseSchema,
+    skipAuthRefresh: Boolean(payload.token),
   });
   return res.message;
 }
