@@ -22,6 +22,24 @@ const THEME_STORAGE_KEY = 'bistech_ems_theme';
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
+const THEME_BAR_COLORS: Record<ThemeMode, string> = {
+  dark: '#0B0F0E',
+  light: '#F5F2EB',
+};
+
+function syncStatusBarThemeColor(mode: ThemeMode) {
+  const color = THEME_BAR_COLORS[mode];
+  const metas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
+  if (metas.length > 0) {
+    metas.forEach((meta) => meta.setAttribute('content', color));
+  } else {
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.content = color;
+    document.head.appendChild(meta);
+  }
+}
+
 function applyDocumentTheme(mode: ThemeMode) {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
@@ -36,6 +54,8 @@ function applyDocumentTheme(mode: ThemeMode) {
   }
 
   root.dataset.theme = mode;
+  root.style.colorScheme = mode;
+  syncStatusBarThemeColor(mode);
 
   window.setTimeout(() => {
     root.classList.remove('theme-transitioning');
