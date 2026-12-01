@@ -986,7 +986,7 @@ export function LeadershipDashboard() {
                 <div className="overflow-x-auto">
                   <table className="mobile-card-table w-full table-fixed text-left text-sm">
                     <thead>
-                      <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[11px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
+                      <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[12.5px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
                         <th className="w-28 px-6 py-3.5">Code</th>
                         <th className="w-[34%] px-6 py-3.5">HR Manager</th>
                         <th className="w-[20%] px-6 py-3.5">Department</th>
@@ -1041,7 +1041,7 @@ export function LeadershipDashboard() {
                               {empId ? (
                                 <span
                                   className={cn(
-                                    'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium',
+                                    'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium',
                                     statusStyle.badge,
                                   )}
                                 >
@@ -1097,7 +1097,7 @@ export function LeadershipDashboard() {
                 <div className="overflow-x-auto">
                   <table className="mobile-card-table w-full table-fixed text-left text-sm">
                     <thead>
-                      <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[11px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
+                      <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[12.5px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
                         <th className="w-[24%] px-6 py-3.5">Department</th>
                         <th className="w-28 px-6 py-3.5">Code</th>
                         <th className="w-[28%] px-6 py-3.5">Department Head</th>
@@ -1185,7 +1185,7 @@ export function LeadershipDashboard() {
                                   </div>
                                 </div>
                               ) : (
-                                <span className="inline-flex items-center rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#F59E0B]">
+                                <span className="inline-flex items-center rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2.5 py-0.5 text-[12.5px] font-medium text-[#F59E0B]">
                                   Unassigned
                                 </span>
                               )}
@@ -1195,7 +1195,7 @@ export function LeadershipDashboard() {
                               {statusStyle ? (
                                 <span
                                   className={cn(
-                                    'inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-medium',
+                                    'inline-flex items-center rounded-full border px-3 py-1 text-[12.5px] font-medium',
                                     statusStyle.badge,
                                   )}
                                 >
@@ -1385,7 +1385,7 @@ export function LeadershipDashboard() {
                             <span className="font-heading text-sm font-semibold text-[#F0F5F2]">
                               {dept.name}
                             </span>
-                            <span className="rounded-lg border border-[#23302B] bg-[#131A17] px-2 py-0.5 text-[11px] text-[#A3B3AC]">
+                            <span className="rounded-lg border border-[#23302B] bg-[#131A17] px-2 py-0.5 text-[12.5px] text-[#A3B3AC]">
                               {dept.activeEmployeeCount ?? 0} staff
                             </span>
                           </div>
@@ -1419,7 +1419,7 @@ export function LeadershipDashboard() {
                   >
                     <div className="flex items-center justify-between gap-3">
                       <div>
-                        <span className="text-[11px] font-semibold tracking-[0.06em] text-[#4CAF7D] uppercase">
+                        <span className="text-[12.5px] font-semibold tracking-[0.06em] text-[#4CAF7D] uppercase">
                           {activeSlideDept.name}
                         </span>
                         <div className="mt-0.5 flex items-center gap-2 text-sm text-[#F0F5F2]">

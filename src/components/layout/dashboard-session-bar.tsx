@@ -26,7 +26,7 @@ export function DashboardSessionBar() {
                 <span className="font-normal text-[#A3B3AC]">(@{user.username})</span>
               )}
             </p>
-            <p className="text-[11px] text-[#6E8078]">
+            <p className="text-[12.5px] text-[#6E8078]">
               Role:{' '}
               <span className="text-[#4CAF7D]">
                 {activeRole ? getRoleLabel(activeRole) : '—'}

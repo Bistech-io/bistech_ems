@@ -599,7 +599,7 @@ export function EmployeeProfileModal({
 
                   {availableCustomRoles.length > 0 && (
                     <div className="mt-3 border-t border-[#23302B]/70 pt-3">
-                      <p className="mb-2 text-[11px] font-semibold tracking-[0.04em] text-[#A3B3AC] uppercase">
+                      <p className="mb-2 text-[12.5px] font-semibold tracking-[0.04em] text-[#A3B3AC] uppercase">
                         Custom Roles
                       </p>
                       <div className="flex flex-wrap gap-1.5">
@@ -619,7 +619,7 @@ export function EmployeeProfileModal({
                                 setRoleError(null);
                               }}
                               className={cn(
-                                'rounded-lg border px-2.5 py-1.5 text-[11px] font-medium transition-colors',
+                                'rounded-lg border px-2.5 py-1.5 text-[12.5px] font-medium transition-colors',
                                 checked
                                   ? 'border-[#38BDF8]/60 bg-[#38BDF8]/15 text-[#38BDF8]'
                                   : 'border-[#23302B] bg-[#131A17] text-[#A3B3AC] hover:border-[#38BDF8]/40 hover:text-[#F0F5F2]',
@@ -682,7 +682,7 @@ export function EmployeeProfileModal({
                     </div>
                     <span
                       className={cn(
-                        'shrink-0 rounded-full border px-2.5 py-0.5 text-[11px] font-medium capitalize',
+                        'shrink-0 rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium capitalize',
                         employee.user.accountStatus === 'suspended'
                           ? 'border-[#EF4444]/40 bg-[#EF4444]/10 text-[#FCA5A5]'
                           : 'border-[#2E8B57]/40 bg-[#1F5C3A]/30 text-[#4CAF7D]',

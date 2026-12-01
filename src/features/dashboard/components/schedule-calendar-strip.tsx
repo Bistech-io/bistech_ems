@@ -79,7 +79,7 @@ export function ScheduleCalendarStrip({
               }`}
             >
               <span
-                className={`text-[10px] font-bold uppercase ${
+                className={`text-[11.5px] font-bold uppercase ${
                   isSelected ? 'text-[#F0F5F2]' : 'text-[#A3B3AC]'
                 }`}
               >

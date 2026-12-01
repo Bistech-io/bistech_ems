@@ -41,7 +41,7 @@ export function DueSoonCard({ tasks }: DueSoonCardProps) {
             >
               <div className="flex items-center justify-between gap-2">
                 <span
-                  className={`rounded-full border px-2 py-0.5 text-[10px] font-bold tracking-wider uppercase ${
+                  className={`rounded-full border px-2 py-0.5 text-[11.5px] font-bold tracking-wider uppercase ${
                     item.isOverdue
                       ? 'border-[#EF4444]/30 bg-[#EF4444]/15 text-[#EF4444]'
                       : 'border-[#F59E0B]/30 bg-[#F59E0B]/15 text-[#F59E0B]'
@@ -49,12 +49,12 @@ export function DueSoonCard({ tasks }: DueSoonCardProps) {
                 >
                   {item.isOverdue ? 'Overdue' : 'Due Soon'}
                 </span>
-                <span className="font-mono text-[11px] text-[#A3B3AC]">{item.dueLabel}</span>
+                <span className="font-mono text-[12.5px] text-[#A3B3AC]">{item.dueLabel}</span>
               </div>
 
               <h4 className="text-xs leading-snug font-semibold text-[#F0F5F2]">{item.title}</h4>
 
-              <div className="flex items-center justify-between pt-1 text-[11px] text-[#6E8078]">
+              <div className="flex items-center justify-between pt-1 text-[12.5px] text-[#6E8078]">
                 <span>{item.projectOrTeam}</span>
                 <span className="inline-flex items-center gap-1 font-semibold text-[#4CAF7D]">
                   Open <ArrowRight className="h-3 w-3" />

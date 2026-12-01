@@ -199,7 +199,7 @@ export function BoardPostDetailModal({
                     disabled={isDeletingPost}
                     title="Remove from board"
                     aria-label="Remove post from board"
-                    className="inline-flex items-center gap-1 rounded-xl border border-[#EF4444]/35 bg-[#EF4444]/10 px-2.5 py-1.5 text-[11px] font-medium text-[#EF4444] hover:bg-[#EF4444]/20 disabled:opacity-50"
+                    className="inline-flex items-center gap-1 rounded-xl border border-[#EF4444]/35 bg-[#EF4444]/10 px-2.5 py-1.5 text-[12.5px] font-medium text-[#EF4444] hover:bg-[#EF4444]/20 disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Remove
@@ -235,10 +235,10 @@ export function BoardPostDetailModal({
                     }}
                   />
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5DEC9] pb-2.5">
-                    <span className="rounded bg-[#DC2626]/12 px-2 py-0.5 text-[10px] font-bold uppercase tracking-[0.14em] text-[#B91C1C]">
+                    <span className="rounded bg-[#DC2626]/12 px-2 py-0.5 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#B91C1C]">
                       Official Notice
                     </span>
-                    <span className="paper-ink-muted text-[11px] font-medium">
+                    <span className="paper-ink-muted text-[12.5px] font-medium">
                       {BOARD_CATEGORY_LABELS[post.category]} · {formatDate(post.createdAt)}
                     </span>
                   </div>
@@ -270,7 +270,7 @@ export function BoardPostDetailModal({
                   />
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span
-                      className="rounded-md px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider"
+                      className="rounded-md px-2 py-0.5 text-[11.5px] font-bold uppercase tracking-wider"
                       style={{
                         backgroundColor: stickyPalette.badgeBg,
                         color: stickyPalette.badgeText,
@@ -279,7 +279,7 @@ export function BoardPostDetailModal({
                       {post.kind === 'issue' ? 'Issue' : 'Opinion'} ·{' '}
                       {BOARD_CATEGORY_LABELS[post.category]}
                     </span>
-                    <span className="sticky-ink-muted text-[11px] font-medium">
+                    <span className="sticky-ink-muted text-[12.5px] font-medium">
                       {formatDate(post.createdAt)}
                     </span>
                   </div>
@@ -348,7 +348,7 @@ export function BoardPostDetailModal({
                                 <button
                                   type="button"
                                   onClick={() => setEditingCommentId(null)}
-                                  className="rounded px-2 py-0.5 text-[10px] font-medium text-[#534d42] hover:bg-black/10"
+                                  className="rounded px-2 py-0.5 text-[11.5px] font-medium text-[#534d42] hover:bg-black/10"
                                 >
                                   Cancel
                                 </button>
@@ -356,7 +356,7 @@ export function BoardPostDetailModal({
                                   type="button"
                                   disabled={isSavingEdit}
                                   onClick={() => handleSaveEdit(comment.id)}
-                                  className="inline-flex items-center gap-1 rounded bg-[#2E8B57] px-2 py-0.5 text-[10px] font-semibold text-white"
+                                  className="inline-flex items-center gap-1 rounded bg-[#2E8B57] px-2 py-0.5 text-[11.5px] font-semibold text-white"
                                 >
                                   <Check className="h-3 w-3" />
                                   Save
@@ -370,10 +370,10 @@ export function BoardPostDetailModal({
                               </p>
                               <div className="mt-3 flex items-center justify-between gap-2 border-t border-black/10 pt-2">
                                 <div className="min-w-0">
-                                  <p className="truncate text-[11px] font-semibold text-[#23201b]">
+                                  <p className="truncate text-[12.5px] font-semibold text-[#23201b]">
                                     {comment.author.displayName}
                                   </p>
-                                  <p className="text-[10px] text-[#534d42]">
+                                  <p className="text-[11.5px] text-[#534d42]">
                                     {formatDate(comment.createdAt)}
                                   </p>
                                 </div>

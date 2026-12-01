@@ -49,8 +49,8 @@
 
     /* Text & Foreground Hierarchy */
     --color-text-primary: #f0f5f2;
-    --color-text-secondary: #a3b3ac;
-    --color-text-muted: #6e8078;
+    --color-text-secondary: #b0c0b9;
+    --color-text-muted: #869a91;
 
     /* Semantic Status Colors */
     --color-success: #4caf7d;
@@ -75,8 +75,8 @@ html.light {
 
     /* Warm Charcoal Text Hierarchy */
     --color-text-primary: #232421;
-    --color-text-secondary: #585a54;
-    --color-text-muted: #82837c;
+    --color-text-secondary: #49453e;
+    --color-text-muted: #635e55;
 
     /* Semantic Status Colors */
     --color-success: #246f45;
@@ -101,11 +101,19 @@ html.light {
     --font-brand:
         "Neue Power", var(--font-lexend), ui-sans-serif, system-ui, sans-serif;
 
-    /* Site-wide Lexend 3-tier weight system: ExtraLight (200) base, Regular (400) UI labels, SemiBold (600) emphasis */
-    --font-weight-thin: 200;
-    --font-weight-extralight: 200;
-    --font-weight-light: 200;
-    --font-weight-normal: 200;
+    /* Comfortable Lexend type scale for crisp legibility across desktop and mobile */
+    --text-xs: 0.8125rem;
+    --text-xs--line-height: 1.25rem;
+    --text-sm: 0.90625rem;
+    --text-sm--line-height: 1.375rem;
+    --text-base: 1rem;
+    --text-base--line-height: 1.5rem;
+
+    /* Site-wide Lexend 3-tier weight system: Light (300) airy body, Regular (400) crisp UI/controls, SemiBold (600) emphasis */
+    --font-weight-thin: 300;
+    --font-weight-extralight: 300;
+    --font-weight-light: 300;
+    --font-weight-normal: 300;
     --font-weight-medium: 400;
     --font-weight-semibold: 600;
     --font-weight-bold: 600;
@@ -155,13 +163,21 @@ html.light .brand-wordmark {
         background-color: var(--color-bg);
         color: var(--color-text-primary);
         font-family: var(--font-sans);
-        font-weight: 200;
+        font-weight: 300;
         font-synthesis-weight: none;
+        text-rendering: optimizeLegibility;
         overscroll-behavior: none;
         -webkit-tap-highlight-color: transparent;
         transition:
             background-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
             color 420ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    input,
+    textarea,
+    select,
+    button {
+        font-weight: 400;
     }
 
     h1,
@@ -312,12 +328,21 @@ html.light .bg-\[\#3CA36E\] {
     color: #faf7f0 !important;
 }
 
+/* Improve dark-mode readability of muted sage text across cards, tables, and captions */
+html.dark .text-\[\#6E8078\] {
+    color: #869a91;
+}
+
+html.dark .placeholder-\[\#6E8078\]::placeholder {
+    color: #7c9087;
+}
+
 html.light .text-\[\#A3B3AC\] {
-    color: #5b564d !important;
+    color: #49453e !important;
 }
 
 html.light .text-\[\#6E8078\] {
-    color: #847e73 !important;
+    color: #635e55 !important;
 }
 
 html.light .text-\[\#4CAF7D\] {
@@ -329,7 +354,7 @@ html.light .hover\:text-\[\#F0F5F2\]:hover {
 }
 
 html.light .placeholder-\[\#6E8078\]::placeholder {
-    color: #918a7e !important;
+    color: #767065 !important;
 }
 
 html.light select option {
@@ -1143,17 +1168,17 @@ html.light .attendance-glossy-fp-checkout {
 
     .mobile-card-table tbody > tr > td[data-label]::before {
         content: attr(data-label);
-        font-size: 10.5px;
-        font-weight: 200;
+        font-size: 11.5px;
+        font-weight: 400;
         letter-spacing: 0.05em;
         text-transform: uppercase;
-        color: #6e8078;
+        color: #869a91;
         text-align: left;
         flex-shrink: 0;
     }
 
     html.light .mobile-card-table tbody > tr > td[data-label]::before {
-        color: #847e73;
+        color: #635e55;
     }
 
     .mobile-card-table tbody > tr > td[data-action="true"] {

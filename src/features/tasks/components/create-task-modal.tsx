@@ -373,7 +373,7 @@ export function CreateTaskModal({
                     className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
                   />
                   {readableDueDate && (
-                    <p className="mt-1 text-[11px] text-[#A3B3AC]">
+                    <p className="mt-1 text-[12.5px] text-[#A3B3AC]">
                       Selected: <span className="font-medium text-[#F0F5F2]">{readableDueDate}</span>
                     </p>
                   )}
@@ -424,7 +424,7 @@ export function CreateTaskModal({
                           <button
                             type="button"
                             onClick={() => setAssigneeIds([])}
-                            className="text-[11px] font-medium text-[#A3B3AC] hover:text-[#F0F5F2]"
+                            className="text-[12.5px] font-medium text-[#A3B3AC] hover:text-[#F0F5F2]"
                           >
                             Clear all
                           </button>
@@ -436,7 +436,7 @@ export function CreateTaskModal({
                           {selectedEmployees.map((emp) => (
                             <span
                               key={emp.id}
-                              className="inline-flex items-center gap-1 rounded-full border border-[#2E8B57]/45 bg-[#1F5C3A]/35 px-2.5 py-0.5 text-[11px] font-medium text-[#4CAF7D]"
+                              className="inline-flex items-center gap-1 rounded-full border border-[#2E8B57]/45 bg-[#1F5C3A]/35 px-2.5 py-0.5 text-[12.5px] font-medium text-[#4CAF7D]"
                             >
                               <span>
                                 {emp.fullName} ({emp.employeeCode})
@@ -518,7 +518,7 @@ export function CreateTaskModal({
                     <ListTodo className="h-3.5 w-3.5 text-[#4CAF7D]" />
                     <span>Initial Sub-Tasks ({queuedSubTasks.length})</span>
                   </span>
-                  <span className="text-[11px] text-[#6E8078]">Optional checklist items</span>
+                  <span className="text-[12.5px] text-[#6E8078]">Optional checklist items</span>
                 </div>
 
                 <div className="flex items-center gap-2">

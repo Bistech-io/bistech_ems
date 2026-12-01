@@ -106,7 +106,7 @@ export function AttendanceChartCard({
                 key={point.dateLabel}
                 className="group relative z-10 flex h-full flex-1 flex-col items-center justify-end"
               >
-                <div className="pointer-events-none absolute -top-2 left-1/2 z-20 -translate-x-1/2 rounded-lg border border-[#23302B] bg-[#1A2420] px-2.5 py-1 text-[11px] font-medium whitespace-nowrap text-[#F0F5F2] opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100">
+                <div className="pointer-events-none absolute -top-2 left-1/2 z-20 -translate-x-1/2 rounded-lg border border-[#23302B] bg-[#1A2420] px-2.5 py-1 text-[12.5px] font-medium whitespace-nowrap text-[#F0F5F2] opacity-0 shadow-lg transition-opacity duration-150 group-hover:opacity-100">
                   <span>{point.dateLabel}: </span>
                   <span className="font-mono text-[#4CAF7D]">
                     {point.status === 'weekend' ? 'Weekend' : (point.checkInTime ?? 'Absent')}
@@ -127,10 +127,10 @@ export function AttendanceChartCard({
         <div className="mt-3 flex items-center gap-2 border-t border-[#23302B] pt-2 sm:gap-3">
           {points.map((point) => (
             <div key={point.dateLabel} className="min-w-0 flex-1 text-center">
-              <div className="truncate text-[11px] font-semibold text-[#A3B3AC]">
+              <div className="truncate text-[12.5px] font-semibold text-[#A3B3AC]">
                 {point.dayShort}
               </div>
-              <div className="truncate font-mono text-[10px] text-[#6E8078]">
+              <div className="truncate font-mono text-[11.5px] text-[#6E8078]">
                 {point.dateLabel.replace('Nov ', '11/')}
               </div>
             </div>
@@ -140,7 +140,7 @@ export function AttendanceChartCard({
 
       <div className="grid grid-cols-3 gap-3 pt-1">
         <div className="rounded-2xl border border-[#23302B] bg-[#1A2420]/60 px-4 py-3">
-          <div className="text-[11px] font-medium text-[#A3B3AC]">Present Days</div>
+          <div className="text-[12.5px] font-medium text-[#A3B3AC]">Present Days</div>
           <div className="mt-0.5 font-heading text-lg font-bold text-[#4CAF7D]">
             {monthlySummary.presentDays}
             <span className="ml-1 text-xs font-normal text-[#6E8078]">
@@ -149,13 +149,13 @@ export function AttendanceChartCard({
           </div>
         </div>
         <div className="rounded-2xl border border-[#23302B] bg-[#1A2420]/60 px-4 py-3">
-          <div className="text-[11px] font-medium text-[#A3B3AC]">Late Check-Ins</div>
+          <div className="text-[12.5px] font-medium text-[#A3B3AC]">Late Check-Ins</div>
           <div className="mt-0.5 font-heading text-lg font-bold text-[#F59E0B]">
             {monthlySummary.lateDays}
           </div>
         </div>
         <div className="rounded-2xl border border-[#23302B] bg-[#1A2420]/60 px-4 py-3">
-          <div className="text-[11px] font-medium text-[#A3B3AC]">Absent Days</div>
+          <div className="text-[12.5px] font-medium text-[#A3B3AC]">Absent Days</div>
           <div className="mt-0.5 font-heading text-lg font-bold text-[#F0F5F2]">
             {monthlySummary.absentDays}
           </div>

@@ -89,7 +89,7 @@ interface ReadOnlyFieldProps {
 function ReadOnlyField({ label, value, icon: Icon }: ReadOnlyFieldProps) {
   return (
     <div className="rounded-2xl border border-[#23302B]/80 bg-[#0B0F0E]/75 px-4 py-3.5">
-      <div className="flex items-center gap-2 text-[11px] font-medium text-[#6E8078]">
+      <div className="flex items-center gap-2 text-[12.5px] font-medium text-[#6E8078]">
         <Icon className="h-3.5 w-3.5 text-[#4CAF7D]" />
         <span>{label}</span>
       </div>
@@ -1293,7 +1293,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
 
               {availableCustomRoles.length > 0 && (
                 <div className="border-t border-[#23302B]/70 pt-3">
-                  <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-[#6E8078]">
+                  <div className="mb-2 text-[12.5px] font-medium uppercase tracking-wider text-[#6E8078]">
                     Custom Roles
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -1313,7 +1313,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                             setRoleError(null);
                           }}
                           className={cn(
-                            'rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                            'rounded-lg border px-2.5 py-1 text-[12.5px] font-medium transition-colors',
                             active
                               ? 'border-[#38BDF8] bg-[#38BDF8]/15 text-[#38BDF8]'
                               : 'border-[#23302B] bg-[#0B0F0E] text-[#A3B3AC] hover:text-[#F0F5F2]',
@@ -1369,7 +1369,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                     )}
                     Account Access
                   </div>
-                  <p className="mt-0.5 text-[11px] text-[#6E8078]">
+                  <p className="mt-0.5 text-[12.5px] text-[#6E8078]">
                     {isAccountFrozen
                       ? 'This account is frozen. Sign-in is blocked until unfrozen.'
                       : 'Freezing revokes active sessions and blocks sign-in.'}
@@ -1377,7 +1377,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                 </div>
                 <span
                   className={cn(
-                    'rounded-full border px-2.5 py-0.5 text-[11px] font-medium',
+                    'rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium',
                     isAccountFrozen
                       ? 'border-[#EF4444]/40 bg-[#EF4444]/10 text-[#FCA5A5]'
                       : 'border-[#2E8B57]/40 bg-[#1F5C3A]/30 text-[#4CAF7D]',

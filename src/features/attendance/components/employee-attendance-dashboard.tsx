@@ -486,7 +486,7 @@ export function EmployeeAttendanceDashboard() {
           <div className="overflow-x-auto">
             <table className="mobile-card-table mobile-attendance-table w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[11px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
+                <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[12.5px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
                   <th className="px-6 py-4">Code</th>
                   <th className="px-6 py-4">Employee</th>
                   <th className="px-6 py-4">Department</th>
@@ -495,7 +495,7 @@ export function EmployeeAttendanceDashboard() {
                     return (
                       <th key={dayIso} className="px-3 py-4 text-center">
                         <div>{h.weekday}</div>
-                        <div className="font-mono text-[10px] text-[#A3B3AC]">{h.label}</div>
+                        <div className="font-mono text-[11.5px] text-[#A3B3AC]">{h.label}</div>
                       </th>
                     );
                   })}
@@ -575,10 +575,10 @@ export function EmployeeAttendanceDashboard() {
                           data-day-cell="true"
                           className="px-3 py-4 text-center"
                         >
-                          <span className="text-[9.5px] font-semibold text-[#6E8078] uppercase md:hidden">
+                          <span className="text-[10.5px] font-semibold text-[#6E8078] uppercase md:hidden">
                             {header.weekday.slice(0, 2)}
                           </span>
-                          <span className="font-mono text-[9px] text-[#A3B3AC] md:hidden">
+                          <span className="font-mono text-[10.5px] text-[#A3B3AC] md:hidden">
                             {header.label.slice(3)}
                           </span>
                           {status === 'empty' ? (
@@ -588,7 +588,7 @@ export function EmployeeAttendanceDashboard() {
                               <span
                                 title={style.label}
                                 className={cn(
-                                  'inline-flex items-center justify-center rounded-full border px-1.5 py-0.5 text-[10px] font-semibold md:hidden',
+                                  'inline-flex items-center justify-center rounded-full border px-1.5 py-0.5 text-[11.5px] font-semibold md:hidden',
                                   style.badge,
                                 )}
                               >
@@ -596,7 +596,7 @@ export function EmployeeAttendanceDashboard() {
                               </span>
                               <span
                                 className={cn(
-                                  'hidden items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium md:inline-flex',
+                                  'hidden items-center rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium md:inline-flex',
                                   style.badge,
                                 )}
                               >
@@ -651,7 +651,7 @@ export function EmployeeAttendanceDashboard() {
                       <h2 className="truncate font-heading text-base font-bold text-[#F0F5F2] sm:text-lg">
                         {selectedEmployee.fullName}
                       </h2>
-                      <span className="shrink-0 rounded-lg border border-[#23302B] bg-[#0B0F0E] px-2 py-0.5 font-mono text-[11px] text-[#4CAF7D] sm:text-xs">
+                      <span className="shrink-0 rounded-lg border border-[#23302B] bg-[#0B0F0E] px-2 py-0.5 font-mono text-[12.5px] text-[#4CAF7D] sm:text-xs">
                         {selectedEmployee.employeeCode}
                       </span>
                     </div>
@@ -674,7 +674,7 @@ export function EmployeeAttendanceDashboard() {
               {/* Monthly Totals */}
               <div className="mt-5 grid grid-cols-2 gap-2.5 text-center sm:grid-cols-5">
                 <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3">
-                  <span className="text-[11px] text-[#A3B3AC]">Attended</span>
+                  <span className="text-[12.5px] text-[#A3B3AC]">Attended</span>
                   <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[#4CAF7D]">
                     {isLoadingDrawer ? (
                       <span className="mx-auto inline-block h-6 w-8 animate-pulse rounded bg-[#1A2420]" />
@@ -684,7 +684,7 @@ export function EmployeeAttendanceDashboard() {
                   </p>
                 </div>
                 <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3">
-                  <span className="text-[11px] text-[#A3B3AC]">Present</span>
+                  <span className="text-[12.5px] text-[#A3B3AC]">Present</span>
                   <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[#F0F5F2]">
                     {isLoadingDrawer ? (
                       <span className="mx-auto inline-block h-6 w-8 animate-pulse rounded bg-[#1A2420]" />
@@ -694,7 +694,7 @@ export function EmployeeAttendanceDashboard() {
                   </p>
                 </div>
                 <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3">
-                  <span className="text-[11px] text-[#A3B3AC]">Late</span>
+                  <span className="text-[12.5px] text-[#A3B3AC]">Late</span>
                   <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[#F59E0B]">
                     {isLoadingDrawer ? (
                       <span className="mx-auto inline-block h-6 w-8 animate-pulse rounded bg-[#1A2420]" />
@@ -704,7 +704,7 @@ export function EmployeeAttendanceDashboard() {
                   </p>
                 </div>
                 <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3">
-                  <span className="text-[11px] text-[#A3B3AC]">Absent</span>
+                  <span className="text-[12.5px] text-[#A3B3AC]">Absent</span>
                   <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[#EF4444]">
                     {isLoadingDrawer ? (
                       <span className="mx-auto inline-block h-6 w-8 animate-pulse rounded bg-[#1A2420]" />
@@ -714,7 +714,7 @@ export function EmployeeAttendanceDashboard() {
                   </p>
                 </div>
                 <div className="col-span-2 rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3 sm:col-span-1">
-                  <span className="inline-flex items-center gap-1 text-[11px] text-[#A3B3AC]">
+                  <span className="inline-flex items-center gap-1 text-[12.5px] text-[#A3B3AC]">
                     <Timer className="h-3 w-3 text-[#4CAF7D]" />
                     Total Worked
                   </span>
@@ -760,7 +760,7 @@ export function EmployeeAttendanceDashboard() {
                     </span>
                     <span
                       className={cn(
-                        'rounded-full border px-2.5 py-0.5 text-[11px] font-medium',
+                        'rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium',
                         ATTENDANCE_STATUS_STYLE[drawerCalendarMap[drawerSelectedDate].status].badge,
                       )}
                     >
@@ -769,7 +769,7 @@ export function EmployeeAttendanceDashboard() {
                   </div>
                   <div className="mt-3 grid grid-cols-3 gap-2">
                     <div className="rounded-xl border border-[#23302B]/70 bg-[#131A17] px-2.5 py-2 text-center sm:text-left">
-                      <span className="block text-[10px] font-medium text-[#6E8078]">
+                      <span className="block text-[11.5px] font-medium text-[#6E8078]">
                         Check In:
                       </span>
                       <strong className="mt-0.5 block font-mono text-xs text-[#F0F5F2] sm:text-sm">
@@ -777,7 +777,7 @@ export function EmployeeAttendanceDashboard() {
                       </strong>
                     </div>
                     <div className="rounded-xl border border-[#23302B]/70 bg-[#131A17] px-2.5 py-2 text-center sm:text-left">
-                      <span className="block text-[10px] font-medium text-[#6E8078]">
+                      <span className="block text-[11.5px] font-medium text-[#6E8078]">
                         Check Out:
                       </span>
                       <strong className="mt-0.5 block font-mono text-xs text-[#F0F5F2] sm:text-sm">
@@ -785,7 +785,7 @@ export function EmployeeAttendanceDashboard() {
                       </strong>
                     </div>
                     <div className="rounded-xl border border-[#23302B]/70 bg-[#131A17] px-2.5 py-2 text-center sm:text-left">
-                      <span className="block text-[10px] font-medium text-[#6E8078]">
+                      <span className="block text-[11.5px] font-medium text-[#6E8078]">
                         Working Time:
                       </span>
                       <strong className="mt-0.5 block font-mono text-xs text-[#4CAF7D] sm:text-sm">

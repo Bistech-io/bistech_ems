@@ -235,7 +235,7 @@ export function RoleMembersDrawer({
                       </h2>
                       <span
                         className={cn(
-                          'rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+                          'rounded-full border px-2 py-0.5 text-[11.5px] font-semibold uppercase tracking-wide',
                           role.isSystem
                             ? 'border-[#2E8B57]/40 bg-[#1F5C3A]/35 text-[#4CAF7D]'
                             : 'border-[#38BDF8]/40 bg-[#38BDF8]/15 text-[#38BDF8]',
@@ -245,7 +245,7 @@ export function RoleMembersDrawer({
                       </span>
                     </div>
                     <p className="mt-1 text-xs text-[#A3B3AC]">{role.description}</p>
-                    <p className="mt-1.5 text-[11px] text-[#6E8078]">
+                    <p className="mt-1.5 text-[12.5px] text-[#6E8078]">
                       Key:{' '}
                       <code className="rounded bg-[#0B0F0E] px-1.5 py-0.5 font-mono text-[#4CAF7D]">
                         {role.name}
@@ -260,7 +260,7 @@ export function RoleMembersDrawer({
                       type="button"
                       onClick={() => onEditRole(role)}
                       aria-label={`Edit ${role.displayName}`}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[#23302B] bg-[#0B0F0E] px-2.5 text-[11px] font-medium text-[#A3B3AC] transition-colors hover:border-[#2E8B57]/60 hover:text-[#4CAF7D]"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[#23302B] bg-[#0B0F0E] px-2.5 text-[12.5px] font-medium text-[#A3B3AC] transition-colors hover:border-[#2E8B57]/60 hover:text-[#4CAF7D]"
                     >
                       <Pencil className="h-3 w-3" />
                       Edit
@@ -271,7 +271,7 @@ export function RoleMembersDrawer({
                       type="button"
                       onClick={() => setConfirmDelete((prev) => !prev)}
                       aria-label={`Delete ${role.displayName}`}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[#EF4444]/30 bg-[#EF4444]/10 px-2.5 text-[11px] font-medium text-[#EF4444] transition-colors hover:bg-[#EF4444]/20"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-xl border border-[#EF4444]/30 bg-[#EF4444]/10 px-2.5 text-[12.5px] font-medium text-[#EF4444] transition-colors hover:bg-[#EF4444]/20"
                     >
                       <Trash2 className="h-3 w-3" />
                       Delete
@@ -293,7 +293,7 @@ export function RoleMembersDrawer({
                   <p className="font-medium text-[#F0F5F2]">
                     Delete custom role &ldquo;{role.displayName}&rdquo;?
                   </p>
-                  <p className="mt-1 text-[11px] text-[#A3B3AC]">
+                  <p className="mt-1 text-[12.5px] text-[#A3B3AC]">
                     {members.length > 0
                       ? `${members.length} assigned member(s) will lose this role (their baseline Employee role will be preserved).`
                       : 'This role has no assigned members and will be permanently removed.'}
@@ -303,7 +303,7 @@ export function RoleMembersDrawer({
                       type="button"
                       disabled={isDeleting}
                       onClick={handleConfirmDeleteRole}
-                      className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#EF4444] px-3 text-[11px] font-semibold text-white hover:bg-[#DC2626] disabled:opacity-50"
+                      className="inline-flex h-8 items-center gap-1.5 rounded-lg bg-[#EF4444] px-3 text-[12.5px] font-semibold text-white hover:bg-[#DC2626] disabled:opacity-50"
                     >
                       {isDeleting && <Loader2 className="h-3 w-3 animate-spin" />}
                       Confirm Delete
@@ -312,7 +312,7 @@ export function RoleMembersDrawer({
                       type="button"
                       disabled={isDeleting}
                       onClick={() => setConfirmDelete(false)}
-                      className="h-8 rounded-lg border border-[#23302B] bg-[#0B0F0E] px-3 text-[11px] font-medium text-[#A3B3AC] hover:text-[#F0F5F2]"
+                      className="h-8 rounded-lg border border-[#23302B] bg-[#0B0F0E] px-3 text-[12.5px] font-medium text-[#A3B3AC] hover:text-[#F0F5F2]"
                     >
                       Cancel
                     </button>
@@ -367,7 +367,7 @@ export function RoleMembersDrawer({
                 <div className="space-y-4">
                   {onUserRolesUpdated && (
                     <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/80 p-3.5">
-                      <p className="mb-2 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#4CAF7D]">
+                      <p className="mb-2 text-[12.5px] font-semibold uppercase tracking-[0.08em] text-[#4CAF7D]">
                         Assign Member to Role
                       </p>
                       <div className="flex items-center gap-2">
@@ -470,7 +470,7 @@ export function RoleMembersDrawer({
                                     {user.displayName}
                                   </span>
                                   {user.employee?.employeeCode && (
-                                    <span className="rounded-md border border-[#23302B] bg-[#131A17] px-1.5 py-0.5 font-mono text-[10px] text-[#4CAF7D]">
+                                    <span className="rounded-md border border-[#23302B] bg-[#131A17] px-1.5 py-0.5 font-mono text-[11.5px] text-[#4CAF7D]">
                                       {user.employee.employeeCode}
                                     </span>
                                   )}
@@ -479,7 +479,7 @@ export function RoleMembersDrawer({
                                 <div className="flex items-center gap-2">
                                   <span
                                     className={cn(
-                                      'rounded-full border px-2 py-0.5 text-[10px] font-medium capitalize',
+                                      'rounded-full border px-2 py-0.5 text-[11.5px] font-medium capitalize',
                                       user.accountStatus === 'active'
                                         ? 'border-[#2E8B57]/40 bg-[#1F5C3A]/35 text-[#4CAF7D]'
                                         : 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[#F59E0B]',
@@ -497,7 +497,7 @@ export function RoleMembersDrawer({
                                       title={removeBlockReason ?? `Remove ${role.displayName} from ${user.displayName}`}
                                       onClick={() => handleRemoveMember(user)}
                                       aria-label={`Remove ${user.displayName} from ${role.displayName}`}
-                                      className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#23302B] bg-[#131A17] px-2 text-[10px] font-medium text-[#A3B3AC] hover:border-[#EF4444]/40 hover:bg-[#EF4444]/10 hover:text-[#EF4444] disabled:cursor-not-allowed disabled:opacity-45"
+                                      className="inline-flex h-7 items-center gap-1 rounded-lg border border-[#23302B] bg-[#131A17] px-2 text-[11.5px] font-medium text-[#A3B3AC] hover:border-[#EF4444]/40 hover:bg-[#EF4444]/10 hover:text-[#EF4444] disabled:cursor-not-allowed disabled:opacity-45"
                                     >
                                       {mutatingUserId === user.id ? (
                                         <Loader2 className="h-3 w-3 animate-spin" />
@@ -531,7 +531,7 @@ export function RoleMembersDrawer({
                                   {user.roles.map((r) => (
                                     <span
                                       key={r}
-                                      className="rounded-md border border-[#23302B] bg-[#131A17] px-2 py-0.5 text-[10px] font-medium text-[#A3B3AC]"
+                                      className="rounded-md border border-[#23302B] bg-[#131A17] px-2 py-0.5 text-[11.5px] font-medium text-[#A3B3AC]"
                                     >
                                       {formatRoleDisplayName(r)}
                                     </span>
@@ -562,7 +562,7 @@ export function RoleMembersDrawer({
                           <span className="text-xs font-semibold text-[#F0F5F2]">
                             {category}
                           </span>
-                          <span className="text-[11px] text-[#A3B3AC]">
+                          <span className="text-[12.5px] text-[#A3B3AC]">
                             {perms.length} granted
                           </span>
                         </div>
@@ -579,17 +579,17 @@ export function RoleMembersDrawer({
                                     <span className="text-xs font-medium text-[#F0F5F2]">
                                       {meta?.label ?? perm.key}
                                     </span>
-                                    <code className="rounded bg-[#131A17] px-1.5 py-0.5 font-mono text-[10px] text-[#4CAF7D]">
+                                    <code className="rounded bg-[#131A17] px-1.5 py-0.5 font-mono text-[11.5px] text-[#4CAF7D]">
                                       {perm.key}
                                     </code>
                                   </div>
                                   {(perm.description ?? meta?.description) && (
-                                    <p className="mt-0.5 text-[11px] text-[#6E8078]">
+                                    <p className="mt-0.5 text-[12.5px] text-[#6E8078]">
                                       {perm.description ?? meta?.description}
                                     </p>
                                   )}
                                 </div>
-                                <span className="shrink-0 rounded-full border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-2.5 py-0.5 text-[10px] font-medium text-[#4CAF7D]">
+                                <span className="shrink-0 rounded-full border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-2.5 py-0.5 text-[11.5px] font-medium text-[#4CAF7D]">
                                   {SCOPE_LABELS[perm.scope] ?? perm.scope}
                                 </span>
                               </li>

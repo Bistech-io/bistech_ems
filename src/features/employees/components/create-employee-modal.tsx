@@ -458,7 +458,7 @@ export function CreateEmployeeModal({
                         <option key={d.id} value={d.title} />
                       ))}
                     </datalist>
-                    <p className="mt-1 text-[11px] text-[#6E8078]">
+                    <p className="mt-1 text-[12.5px] text-[#6E8078]">
                       Pick an existing title or type a new one to create it.
                     </p>
                   </div>

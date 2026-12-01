@@ -361,7 +361,7 @@ export function OrganizationManagementDashboard() {
               >
                 <div>
                   <p className="text-xs font-semibold text-[#F0F5F2]">Standard / Summer Shift</p>
-                  <p className="mt-0.5 text-[11px] text-[#A3B3AC]">10:00 AM – 06:00 PM</p>
+                  <p className="mt-0.5 text-[12.5px] text-[#A3B3AC]">10:00 AM – 06:00 PM</p>
                 </div>
                 <Sun className="h-4 w-4 text-[#F59E0B]" />
               </button>
@@ -373,7 +373,7 @@ export function OrganizationManagementDashboard() {
               >
                 <div>
                   <p className="text-xs font-semibold text-[#F0F5F2]">Winter Shift</p>
-                  <p className="mt-0.5 text-[11px] text-[#A3B3AC]">09:00 AM – 05:00 PM</p>
+                  <p className="mt-0.5 text-[12.5px] text-[#A3B3AC]">09:00 AM – 05:00 PM</p>
                 </div>
                 <Snowflake className="h-4 w-4 text-[#38BDF8]" />
               </button>
@@ -649,7 +649,7 @@ export function OrganizationManagementDashboard() {
 
                 {/* Configured Allowed IPs List */}
                 <div className="rounded-2xl border border-[#23302B]/80 bg-[#0B0F0E]/60 p-4">
-                  <p className="text-[11px] font-medium uppercase tracking-wider text-[#6E8078]">
+                  <p className="text-[12.5px] font-medium uppercase tracking-wider text-[#6E8078]">
                     Allowed Office Networks ({allowedOfficeIps.length})
                   </p>
                   {allowedOfficeIps.length === 0 ? (
