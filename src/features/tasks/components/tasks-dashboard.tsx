@@ -1,17 +1,20 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertTriangle,
+  Archive,
   Building2,
   CheckCircle2,
   CheckSquare,
   Clock,
   Layers,
+  Loader2,
   Plus,
   Search,
   ShieldCheck,
+  Trash2,
   UserCheck,
   Users,
 } from 'lucide-react';
@@ -23,6 +26,7 @@ import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import {
   assignTaskEmployee,
+  deleteOldTasks,
   fetchCompanyAndSummaryOverview,
   fetchDepartmentTaskBoard,
   fetchMyTasks,
@@ -51,13 +55,22 @@ import {
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
+function isOlderThanTwoMonths(createdAtIso: string): boolean {
+  const created = new Date(createdAtIso);
+  if (Number.isNaN(created.getTime())) return false;
+  const cutoff = new Date();
+  cutoff.setUTCMonth(cutoff.getUTCMonth() - 2);
+  return created < cutoff;
+}
+
 type TaskViewTab =
   | 'current'
   | 'me'
   | 'team_dept'
   | 'dept_assign'
   | 'dept_team'
-  | 'admin_full';
+  | 'admin_full'
+  | 'old_data';
 
 export function TasksDashboard() {
   const { user, session, activeRole } = useAuth();
@@ -65,8 +78,10 @@ export function TasksDashboard() {
   const currentEmployeeId = session?.employeeId ?? null;
   const currentUserName = session?.user.name ?? user?.name ?? 'Team Member';
 
+  const isStrictSuperAdmin =
+    activeRole === 'super_admin' || Boolean(user?.roles?.includes('super_admin'));
   const isSuperAdmin =
-    activeRole === 'super_admin' || can(user, 'task.read', 'org') || can(user, 'task.manage', 'org');
+    isStrictSuperAdmin || can(user, 'task.read', 'org') || can(user, 'task.manage', 'org');
   const isHrManager = activeRole === 'hr_manager';
   const isDeptHead =
     activeRole === 'dept_head' ||
@@ -78,6 +93,7 @@ export function TasksDashboard() {
 
   const [activeTab, setActiveTab] = useState<TaskViewTab>('current');
   const [allTasks, setAllTasks] = useState<TaskItem[]>([]);
+  const [oldArchiveTasks, setOldArchiveTasks] = useState<TaskItem[]>([]);
   const [myTasks, setMyTasks] = useState<TaskItem[]>([]);
   const [departmentBoardTasks, setDepartmentBoardTasks] = useState<TaskItem[]>([]);
   const [teamBoardTasks, setTeamBoardTasks] = useState<TaskItem[]>([]);
@@ -87,6 +103,8 @@ export function TasksDashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const [actionError, setActionError] = useState<string | null>(null);
   const [updatingInlineTaskId, setUpdatingInlineTaskId] = useState<string | null>(null);
+  const [purgeOldModalOpen, setPurgeOldModalOpen] = useState(false);
+  const [isPurgingOld, setIsPurgingOld] = useState(false);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [priorityFilter, setPriorityFilter] = useState<TaskPriority | ''>('');
@@ -108,6 +126,7 @@ export function TasksDashboard() {
 
     Promise.all([
       fetchTasks({ limit: 100 }).catch(() => [] as TaskItem[]),
+      fetchTasks({ limit: 100, ageBucket: 'older' }).catch(() => [] as TaskItem[]),
       fetchMyTasks(currentEmployeeId).catch(() => [] as TaskItem[]),
       fetchDepartmentTaskBoard().catch(() => [] as TaskItem[]),
       fetchTeamTaskBoard().catch(() => [] as TaskItem[]),
@@ -117,9 +136,10 @@ export function TasksDashboard() {
         ? fetchCompanyAndSummaryOverview(isSuperAdmin).catch(() => null)
         : Promise.resolve(null),
     ])
-      .then(([tasksList, myList, deptList, teamList, empList, deptOpts, overview]) => {
+      .then(([tasksList, oldList, myList, deptList, teamList, empList, deptOpts, overview]) => {
         if (cancelled) return;
         setAllTasks(tasksList);
+        setOldArchiveTasks(oldList.filter((t) => isOlderThanTwoMonths(t.createdAt)));
         setMyTasks(myList);
         setDepartmentBoardTasks(deptList);
         setTeamBoardTasks(teamList);
@@ -181,22 +201,45 @@ export function TasksDashboard() {
       tabs.push({ id: 'admin_full', label: 'Full Task Dashboard' });
     }
 
+    tabs.push({ id: 'old_data', label: '2 Months Old Data' });
+
     return tabs;
   }, [isDeptHead, isSuperAdmin]);
 
+  const recentTasks = useMemo(
+    () => allTasks.filter((t) => !isOlderThanTwoMonths(t.createdAt)),
+    [allTasks],
+  );
+
+  const twoMonthsOldTasks = useMemo(() => {
+    const byId = new Map<string, TaskItem>();
+    for (const t of oldArchiveTasks) {
+      if (isOlderThanTwoMonths(t.createdAt)) byId.set(t.id, t);
+    }
+    for (const t of allTasks) {
+      if (isOlderThanTwoMonths(t.createdAt)) byId.set(t.id, t);
+    }
+    return Array.from(byId.values());
+  }, [allTasks, oldArchiveTasks]);
+
   const sourceTasksForTab = useMemo(() => {
     switch (activeTab) {
+      case 'old_data':
+        return twoMonthsOldTasks;
       case 'me':
         return myTasks.filter((t) => {
+          if (isOlderThanTwoMonths(t.createdAt)) return false;
           if (!currentEmployeeId && !currentUserId) return true;
           if (t.creator?.id === currentUserId) return true;
           if (t.assignments?.some((a) => a.employee.id === currentEmployeeId)) return true;
           return t.assignmentType === 'self';
         });
       case 'team_dept':
-        return departmentBoardTasks.filter((t) => t.status === 'active');
+        return departmentBoardTasks.filter(
+          (t) => t.status === 'active' && !isOlderThanTwoMonths(t.createdAt),
+        );
       case 'dept_assign':
-        return allTasks.filter((t) => {
+        return recentTasks.filter((t) => {
           const hasOverride = Boolean(taskAssigneeOverrideMap[t.id]);
           const unassigned =
             !hasOverride &&
@@ -207,20 +250,21 @@ export function TasksDashboard() {
           return unassigned;
         });
       case 'dept_team':
-        return teamBoardTasks;
+        return teamBoardTasks.filter((t) => !isOlderThanTwoMonths(t.createdAt));
       case 'current':
-        // Current Task Dashboard (default for everyone): all active/ongoing tasks across departments
-        return allTasks.filter((t) => {
+        // Current Task Dashboard (default for everyone): active/ongoing tasks from the last 2 months
+        return recentTasks.filter((t) => {
           const st = deriveTaskStatus(t);
           return t.status === 'active' && st !== 'cancelled';
         });
       case 'admin_full':
       default:
-        return allTasks;
+        return recentTasks;
     }
   }, [
     activeTab,
-    allTasks,
+    recentTasks,
+    twoMonthsOldTasks,
     myTasks,
     departmentBoardTasks,
     teamBoardTasks,
@@ -258,16 +302,16 @@ export function TasksDashboard() {
   ]);
 
   const metrics = useMemo(() => {
-    const total = allTasks.length;
-    const ongoing = allTasks.filter((t) => {
+    const total = recentTasks.length;
+    const ongoing = recentTasks.filter((t) => {
       const st = deriveTaskStatus(t);
       return t.status === 'active' && (st === 'todo' || st === 'in_progress');
     }).length;
-    const inReview = allTasks.filter((t) => deriveTaskStatus(t) === 'in_review').length;
-    const completed = allTasks.filter((t) => deriveTaskStatus(t) === 'done').length;
+    const inReview = recentTasks.filter((t) => deriveTaskStatus(t) === 'in_review').length;
+    const completed = recentTasks.filter((t) => deriveTaskStatus(t) === 'done').length;
 
     return { total, ongoing, inReview, completed };
-  }, [allTasks, deriveTaskStatus]);
+  }, [recentTasks, deriveTaskStatus]);
 
   function handleTaskCreated(created: TaskItem) {
     const enriched: TaskItem = {
@@ -437,12 +481,51 @@ export function TasksDashboard() {
         t.id === taskId ? { ...t, subTaskProgress, subTasks } : t,
       );
     setAllTasks(apply);
+    setOldArchiveTasks(apply);
     setMyTasks(apply);
     setDepartmentBoardTasks(apply);
     setTeamBoardTasks(apply);
     setSelectedTask((prev) =>
       prev && prev.id === taskId ? { ...prev, subTaskProgress, subTasks } : prev,
     );
+  }
+
+  function handleTaskDeleted(taskId: string) {
+    const remove = (list: TaskItem[]) => list.filter((t) => t.id !== taskId);
+    setAllTasks(remove);
+    setOldArchiveTasks(remove);
+    setMyTasks(remove);
+    setDepartmentBoardTasks(remove);
+    setTeamBoardTasks(remove);
+    setSelectedTask((prev) => (prev && prev.id === taskId ? null : prev));
+  }
+
+  async function handleConfirmPurgeOldTasks() {
+    if (isPurgingOld) return;
+    setIsPurgingOld(true);
+    setActionError(null);
+    try {
+      await deleteOldTasks();
+      const oldIds = new Set(twoMonthsOldTasks.map((t) => t.id));
+      const keepRecent = (list: TaskItem[]) =>
+        list.filter((t) => !oldIds.has(t.id) && !isOlderThanTwoMonths(t.createdAt));
+      setAllTasks(keepRecent);
+      setOldArchiveTasks([]);
+      setMyTasks(keepRecent);
+      setDepartmentBoardTasks(keepRecent);
+      setTeamBoardTasks(keepRecent);
+      setSelectedTask((prev) => (prev && oldIds.has(prev.id) ? null : prev));
+      setPurgeOldModalOpen(false);
+    } catch (err) {
+      setPurgeOldModalOpen(false);
+      if (err instanceof ApiError) {
+        setActionError(err.message || getErrorMessageForCode(err.code));
+      } else {
+        setActionError('Failed to delete 2+ month old tasks.');
+      }
+    } finally {
+      setIsPurgingOld(false);
+    }
   }
 
   return (
@@ -456,13 +539,15 @@ export function TasksDashboard() {
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#23302B] pb-5">
         <div>
           <h1 className="font-heading text-2xl font-bold tracking-[-0.02em] text-[#F0F5F2] md:text-3xl">
-            {activeTab === 'admin_full'
-              ? 'Full Task Dashboard'
-              : activeTab === 'dept_team'
-                ? 'Team Task Dashboard'
-                : activeTab === 'dept_assign'
-                  ? 'Task Assign Dashboard'
-                  : 'Current Task Dashboard'}
+            {activeTab === 'old_data'
+              ? '2 Months Old Data'
+              : activeTab === 'admin_full'
+                ? 'Full Task Dashboard'
+                : activeTab === 'dept_team'
+                  ? 'Team Task Dashboard'
+                  : activeTab === 'dept_assign'
+                    ? 'Task Assign Dashboard'
+                    : 'Current Task Dashboard'}
           </h1>
         </div>
 
@@ -621,6 +706,28 @@ export function TasksDashboard() {
           )}
         </div>
       </div>
+
+      {activeTab === 'old_data' && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#23302B] bg-[#131A17] px-4 py-3 text-xs">
+          <div className="flex items-center gap-2 text-[#A3B3AC]">
+            <Archive className="h-4 w-4 text-[#4CAF7D]" />
+            <span>
+              Showing tasks created more than 2 months ago ({twoMonthsOldTasks.length} total).
+              Active dashboard views display the last 2 months by default.
+            </span>
+          </div>
+          {isStrictSuperAdmin && twoMonthsOldTasks.length > 0 && (
+            <button
+              type="button"
+              onClick={() => setPurgeOldModalOpen(true)}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#EF4444]/50 bg-[#EF4444]/15 px-3 py-1.5 text-xs font-semibold text-[#FCA5A5] transition-colors hover:bg-[#EF4444] hover:text-white"
+            >
+              <Trash2 className="h-3.5 w-3.5" />
+              <span>Delete All 2+ Month Old Tasks</span>
+            </button>
+          )}
+        </div>
+      )}
 
       {actionError && (
         <div
@@ -870,6 +977,7 @@ export function TasksDashboard() {
           canManageAll ||
           Boolean(selectedTask && selectedTask.creator?.id === currentUserId)
         }
+        canDeleteTask={isStrictSuperAdmin}
         canAssignEmployees={canAssignOthers}
         currentUserName={currentUserName}
         currentEmployeeId={currentEmployeeId}
@@ -880,6 +988,7 @@ export function TasksDashboard() {
         onTaskUpdated={handleTaskUpdated}
         onSubTaskProgressChanged={handleSubTaskProgressChanged}
         onTaskCancelled={handleTaskCancelled}
+        onTaskDeleted={handleTaskDeleted}
         onTaskAssignedToEmployee={(taskId, employee) => {
           setTaskAssigneeOverrideMap((prev) => ({
             ...prev,
@@ -888,6 +997,69 @@ export function TasksDashboard() {
         }}
         onCommentAdded={handleCommentAdded}
       />
+
+      {/* Purge 2+ Month Old Tasks Confirmation Modal (Super Admin only) */}
+      <AnimatePresence>
+        {purgeOldModalOpen && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="purge-old-tasks-modal-title"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.96, y: 6 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.96, y: 6 }}
+              className="w-full max-w-md rounded-2xl border border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
+            >
+              <div className="flex items-start gap-3">
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/15 text-[#EF4444]">
+                  <Trash2 className="h-5 w-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h3
+                    id="purge-old-tasks-modal-title"
+                    className="font-heading text-base font-bold text-[#F0F5F2]"
+                  >
+                    Delete 2+ Month Old Tasks
+                  </h3>
+                  <p className="mt-1.5 text-xs leading-relaxed text-[#A3B3AC]">
+                    Are you sure you want to permanently delete all{' '}
+                    <span className="font-semibold text-[#F0F5F2]">
+                      {twoMonthsOldTasks.length}
+                    </span>{' '}
+                    tasks created more than 2 months ago? This action cannot be undone.
+                  </p>
+                </div>
+              </div>
+
+              <div className="mt-5 flex justify-end gap-2.5">
+                <button
+                  type="button"
+                  disabled={isPurgingOld}
+                  onClick={() => setPurgeOldModalOpen(false)}
+                  className="rounded-xl border border-[#23302B] px-4 py-2 text-xs font-medium text-[#A3B3AC] hover:bg-[#1A2420] hover:text-[#F0F5F2] disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  disabled={isPurgingOld}
+                  onClick={handleConfirmPurgeOldTasks}
+                  className="inline-flex items-center gap-1.5 rounded-xl bg-[#EF4444] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#DC2626] disabled:opacity-50"
+                >
+                  {isPurgingOld && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                  <span>Confirm Delete All</span>
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }

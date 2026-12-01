@@ -137,6 +137,7 @@ export interface ListTasksParams {
   dueFrom?: string;
   dueTo?: string;
   overdue?: 'true' | 'false';
+  ageBucket?: 'recent' | 'older' | 'all';
   sort?: 'dueDate' | 'priority' | 'createdAt';
   order?: 'asc' | 'desc';
   page?: number;

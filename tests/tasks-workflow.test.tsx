@@ -1192,4 +1192,176 @@ describe('Tasks workflow & backend persistence', () => {
       expect(screen.getByText('2/3 (67%)')).toBeInTheDocument();
     });
   });
+
+  it('supports instant Super Admin task delete with confirmation modal and 2 Months Old Data view', async () => {
+    const user = userEvent.setup();
+    setupTaskApiHandlers();
+
+    const oldDate = new Date();
+    oldDate.setUTCMonth(oldDate.getUTCMonth() - 3);
+    const oldTaskId = '99999999-9999-4999-8999-999999999998';
+    const recentTaskId = TASK_2_ID;
+
+    const deletedIds: string[] = [];
+    let purgedOld = false;
+
+    const mockTasks = [
+      {
+        id: recentTaskId,
+        title: 'Audit onboarding flow',
+        description: 'Recent task within 2 months.',
+        priority: 'medium',
+        dueDate: '2026-12-12',
+        assignmentType: 'self',
+        requiresReview: false,
+        status: 'active',
+        department: { id: DEPT_ID, name: 'Engineering' },
+        team: null,
+        creator: { id: 'user-admin', displayName: 'Admin User' },
+        progress: { done: 0, total: 1 },
+        assignments: [
+          {
+            id: ASG_2_ID,
+            status: 'todo',
+            employee: { id: EMP_ID, employeeCode: 'BST-10003', fullName: 'Mehedi Alam' },
+          },
+        ],
+        createdAt: '2026-12-01T07:00:00.000Z',
+      },
+      {
+        id: oldTaskId,
+        title: 'Legacy Q3 archive task',
+        description: 'More than 2 months old.',
+        priority: 'low',
+        dueDate: '2026-09-01',
+        assignmentType: 'self',
+        requiresReview: false,
+        status: 'active',
+        department: { id: DEPT_ID, name: 'Engineering' },
+        team: null,
+        creator: { id: 'user-admin', displayName: 'Admin User' },
+        progress: { done: 1, total: 1 },
+        assignments: [
+          {
+            id: 'asg-old',
+            status: 'done',
+            employee: { id: EMP_ID, employeeCode: 'BST-10003', fullName: 'Mehedi Alam' },
+          },
+        ],
+        createdAt: oldDate.toISOString(),
+      },
+    ];
+
+    const adminSession = {
+      user: {
+        id: 'user-admin',
+        username: 'admin',
+        email: 'admin@bistech.io',
+        name: 'Admin User',
+        accountStatus: 'active' as const,
+      },
+      employeeId: null,
+      roles: ['super_admin'],
+      permissions: {
+        'task.read': 'org' as const,
+        'task.manage': 'org' as const,
+        'task.assign': 'org' as const,
+        'task.review': 'org' as const,
+      },
+      csrfToken: 'csrf-8',
+    };
+
+    server.use(
+      http.get('/api/v1/auth/me', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: {
+            user: adminSession.user,
+            employeeId: adminSession.employeeId,
+            roles: adminSession.roles,
+            permissions: adminSession.permissions,
+          },
+          meta: null,
+        }),
+      ),
+      http.get('/api/v1/tasks', ({ request }) => {
+        const url = new URL(request.url);
+        const ageBucket = url.searchParams.get('ageBucket');
+        const activeList = mockTasks.filter((t) => !deletedIds.includes(t.id));
+        const filtered =
+          ageBucket === 'older'
+            ? activeList.filter((t) => t.id === oldTaskId)
+            : activeList;
+        return HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: filtered,
+          meta: null,
+        });
+      }),
+      http.delete('/api/v1/tasks/old', () => {
+        purgedOld = true;
+        deletedIds.push(oldTaskId);
+        return HttpResponse.json({
+          success: true,
+          message: 'Old tasks deleted successfully',
+          data: { deletedCount: 1 },
+          meta: null,
+        });
+      }),
+      http.delete('/api/v1/tasks/:id', ({ params }) => {
+        deletedIds.push(String(params.id));
+        return HttpResponse.json({
+          success: true,
+          message: 'Task deleted successfully',
+          data: { id: String(params.id), deleted: true },
+          meta: null,
+        });
+      }),
+    );
+
+    render(
+      <QueryProvider>
+        <AuthProvider initialSession={adminSession}>
+          <TasksDashboard />
+        </AuthProvider>
+      </QueryProvider>,
+    );
+
+    // Current Task Dashboard shows recent task, NOT the 3-month-old task
+    await waitFor(() => {
+      expect(screen.getByText('Audit onboarding flow')).toBeInTheDocument();
+    });
+    expect(screen.queryByText('Legacy Q3 archive task')).not.toBeInTheDocument();
+
+    // Delete recent task cleanly via drawer Delete Task button + confirmation modal
+    await user.click(screen.getByText('Audit onboarding flow'));
+    const drawer = await screen.findByRole('dialog', {
+      name: /Task details: Audit onboarding flow/i,
+    });
+    expect(within(drawer).getByRole('button', { name: /cancel task/i })).toBeInTheDocument();
+    await user.click(within(drawer).getByRole('button', { name: /^delete task$/i }));
+
+    const confirmModal = await screen.findByRole('dialog', { name: /delete task/i });
+    await user.click(within(confirmModal).getByRole('button', { name: /confirm delete/i }));
+
+    await waitFor(() => {
+      expect(deletedIds).toContain(recentTaskId);
+      expect(screen.queryByText('Audit onboarding flow')).not.toBeInTheDocument();
+    });
+
+    // Switch to 2 Months Old Data tab and bulk purge old tasks
+    await user.click(screen.getByRole('tab', { name: '2 Months Old Data' }));
+    expect(await screen.findByText('Legacy Q3 archive task')).toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /delete all 2\+ month old tasks/i }));
+    const purgeModal = await screen.findByRole('dialog', { name: /delete 2\+ month old tasks/i });
+    await user.click(within(purgeModal).getByRole('button', { name: /confirm delete all/i }));
+
+    await waitFor(() => {
+      expect(purgedOld).toBe(true);
+      expect(screen.queryByText('Legacy Q3 archive task')).not.toBeInTheDocument();
+    });
+  });
 });

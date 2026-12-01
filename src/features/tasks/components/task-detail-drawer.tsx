@@ -27,6 +27,7 @@ import {
   assignTaskEmployee,
   cancelTask,
   createTaskSubTask,
+  deleteTask,
   deleteTaskSubTask,
   fetchTaskById,
   fetchTaskComments,
@@ -132,6 +133,7 @@ interface TaskDetailDrawerProps {
   task: TaskItem | null;
   currentStatus: TaskAssignmentStatus;
   canManageTask: boolean;
+  canDeleteTask?: boolean;
   canAssignEmployees: boolean;
   currentUserName: string;
   currentEmployeeId?: string | null;
@@ -150,6 +152,7 @@ interface TaskDetailDrawerProps {
     subTasks: SubTaskItem[],
   ) => void;
   onTaskCancelled: (taskId: string, reason: string) => void;
+  onTaskDeleted?: (taskId: string) => void;
   onTaskAssignedToEmployee: (taskId: string, employee: EmployeeItem) => Promise<void> | void;
   onCommentAdded: (taskId: string, item: TaskCommentItem) => void;
 }
@@ -158,6 +161,7 @@ export function TaskDetailDrawer({
   task,
   currentStatus,
   canManageTask,
+  canDeleteTask = false,
   canAssignEmployees,
   currentUserName,
   currentEmployeeId,
@@ -168,6 +172,7 @@ export function TaskDetailDrawer({
   onTaskUpdated,
   onSubTaskProgressChanged,
   onTaskCancelled,
+  onTaskDeleted,
   onTaskAssignedToEmployee,
   onCommentAdded,
 }: TaskDetailDrawerProps) {
@@ -204,10 +209,12 @@ export function TaskDetailDrawer({
   const [draftRequiresReview, setDraftRequiresReview] = useState(false);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
-  // Cancel Task state
+  // Cancel & Delete Task state
   const [showCancelBox, setShowCancelBox] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   // Sub-tasks state
@@ -244,6 +251,8 @@ export function TaskDetailDrawer({
       setEditMode(false);
       setShowCancelBox(false);
       setCancelReason('');
+      setDeleteModalOpen(false);
+      setIsDeleting(false);
       setErrorMessage(null);
       setNewSubTaskTitle('');
       setSubTasks(initialSubs);
@@ -615,6 +624,27 @@ export function TaskDetailDrawer({
       );
     } finally {
       setIsCancelling(false);
+    }
+  }
+
+  async function handleConfirmDeleteTask() {
+    if (!activeTask || isDeleting) return;
+
+    setIsDeleting(true);
+    setErrorMessage(null);
+
+    try {
+      await deleteTask(activeTask.id);
+      setDeleteModalOpen(false);
+      onTaskDeleted?.(activeTask.id);
+      onClose();
+    } catch (err) {
+      setDeleteModalOpen(false);
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to delete task. Please try again.'),
+      );
+    } finally {
+      setIsDeleting(false);
     }
   }
 
@@ -1265,19 +1295,10 @@ export function TaskDetailDrawer({
               </form>
             </div>
 
-            {/* Cancel Task Option (POST /api/v1/tasks/:id/cancel) */}
-            {canManageTask && activeTask.status !== 'cancelled' && (
+            {/* Cancel Task (left) & Delete Task (right, Super Admin only) */}
+            {((canManageTask && activeTask.status !== 'cancelled') || canDeleteTask) && (
               <div className="mt-5 border-t border-[#23302B] pt-4">
-                {!showCancelBox ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowCancelBox(true)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-3 py-1.5 text-xs font-medium text-[#EF4444] transition-colors hover:bg-[#EF4444]/20"
-                  >
-                    <Ban className="h-3.5 w-3.5" />
-                    <span>Cancel Task</span>
-                  </button>
-                ) : (
+                {showCancelBox && canManageTask && activeTask.status !== 'cancelled' ? (
                   <form onSubmit={handleConfirmCancelTask} className="space-y-2.5">
                     <label className="block text-xs font-medium text-[#FCA5A5]">
                       Reason for cancellation
@@ -1308,10 +1329,100 @@ export function TaskDetailDrawer({
                       </button>
                     </div>
                   </form>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    {canManageTask && activeTask.status !== 'cancelled' ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowCancelBox(true)}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-3 py-1.5 text-xs font-medium text-[#EF4444] transition-colors hover:bg-[#EF4444]/20"
+                      >
+                        <Ban className="h-3.5 w-3.5" />
+                        <span>Cancel Task</span>
+                      </button>
+                    ) : (
+                      <span />
+                    )}
+
+                    {canDeleteTask && (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteModalOpen(true)}
+                        className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-[#EF4444]/50 bg-[#EF4444]/15 px-3.5 py-1.5 text-xs font-semibold text-[#FCA5A5] transition-colors hover:bg-[#EF4444] hover:text-white"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Delete Task</span>
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             )}
           </motion.aside>
+
+          {/* Delete Task Confirmation Modal */}
+          <AnimatePresence>
+            {deleteModalOpen && (
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="fixed inset-0 z-[70] flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="delete-task-modal-title"
+              >
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.96, y: 6 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={{ opacity: 0, scale: 0.96, y: 6 }}
+                  className="w-full max-w-md rounded-2xl border border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
+                >
+                  <div className="flex items-start gap-3">
+                    <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/15 text-[#EF4444]">
+                      <Trash2 className="h-5 w-5" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <h3
+                        id="delete-task-modal-title"
+                        className="font-heading text-base font-bold text-[#F0F5F2]"
+                      >
+                        Delete Task
+                      </h3>
+                      <p className="mt-1.5 text-xs leading-relaxed text-[#A3B3AC]">
+                        Are you sure you want to permanently delete{' '}
+                        <span className="font-semibold text-[#F0F5F2]">
+                          &ldquo;{activeTask.title}&rdquo;
+                        </span>
+                        ? All assignments, sub-tasks, comments, and submissions will be
+                        removed immediately. This action cannot be undone.
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="mt-5 flex justify-end gap-2.5">
+                    <button
+                      type="button"
+                      disabled={isDeleting}
+                      onClick={() => setDeleteModalOpen(false)}
+                      className="rounded-xl border border-[#23302B] px-4 py-2 text-xs font-medium text-[#A3B3AC] hover:bg-[#1A2420] hover:text-[#F0F5F2] disabled:opacity-50"
+                    >
+                      Cancel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={isDeleting}
+                      onClick={handleConfirmDeleteTask}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-[#EF4444] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#DC2626] disabled:opacity-50"
+                    >
+                      {isDeleting && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                      <span>Confirm Delete</span>
+                    </button>
+                  </div>
+                </motion.div>
+              </motion.div>
+            )}
+          </AnimatePresence>
         </div>
       )}
     </AnimatePresence>
