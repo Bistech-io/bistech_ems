@@ -179,7 +179,7 @@ export function BoardPostDetailModal({
             className="relative z-10 flex h-full w-full max-w-xl flex-col overflow-hidden border-l border-[#23302B] bg-[#131A17] shadow-2xl"
           >
             {/* Drawer Header */}
-            <div className="flex items-center justify-between gap-3 border-b border-[#23302B] px-6 py-4">
+            <div className="flex items-center justify-between gap-3 border-b border-[#23302B] px-4 py-3.5 sm:px-6 sm:py-4">
               <div className="flex items-center gap-2.5">
                 {post.isNotice ? (
                   <Pin className="h-4 w-4 text-[#F87171]" />
@@ -199,7 +199,7 @@ export function BoardPostDetailModal({
                     disabled={isDeletingPost}
                     title="Remove from board"
                     aria-label="Remove post from board"
-                    className="inline-flex items-center gap-1 rounded-xl border border-[#EF4444]/35 bg-[#EF4444]/10 px-2.5 py-1.5 text-[12.5px] font-medium text-[#EF4444] hover:bg-[#EF4444]/20 disabled:opacity-50"
+                    className="inline-flex h-8 items-center gap-1 rounded-xl border border-[#EF4444]/35 bg-[#EF4444]/10 px-2.5 text-[12px] font-medium text-[#EF4444] hover:bg-[#EF4444]/20 disabled:opacity-50"
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                     Remove
@@ -209,7 +209,7 @@ export function BoardPostDetailModal({
                   type="button"
                   onClick={onClose}
                   aria-label="Close note details"
-                  className="rounded-xl p-1.5 text-[#A3B3AC] hover:bg-[#1A2420] hover:text-[#F0F5F2]"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-xl text-[#A3B3AC] hover:bg-[#1A2420] hover:text-[#F0F5F2]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -217,7 +217,7 @@ export function BoardPostDetailModal({
             </div>
 
             {/* Content */}
-            <div className="flex-1 space-y-6 overflow-y-auto p-6">
+            <div className="flex-1 space-y-5 overflow-y-auto p-4 sm:space-y-6 sm:p-6">
               {actionError && (
                 <div className="rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-3.5 py-2.5 text-xs text-[#EF4444]">
                   {actionError}
@@ -226,7 +226,7 @@ export function BoardPostDetailModal({
 
               {/* Mother Notice Paper or Opinion Sticky Note */}
               {post.isNotice ? (
-                <div className="board-notice-paper relative rounded-md border border-[#E5DEC9] px-6 pb-6 pt-8">
+                <div className="board-notice-paper relative overflow-hidden rounded-[8px] border border-[#E5DEC9] px-4 pb-5 pt-8 sm:rounded-md sm:px-6 sm:pb-6 sm:pt-9">
                   <span
                     aria-hidden="true"
                     className="absolute left-1/2 top-2.5 h-4 w-4 -translate-x-1/2 rounded-full shadow-md"
@@ -235,29 +235,33 @@ export function BoardPostDetailModal({
                     }}
                   />
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5DEC9] pb-2.5">
-                    <span className="rounded bg-[#DC2626]/12 px-2 py-0.5 text-[11.5px] font-bold uppercase tracking-[0.14em] text-[#B91C1C]">
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#DC2626]/20 bg-[#DC2626]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#B91C1C]">
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-[#DC2626]"
+                      />
                       Official Notice
                     </span>
-                    <span className="paper-ink-muted text-[12.5px] font-medium">
+                    <span className="paper-ink-muted inline-flex items-center whitespace-nowrap rounded-full bg-[#EFE9D8]/85 px-2.5 py-0.5 text-[11.5px] font-medium sm:text-xs">
                       {BOARD_CATEGORY_LABELS[post.category]} · {formatDate(post.createdAt)}
                     </span>
                   </div>
-                  <h3 className="paper-ink mt-3 font-heading text-lg font-bold leading-snug">
+                  <h3 className="paper-ink mt-3.5 break-words font-heading text-lg font-bold leading-snug sm:text-xl">
                     {post.subject}
                   </h3>
-                  <p className="paper-ink mt-2.5 whitespace-pre-wrap text-sm leading-relaxed">
+                  <p className="paper-ink mt-2.5 break-words whitespace-pre-wrap text-[13.5px] leading-relaxed sm:text-sm">
                     {post.body}
                   </p>
-                  <div className="paper-ink-muted mt-5 flex items-center justify-between border-t border-dashed border-[#D6CEB8] pt-3 text-xs">
-                    <span>
+                  <div className="paper-ink-muted mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-[#D6CEB8] pt-3 text-xs">
+                    <span className="truncate">
                       Pinned by <strong className="paper-ink">{post.submitter.displayName}</strong>
                     </span>
-                    <span>{comments.length} attached notes</span>
+                    <span className="shrink-0">{comments.length} attached notes</span>
                   </div>
                 </div>
               ) : (
                 <div
-                  className="board-sticky-note relative rounded-sm border px-6 pb-6 pt-7"
+                  className="board-sticky-note relative rounded-[4px] border px-4 pb-5 pt-7 sm:rounded-sm sm:px-6 sm:pb-6"
                   style={{
                     backgroundColor: stickyPalette.bg,
                     borderColor: stickyPalette.border,
@@ -279,21 +283,21 @@ export function BoardPostDetailModal({
                       {post.kind === 'issue' ? 'Issue' : 'Opinion'} ·{' '}
                       {BOARD_CATEGORY_LABELS[post.category]}
                     </span>
-                    <span className="sticky-ink-muted text-[12.5px] font-medium">
+                    <span className="sticky-ink-muted text-[12px] font-medium">
                       {formatDate(post.createdAt)}
                     </span>
                   </div>
-                  <h3 className="sticky-ink mt-3 font-heading text-lg font-bold leading-snug">
+                  <h3 className="sticky-ink mt-3 break-words font-heading text-lg font-bold leading-snug">
                     {post.subject}
                   </h3>
-                  <p className="sticky-ink mt-2 whitespace-pre-wrap text-sm leading-relaxed">
+                  <p className="sticky-ink mt-2 break-words whitespace-pre-wrap text-[13.5px] leading-relaxed sm:text-sm">
                     {post.body}
                   </p>
-                  <div className="sticky-ink-muted mt-5 flex items-center justify-between border-t border-black/10 pt-3 text-xs">
-                    <span>
+                  <div className="sticky-ink-muted mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-black/10 pt-3 text-xs">
+                    <span className="truncate">
                       — <strong className="sticky-ink">{post.submitter.displayName}</strong>
                     </span>
-                    <span>{comments.length} attached notes</span>
+                    <span className="shrink-0">{comments.length} attached notes</span>
                   </div>
                 </div>
               )}
@@ -329,7 +333,7 @@ export function BoardPostDetailModal({
                             borderColor: miniColor.border,
                             transform: `rotate(${tilt})`,
                           }}
-                          className="board-mini-sticky relative rounded-sm border p-3.5 transition-transform duration-200 hover:rotate-0"
+                          className="board-mini-sticky board-tilt-card relative rounded-[4px] border p-3.5 transition-transform duration-200 sm:rounded-sm sm:hover:rotate-0"
                         >
                           <span
                             aria-hidden="true"
@@ -418,7 +422,7 @@ export function BoardPostDetailModal({
             {/* Attach New Mini Sticky Note Form */}
             <form
               onSubmit={handleAddComment}
-              className="border-t border-[#23302B] bg-[#0B0F0E]/90 p-4"
+              className="border-t border-[#23302B] bg-[#0B0F0E]/90 px-4 pt-3.5 pb-[max(1rem,env(safe-area-inset-bottom))] sm:p-4"
             >
               <label htmlFor="detail-sticky-comment" className="sr-only">
                 Attach a small sticky note comment
