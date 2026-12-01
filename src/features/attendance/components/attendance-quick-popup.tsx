@@ -225,10 +225,6 @@ export function AttendanceQuickPopup() {
         () => getZonedClockParts(now, timezone),
         [now, timezone],
     );
-    const checkedInLabel = useMemo(
-        () => formatTimeShort(board?.today.checkInAt, timezone),
-        [board?.today.checkInAt, timezone],
-    );
 
     const isIpBlocked = Boolean(
         board?.networkStatus?.isRestricted && !board?.networkStatus?.isAllowed,
@@ -399,13 +395,11 @@ export function AttendanceQuickPopup() {
         return null;
     }
 
-    const firstName =
-        (session?.user.name ?? user?.name ?? "").trim().split(/\s+/)[0] ||
-        "there";
     const remainingSeconds = Math.max(
         0,
         ((1 - holdProgress) * HOLD_DURATION_MS) / 1000,
     ).toFixed(1);
+    const showProgressRing = isHolding || isSubmitting || Boolean(successInfo);
     const ringStrokeColor = successInfo || !isCheckOut ? "#4CAF7D" : "#F59E0B";
     const ringTrackColor =
         successInfo || !isCheckOut
@@ -419,8 +413,11 @@ export function AttendanceQuickPopup() {
                     className="fixed inset-0 z-[65] flex items-center justify-center p-4"
                     role="dialog"
                     aria-modal="true"
-                    aria-labelledby="attendance-popup-title"
-                    aria-describedby="attendance-popup-subtitle"
+                    aria-label={
+                        isCheckOut
+                            ? "Check Out Attendance"
+                            : "Check In Attendance"
+                    }
                 >
                     {/* Soft dimmed frosted backdrop */}
                     <motion.div
@@ -483,35 +480,17 @@ export function AttendanceQuickPopup() {
                                 </span>
                             </div>
 
-                            {/* Cute & Polite Greeting Title */}
-                            <h2
-                                id="attendance-popup-title"
-                                className="mt-3.5 font-heading text-xl font-bold tracking-[-0.02em] text-[#F0F5F2] sm:text-[22px]"
-                            >
-                                {successInfo
-                                    ? successInfo.mode === "check-in"
+                            {/* Show success message only after check-in/check-out completes */}
+                            {successInfo && (
+                                <h2 className="mt-3.5 font-heading text-xl font-bold tracking-[-0.02em] text-[#F0F5F2] sm:text-[22px]">
+                                    {successInfo.mode === "check-in"
                                         ? "You’re Checked In!"
-                                        : "Checked Out Safely!"
-                                    : isCheckOut
-                                      ? `Hold to check out, ${firstName}`
-                                      : `Hold to check in, ${firstName}`}
-                            </h2>
+                                        : "Checked Out Safely!"}
+                                </h2>
+                            )}
 
-                            <p
-                                id="attendance-popup-subtitle"
-                                className="mt-1 text-xs text-[#A3B3AC] sm:text-[13px]"
-                            >
-                                {successInfo
-                                    ? `Recorded at ${successInfo.timeLabel}`
-                                    : isCheckOut
-                                      ? checkedInLabel
-                                          ? `Thank you for your great work · In at ${checkedInLabel}`
-                                          : "Thank you for your great work today"
-                                      : "Wishing you a wonderful day ahead"}
-                            </p>
-
-                            {/* Center Glossy Brand-Colored Fingerprint Icon + Circular 2.5s Progress Ring */}
-                            <div className="relative mt-6 mb-3 flex items-center justify-center p-2">
+                            {/* Center Glossy Brand-Colored Fingerprint Icon + Active-Only Circular Progress Ring */}
+                            <div className="relative mt-5 mb-3 flex items-center justify-center p-2">
                                 {/* Inline SVG Gradients for Glossy Brand-Colored Fingerprint Stroke */}
                                 <svg
                                     aria-hidden="true"
@@ -546,11 +525,12 @@ export function AttendanceQuickPopup() {
                                     </defs>
                                 </svg>
 
-                                {/* Circular 2.5s Hold Progress Bar wrapping tightly around the fingerprint */}
+                                {/* Circular 2.5s Hold Progress Bar: hidden when idle, visible only while progress is active */}
                                 <svg
                                     aria-hidden="true"
                                     viewBox="0 0 176 176"
-                                    className="pointer-events-none absolute h-[160px] w-[160px] -rotate-90 overflow-visible sm:h-[172px] sm:w-[172px]"
+                                    className="pointer-events-none absolute h-[160px] w-[160px] -rotate-90 overflow-visible transition-opacity duration-200 sm:h-[172px] sm:w-[172px]"
+                                    style={{ opacity: showProgressRing ? 1 : 0 }}
                                 >
                                     <circle
                                         cx="88"
@@ -559,15 +539,6 @@ export function AttendanceQuickPopup() {
                                         fill="none"
                                         stroke={ringTrackColor}
                                         strokeWidth="4"
-                                        style={{
-                                            opacity:
-                                                isHolding ||
-                                                isSubmitting ||
-                                                successInfo
-                                                    ? 1
-                                                    : 0.6,
-                                            transition: "opacity 180ms ease",
-                                        }}
                                     />
                                     <circle
                                         cx="88"
