@@ -95,16 +95,34 @@ html.light {
     --color-brand-light: var(--color-primary-light);
     --color-brand-dark: var(--color-primary-dark);
 
-    --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-    --font-heading:
-        var(--font-space-grotesk), ui-sans-serif, system-ui, sans-serif;
+    --font-sans: var(--font-lexend), ui-sans-serif, system-ui, sans-serif;
+    --font-heading: var(--font-lexend), ui-sans-serif, system-ui, sans-serif;
+    --font-mono: var(--font-lexend), ui-sans-serif, system-ui, sans-serif;
     --font-brand:
-        "Neue Power", var(--font-space-grotesk), ui-sans-serif, system-ui,
-        sans-serif;
+        "Neue Power", var(--font-lexend), ui-sans-serif, system-ui, sans-serif;
+
+    /* Site-wide Lexend typography: Light (300) across most UI, SemiBold (600) where emphasis is needed */
+    --font-weight-thin: 300;
+    --font-weight-extralight: 300;
+    --font-weight-light: 300;
+    --font-weight-normal: 300;
+    --font-weight-medium: 300;
+    --font-weight-semibold: 600;
+    --font-weight-bold: 600;
+    --font-weight-extrabold: 600;
 }
 
 .font-brand {
     font-family: var(--font-brand);
+}
+
+.font-brand.font-bold,
+.font-brand .font-bold {
+    font-weight: 700;
+}
+
+.font-mono {
+    font-variant-numeric: tabular-nums;
 }
 
 .brand-wordmark {
@@ -137,6 +155,8 @@ html.light .brand-wordmark {
         background-color: var(--color-bg);
         color: var(--color-text-primary);
         font-family: var(--font-sans);
+        font-weight: 300;
+        font-synthesis-weight: none;
         overscroll-behavior: none;
         -webkit-tap-highlight-color: transparent;
         transition:
@@ -151,7 +171,13 @@ html.light .brand-wordmark {
     h5,
     h6 {
         font-family: var(--font-heading);
+        font-weight: 600;
         letter-spacing: -0.02em;
+    }
+
+    b,
+    strong {
+        font-weight: 600;
     }
 }
 
@@ -1118,7 +1144,7 @@ html.light .attendance-glossy-fp-checkout {
     .mobile-card-table tbody > tr > td[data-label]::before {
         content: attr(data-label);
         font-size: 10.5px;
-        font-weight: 600;
+        font-weight: 300;
         letter-spacing: 0.05em;
         text-transform: uppercase;
         color: #6e8078;

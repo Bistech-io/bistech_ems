@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from 'next';
-import { Inter, Space_Grotesk } from 'next/font/google';
+import localFont from 'next/font/local';
 import { AuthProvider } from '@/providers/auth-provider';
 import { MockProvider } from '@/providers/mock-provider';
 import { MotionProvider } from '@/providers/motion-provider';
@@ -7,16 +7,21 @@ import { QueryProvider } from '@/providers/query-provider';
 import { ThemeProvider } from '@/providers/theme-provider';
 import './globals.css';
 
-const spaceGrotesk = Space_Grotesk({
-  variable: '--font-space-grotesk',
-  subsets: ['latin'],
-  weight: ['500', '600', '700'],
-});
-
-const inter = Inter({
-  variable: '--font-inter',
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
+const lexend = localFont({
+  variable: '--font-lexend',
+  display: 'swap',
+  src: [
+    {
+      path: '../../public/fonts/Lexend/static/Lexend-Light.ttf',
+      weight: '300',
+      style: 'normal',
+    },
+    {
+      path: '../../public/fonts/Lexend/static/Lexend-SemiBold.ttf',
+      weight: '600',
+      style: 'normal',
+    },
+  ],
 });
 
 export const viewport: Viewport = {
@@ -56,14 +61,14 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html
       lang="en"
       suppressHydrationWarning
-      className={`${spaceGrotesk.variable} ${inter.variable} dark h-full antialiased`}
+      className={`${lexend.variable} dark h-full antialiased`}
     >
       <head>
         <script dangerouslySetInnerHTML={{ __html: THEME_INIT_SCRIPT }} />
       </head>
       <body
         suppressHydrationWarning
-        className="min-h-full bg-[#0B0F0E] font-sans text-[#F0F5F2]"
+        className="min-h-full bg-[#0B0F0E] font-sans font-light text-[#F0F5F2]"
       >
         <ThemeProvider>
           <MockProvider>
