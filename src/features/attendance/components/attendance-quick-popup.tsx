@@ -381,15 +381,6 @@ export function AttendanceQuickPopup() {
               isCheckOut ? 'attendance-popup-checkout' : 'attendance-popup-checkin',
             )}
           >
-            {/* Soft brand ambient aura behind center glass squircle (enhances glass refraction) */}
-            <span
-              aria-hidden="true"
-              className={cn(
-                'pointer-events-none absolute top-1/2 left-1/2 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl',
-                isCheckOut ? 'bg-[#F59E0B]/28' : 'bg-[#2E8B57]/32',
-              )}
-            />
-
             {/* Close button */}
             <button
               type="button"
@@ -452,19 +443,6 @@ export function AttendanceQuickPopup() {
 
               {/* Center Brand-Glassy 2.5s Hold Full-Field Fingerprint Scanner Squircle */}
               <div className="relative mt-6 mb-3 flex items-center justify-center p-2">
-                {/* Soft breathing brand halo */}
-                {!successInfo && !isIpBlocked && !isHolding && (
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'attendance-squircle-halo pointer-events-none absolute h-[176px] w-[176px] rounded-[50px] sm:h-[188px] sm:w-[188px] sm:rounded-[54px]',
-                      isCheckOut
-                        ? 'attendance-squircle-halo-checkout'
-                        : 'attendance-squircle-halo-checkin',
-                    )}
-                  />
-                )}
-
                 {/* Squircle SVG 2.5s Hold Perimeter Progress Ring */}
                 <svg
                   aria-hidden="true"
