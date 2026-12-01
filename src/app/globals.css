@@ -511,7 +511,18 @@ html.light .role-perm-row-checked:hover .role-perm-key {
   }
 }
 
-/* Soft top safe-area feather veil so the floating Liquid Glass header blends into the status bar */
+/* Main Workspace Canvas (clean Dark & Light Mode without responsive class mismatch) */
+.app-shell-main {
+  background-color: rgba(19, 26, 23, 0.4);
+  border: 1px solid rgba(35, 48, 43, 0.7);
+}
+
+html.light .app-shell-main {
+  background-color: #f8f6f0 !important;
+  border-color: #e3ded4 !important;
+}
+
+/* Soft top safe-area feather veil on mobile only; completely clear on desktop */
 .mobile-header-top-veil {
   background: linear-gradient(
     180deg,
@@ -519,32 +530,6 @@ html.light .role-perm-row-checked:hover .role-perm-key {
     rgba(11, 15, 14, 0.72) 38%,
     transparent 100%
   );
-}
-
-.mobile-header-logo {
-  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.22);
-  box-shadow:
-    0 4px 12px -4px rgba(0, 0, 0, 0.5),
-    inset 0 1px 0 rgba(255, 255, 255, 0.3);
-}
-
-.mobile-header-divider {
-  background-color: rgba(255, 255, 255, 0.2);
-}
-
-.mobile-header-designation {
-  color: rgba(255, 255, 255, 0.62);
-}
-
-.mobile-header-icon-btn {
-  color: rgba(255, 255, 255, 0.72);
-}
-
-.mobile-header-icon-btn:hover,
-.mobile-header-icon-btn:active {
-  background-color: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
 }
 
 html.light .mobile-header-top-veil {
@@ -556,6 +541,52 @@ html.light .mobile-header-top-veil {
   ) !important;
 }
 
+@media (min-width: 768px) {
+  .mobile-header-top-veil,
+  html.light .mobile-header-top-veil {
+    background: transparent !important;
+  }
+}
+
+.mobile-header-logo {
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 4px 12px -4px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+.topbar-designation-pill {
+  background: rgba(255, 255, 255, 0.09);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: rgba(240, 245, 242, 0.88);
+}
+
+.topbar-profile-chip {
+  background: rgba(255, 255, 255, 0.08);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: rgba(240, 245, 242, 0.9);
+}
+
+.topbar-profile-chip:hover {
+  background: rgba(255, 255, 255, 0.14);
+}
+
+.topbar-avatar-badge {
+  background: rgba(46, 139, 87, 0.28);
+  color: #63cf96;
+}
+
+.mobile-header-icon-btn {
+  color: rgba(255, 255, 255, 0.76);
+}
+
+.mobile-header-icon-btn:hover,
+.mobile-header-icon-btn:active {
+  background-color: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+}
+
 html.light .mobile-header-logo {
   background: linear-gradient(145deg, rgba(255, 255, 255, 0.9) 0%, rgba(245, 242, 235, 0.65) 100%) !important;
   border: 1px solid rgba(255, 255, 255, 0.95) !important;
@@ -565,16 +596,29 @@ html.light .mobile-header-logo {
     inset 0 1px 0 rgba(255, 255, 255, 1) !important;
 }
 
-html.light .mobile-header-divider {
-  background-color: rgba(20, 22, 19, 0.18) !important;
+html.light .topbar-designation-pill {
+  background: rgba(20, 22, 19, 0.055) !important;
+  border: 1px solid rgba(20, 22, 19, 0.09) !important;
+  color: #272521 !important;
 }
 
-html.light .mobile-header-designation {
-  color: rgba(24, 25, 23, 0.58) !important;
+html.light .topbar-profile-chip {
+  background: rgba(20, 22, 19, 0.045) !important;
+  border: 1px solid rgba(20, 22, 19, 0.09) !important;
+  color: #272521 !important;
+}
+
+html.light .topbar-profile-chip:hover {
+  background: rgba(20, 22, 19, 0.08) !important;
+}
+
+html.light .topbar-avatar-badge {
+  background: rgba(46, 139, 87, 0.14) !important;
+  color: #1f5c3a !important;
 }
 
 html.light .mobile-header-icon-btn {
-  color: rgba(24, 25, 23, 0.66) !important;
+  color: rgba(24, 25, 23, 0.72) !important;
 }
 
 html.light .mobile-header-icon-btn:hover,

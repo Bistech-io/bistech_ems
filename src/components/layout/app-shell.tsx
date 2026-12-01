@@ -7,16 +7,15 @@ import { FirstLoginPasswordModal } from '@/features/auth/components/first-login-
 export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div className="flex min-h-dvh flex-col bg-[#0B0F0E] text-[#F0F5F2] md:flex-row md:gap-5 md:p-4">
-      <MobileAppHeader />
       <Sidebar />
-      <main className="pb-safe-dock min-w-0 flex-1 px-3 pt-2 md:rounded-[2rem] md:border md:border-[#23302B]/70 md:bg-[#131A17]/40 md:p-7">
-        <div className="min-h-full rounded-[1.75rem] border border-[#23302B]/70 bg-[#131A17]/40 p-4 sm:p-5 md:rounded-none md:border-0 md:bg-transparent md:p-0">
+      <div className="flex min-w-0 flex-1 flex-col md:gap-4">
+        <MobileAppHeader />
+        <main className="app-shell-main pb-safe-dock mx-3 mt-1.5 min-w-0 flex-1 rounded-[1.5rem] p-4 sm:p-5 md:mx-0 md:mt-0 md:rounded-[2rem] md:p-7">
           {children}
-        </div>
-      </main>
+        </main>
+      </div>
       <FloatingFeedbackButton />
       <FirstLoginPasswordModal />
     </div>
   );
 }
-
