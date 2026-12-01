@@ -511,43 +511,22 @@ html.light .role-perm-row-checked:hover .role-perm-key {
   }
 }
 
-/* Seamless Status-Bar Blending Sticky Mobile Header */
-.mobile-app-header {
+/* Soft top safe-area feather veil so the floating Liquid Glass header blends into the status bar */
+.mobile-header-top-veil {
   background: linear-gradient(
     180deg,
     #0b0f0e 0%,
-    rgba(11, 15, 14, 0.94) 55%,
-    rgba(11, 15, 14, 0.78) 100%
-  );
-  backdrop-filter: blur(20px) saturate(185%);
-  -webkit-backdrop-filter: blur(20px) saturate(185%);
-}
-
-.mobile-app-header-scrolled {
-  background: linear-gradient(
-    180deg,
-    #0b0f0e 0%,
-    rgba(11, 15, 14, 0.86) 52%,
-    rgba(14, 21, 19, 0.74) 100%
-  );
-  box-shadow: 0 12px 30px -14px rgba(0, 0, 0, 0.75);
-}
-
-.mobile-header-aura {
-  background: radial-gradient(
-    220px 64px at 14% 100%,
-    rgba(76, 175, 125, 0.16) 0%,
-    rgba(46, 139, 87, 0.05) 55%,
+    rgba(11, 15, 14, 0.72) 38%,
     transparent 100%
   );
 }
 
 .mobile-header-logo {
-  background: linear-gradient(145deg, rgba(28, 42, 36, 0.95) 0%, rgba(16, 24, 21, 0.95) 100%);
-  border: 1px solid rgba(76, 175, 125, 0.32);
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.04) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow:
-    0 6px 18px -6px rgba(46, 139, 87, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    0 4px 12px -4px rgba(0, 0, 0, 0.5),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
 .mobile-header-ems-badge {
@@ -558,48 +537,28 @@ html.light .role-perm-row-checked:hover .role-perm-key {
 }
 
 .mobile-header-toggle {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.06) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.2);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.06) 100%);
+  border: 1px solid rgba(255, 255, 255, 0.22);
   box-shadow:
-    0 6px 14px -6px rgba(0, 0, 0, 0.65),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
+    0 4px 12px -4px rgba(0, 0, 0, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.3);
 }
 
-html.light .mobile-app-header {
+html.light .mobile-header-top-veil {
   background: linear-gradient(
     180deg,
     #f5f2eb 0%,
-    rgba(245, 242, 235, 0.94) 55%,
-    rgba(245, 242, 235, 0.74) 100%
-  ) !important;
-  backdrop-filter: blur(20px) saturate(185%) !important;
-  -webkit-backdrop-filter: blur(20px) saturate(185%) !important;
-}
-
-html.light .mobile-app-header-scrolled {
-  background: linear-gradient(
-    180deg,
-    #f5f2eb 0%,
-    rgba(245, 242, 235, 0.86) 52%,
-    rgba(251, 249, 245, 0.72) 100%
-  ) !important;
-  box-shadow: 0 10px 26px -14px rgba(24, 28, 25, 0.16) !important;
-}
-
-html.light .mobile-header-aura {
-  background: radial-gradient(
-    220px 64px at 14% 100%,
-    rgba(46, 139, 87, 0.12) 0%,
-    rgba(46, 139, 87, 0.03) 55%,
+    rgba(245, 242, 235, 0.74) 38%,
     transparent 100%
   ) !important;
 }
 
 html.light .mobile-header-logo {
-  background: linear-gradient(145deg, #ffffff 0%, #f1ede4 100%) !important;
-  border: 1px solid rgba(46, 139, 87, 0.26) !important;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.9) 0%, rgba(245, 242, 235, 0.65) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.95) !important;
   box-shadow:
-    0 6px 16px -6px rgba(46, 139, 87, 0.25),
+    0 4px 10px -4px rgba(24, 28, 25, 0.16),
+    0 0 0 1px rgba(24, 28, 25, 0.07),
     inset 0 1px 0 rgba(255, 255, 255, 1) !important;
 }
 
@@ -611,11 +570,11 @@ html.light .mobile-header-ems-badge {
 }
 
 html.light .mobile-header-toggle {
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.82) 0%, rgba(255, 255, 255, 0.45) 100%) !important;
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.8) 0%, rgba(255, 255, 255, 0.42) 100%) !important;
   border: 1px solid rgba(255, 255, 255, 0.95) !important;
   box-shadow:
-    0 6px 14px -6px rgba(24, 28, 25, 0.18),
-    0 0 0 1px rgba(24, 28, 25, 0.08),
+    0 4px 12px -4px rgba(24, 28, 25, 0.15),
+    0 0 0 1px rgba(24, 28, 25, 0.07),
     inset 0 1px 0 rgba(255, 255, 255, 1) !important;
 }
 
