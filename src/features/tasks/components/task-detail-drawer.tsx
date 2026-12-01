@@ -16,6 +16,7 @@ import {
   X,
 } from 'lucide-react';
 import type { EmployeeItem } from '@/features/employees/types';
+import { BangladeshDateInput } from '@/components/ui/bangladesh-date-input';
 import { formatApiErrorMessage } from '@/lib/api/errors';
 import { useRegisterRightDrawer } from '@/lib/ui/right-drawer';
 import { cn } from '@/lib/utils';
@@ -617,11 +618,10 @@ export function TaskDetailDrawer({
                     <label className="mb-1 block text-xs font-medium text-[#A3B3AC]">
                       Due Date
                     </label>
-                    <input
-                      type="date"
+                    <BangladeshDateInput
                       value={draftDueDate}
-                      onChange={(e) => setDraftDueDate(e.target.value)}
-                      className="h-9 w-full rounded-xl border border-[#23302B] bg-[#131A17] px-2.5 text-xs text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+                      onChange={setDraftDueDate}
+                      className="h-9 w-full rounded-xl border border-[#23302B] bg-[#131A17] px-2.5 text-xs text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
                     />
                   </div>
                 </div>

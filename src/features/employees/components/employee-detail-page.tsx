@@ -22,6 +22,7 @@ import {
   User,
   UserCog,
 } from 'lucide-react';
+import { BangladeshDateInput } from '@/components/ui/bangladesh-date-input';
 import {
   fetchOrgRoles,
   putDepartmentHead,
@@ -54,6 +55,8 @@ import type { TeamRoleAssignment } from './employee-profile-modal';
 import { LIVE_STATUS_STYLES } from './employees-dashboard';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+const ALPHA_NAME_RE = /^[A-Za-z\s]+$/;
+const DIGITS_ONLY_RE = /^\d+$/;
 
 const EMPLOYMENT_TYPE_LABELS: Record<EmploymentType, string> = {
   full_time: 'Full Time',
@@ -275,6 +278,19 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
     e.preventDefault();
     if (!employee || !canUpdate || isSavingWork) return;
 
+    const trimmedFirstName = workForm.firstName.trim();
+    const trimmedLastName = workForm.lastName.trim();
+    if (!ALPHA_NAME_RE.test(trimmedFirstName) || !ALPHA_NAME_RE.test(trimmedLastName)) {
+      setWorkError('First name and last name must contain only alphabets.');
+      return;
+    }
+
+    const trimmedPhone = workForm.phone.trim();
+    if (trimmedPhone && !DIGITS_ONLY_RE.test(trimmedPhone)) {
+      setWorkError('Work phone must contain only numbers.');
+      return;
+    }
+
     setIsSavingWork(true);
     setWorkSavedNotice(false);
     setWorkError(null);
@@ -312,6 +328,16 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
   async function handleSavePersonalDetails(e: FormEvent) {
     e.preventDefault();
     if (!employee || !canUpdate || isSavingPersonal) return;
+
+    const trimmedPersonalPhone = personalForm.personalPhone.trim();
+    const trimmedEmgPhone = personalForm.emergencyContactPhone.trim();
+    if (
+      (trimmedPersonalPhone && !DIGITS_ONLY_RE.test(trimmedPersonalPhone)) ||
+      (trimmedEmgPhone && !DIGITS_ONLY_RE.test(trimmedEmgPhone))
+    ) {
+      setPersonalError('Personal phone and emergency contact phone must contain only numbers.');
+      return;
+    }
 
     setIsSavingPersonal(true);
     setPersonalSavedNotice(false);
@@ -627,7 +653,10 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                       required
                       value={workForm.firstName}
                       onChange={(e) => {
-                        setWorkForm((p) => ({ ...p, firstName: e.target.value }));
+                        setWorkForm((p) => ({
+                          ...p,
+                          firstName: e.target.value.replace(/[^A-Za-z\s]/g, ''),
+                        }));
                         setWorkSavedNotice(false);
                       }}
                       className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
@@ -648,7 +677,10 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                       required
                       value={workForm.lastName}
                       onChange={(e) => {
-                        setWorkForm((p) => ({ ...p, lastName: e.target.value }));
+                        setWorkForm((p) => ({
+                          ...p,
+                          lastName: e.target.value.replace(/[^A-Za-z\s]/g, ''),
+                        }));
                         setWorkSavedNotice(false);
                       }}
                       className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
@@ -687,12 +719,16 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                     <input
                       id="emp-phone"
                       type="tel"
+                      inputMode="numeric"
                       value={workForm.phone}
                       onChange={(e) => {
-                        setWorkForm((p) => ({ ...p, phone: e.target.value }));
+                        setWorkForm((p) => ({
+                          ...p,
+                          phone: e.target.value.replace(/\D/g, ''),
+                        }));
                         setWorkSavedNotice(false);
                       }}
-                      placeholder="+880..."
+                      placeholder="01XXXXXXXXX"
                       className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
                     />
                   </div>
@@ -733,15 +769,14 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                       <Calendar className="h-3.5 w-3.5 text-[#4CAF7D]" />
                       <span>Joining Date</span>
                     </label>
-                    <input
+                    <BangladeshDateInput
                       id="emp-joining-date"
-                      type="date"
                       value={workForm.joiningDate}
-                      onChange={(e) => {
-                        setWorkForm((p) => ({ ...p, joiningDate: e.target.value }));
+                      onChange={(iso) => {
+                        setWorkForm((p) => ({ ...p, joiningDate: iso }));
                         setWorkSavedNotice(false);
                       }}
-                      className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+                      className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
                     />
                   </div>
                 </div>
@@ -867,13 +902,17 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                     <input
                       id="emp-personal-phone"
                       type="tel"
+                      inputMode="numeric"
                       disabled={!canUpdate}
                       value={personalForm.personalPhone}
                       onChange={(e) => {
-                        setPersonalForm((p) => ({ ...p, personalPhone: e.target.value }));
+                        setPersonalForm((p) => ({
+                          ...p,
+                          personalPhone: e.target.value.replace(/\D/g, ''),
+                        }));
                         setPersonalSavedNotice(false);
                       }}
-                      placeholder="+880 1XXX-XXXXXX"
+                      placeholder="01XXXXXXXXX"
                       className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D] disabled:opacity-60"
                     />
                   </div>
@@ -886,16 +925,15 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                       <Calendar className="h-3.5 w-3.5 text-[#4CAF7D]" />
                       <span>Date of Birth</span>
                     </label>
-                    <input
+                    <BangladeshDateInput
                       id="emp-dob"
-                      type="date"
                       disabled={!canUpdate}
                       value={personalForm.dateOfBirth}
-                      onChange={(e) => {
-                        setPersonalForm((p) => ({ ...p, dateOfBirth: e.target.value }));
+                      onChange={(iso) => {
+                        setPersonalForm((p) => ({ ...p, dateOfBirth: iso }));
                         setPersonalSavedNotice(false);
                       }}
-                      className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D] disabled:opacity-60"
+                      className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D] disabled:opacity-60"
                     />
                   </div>
 
@@ -1002,12 +1040,13 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                     <input
                       id="emp-emergency-phone"
                       type="tel"
+                      inputMode="numeric"
                       disabled={!canUpdate}
                       value={personalForm.emergencyContactPhone}
                       onChange={(e) => {
                         setPersonalForm((p) => ({
                           ...p,
-                          emergencyContactPhone: e.target.value,
+                          emergencyContactPhone: e.target.value.replace(/\D/g, ''),
                         }));
                         setPersonalSavedNotice(false);
                       }}

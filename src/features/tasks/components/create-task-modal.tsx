@@ -9,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import type { EmployeeItem } from '@/features/employees/types';
+import { BangladeshDateInput } from '@/components/ui/bangladesh-date-input';
 import { formatApiErrorMessage } from '@/lib/api/errors';
 import { cn } from '@/lib/utils';
 import { createTask } from '../api';
@@ -256,14 +257,13 @@ export function CreateTaskModal({
                   >
                     Due Date
                   </label>
-                  <input
+                  <BangladeshDateInput
                     id="task-duedate-input"
-                    type="date"
                     min={minDueDate}
                     max={maxDueDate}
                     value={dueDate}
-                    onChange={(e) => setDueDate(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+                    onChange={setDueDate}
+                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
                   />
                   {readableDueDate && (
                     <p className="mt-1 text-[11px] text-[#A3B3AC]">
