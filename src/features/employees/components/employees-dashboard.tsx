@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Clock, Plus, Search } from 'lucide-react';
 import {
@@ -25,7 +26,6 @@ import type {
   EmployeeLiveStatus,
 } from '../types';
 import { CreateEmployeeModal } from './create-employee-modal';
-import { EmployeeProfileModal } from './employee-profile-modal';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -117,22 +117,18 @@ function getEmployeeHierarchyRank(emp: EmployeeItem): number {
 }
 
 export function EmployeesDashboard() {
+  const router = useRouter();
   const { user, activeRole } = useAuth();
   const canCreate =
     activeRole === 'super_admin' ||
     activeRole === 'hr_manager' ||
     can(user, 'employee.create', 'org');
-  const canUpdate =
-    activeRole === 'super_admin' ||
-    activeRole === 'hr_manager' ||
-    can(user, 'employee.update', 'org');
 
   const [employees, setEmployees] = useState<EmployeeItem[]>([]);
   const [departments, setDepartments] = useState<DepartmentOption[]>([]);
   const [designations, setDesignations] = useState<DesignationOption[]>([]);
   const [shiftSettings, setShiftSettings] = useState<OrganizationShiftSettings | null>(null);
   const [attendanceMap, setAttendanceMap] = useState<Record<string, OrgAttendanceItem>>({});
-  const [statusOverrides, setStatusOverrides] = useState<Record<string, EmployeeLiveStatus>>({});
   const [now, setNow] = useState<Date | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -141,7 +137,6 @@ export function EmployeesDashboard() {
   const [liveStatusFilter, setLiveStatusFilter] = useState<EmployeeLiveStatus | ''>('');
 
   const [createOpen, setCreateOpen] = useState(false);
-  const [selectedEmployee, setSelectedEmployee] = useState<EmployeeItem | null>(null);
 
   useEffect(() => {
     const initTimer = setTimeout(() => setNow(new Date()), 0);
@@ -225,9 +220,6 @@ export function EmployeesDashboard() {
    */
   const deriveLiveStatus = useCallback(
     (emp: EmployeeItem): EmployeeLiveStatus => {
-      const override = statusOverrides[emp.id];
-      if (override) return override;
-
       if (emp.employmentStatus !== 'active') {
         return 'absent';
       }
@@ -255,7 +247,7 @@ export function EmployeesDashboard() {
       // Work hour started / active, not checked in yet -> Arriving
       return 'arriving';
     },
-    [statusOverrides, attendanceMap, now, shiftSettings],
+    [attendanceMap, now, shiftSettings],
   );
 
   const filteredEmployees = useMemo(() => {
@@ -292,89 +284,6 @@ export function EmployeesDashboard() {
     setEmployees((prev) => [newEmp, ...prev]);
     fetchDesignations().then(setDesignations).catch(() => {});
     fetchDepartments().then(setDepartments).catch(() => {});
-  }
-
-  function handleDesignationUpdated(
-    employeeId: string,
-    nextDesignation: { id: string; title: string },
-  ) {
-    setEmployees((prev) =>
-      prev.map((emp) =>
-        emp.id === employeeId ? { ...emp, designation: nextDesignation } : emp,
-      ),
-    );
-    setSelectedEmployee((prev) =>
-      prev && prev.id === employeeId
-        ? { ...prev, designation: nextDesignation }
-        : prev,
-    );
-  }
-
-  function handleDepartmentUpdated(
-    employeeId: string,
-    nextDepartment: { id: string; name: string },
-  ) {
-    setEmployees((prev) =>
-      prev.map((emp) =>
-        emp.id === employeeId ? { ...emp, department: nextDepartment } : emp,
-      ),
-    );
-    setSelectedEmployee((prev) =>
-      prev && prev.id === employeeId
-        ? { ...prev, department: nextDepartment }
-        : prev,
-    );
-  }
-
-  function handleRoleUpdated(
-    employeeId: string,
-    _assignment: string,
-    _departmentId: string,
-    nextRoles: string[],
-  ) {
-    setEmployees((prev) =>
-      prev.map((emp) =>
-        emp.id === employeeId
-          ? { ...emp, user: { ...emp.user, roles: nextRoles } }
-          : emp,
-      ),
-    );
-    setSelectedEmployee((prev) =>
-      prev && prev.id === employeeId
-        ? { ...prev, user: { ...prev.user, roles: nextRoles } }
-        : prev,
-    );
-    fetchDepartments().then(setDepartments).catch(() => {});
-  }
-
-  function handleAccountStatusUpdated(employeeId: string, accountStatus: string) {
-    setEmployees((prev) =>
-      prev.map((emp) =>
-        emp.id === employeeId
-          ? { ...emp, user: { ...emp.user, accountStatus } }
-          : emp,
-      ),
-    );
-    setSelectedEmployee((prev) =>
-      prev && prev.id === employeeId
-        ? { ...prev, user: { ...prev.user, accountStatus } }
-        : prev,
-    );
-  }
-
-  function handleLiveStatusChange(
-    employeeId: string,
-    status: EmployeeLiveStatus | 'auto',
-  ) {
-    setStatusOverrides((prev) => {
-      const next = { ...prev };
-      if (status === 'auto') {
-        delete next[employeeId];
-      } else {
-        next[employeeId] = status;
-      }
-      return next;
-    });
   }
 
   return (
@@ -501,7 +410,7 @@ export function EmployeesDashboard() {
                   return (
                     <tr
                       key={emp.id}
-                      onClick={() => setSelectedEmployee(emp)}
+                      onClick={() => router.push(`/employees/${emp.id}`)}
                       className="cursor-pointer transition-colors hover:bg-[#1A2420]/75"
                     >
                       <td className="px-6 py-4 font-mono text-xs font-medium text-[#4CAF7D]">
@@ -575,21 +484,6 @@ export function EmployeesDashboard() {
             return [...prev, newDesig];
           });
         }}
-      />
-
-      {/* Employee Profile Right-Side Slide Drawer */}
-      <EmployeeProfileModal
-        employee={selectedEmployee}
-        liveStatus={selectedEmployee ? deriveLiveStatus(selectedEmployee) : 'available'}
-        designations={designations}
-        departments={departments}
-        canEditDesignation={canUpdate}
-        onClose={() => setSelectedEmployee(null)}
-        onDesignationUpdated={handleDesignationUpdated}
-        onDepartmentUpdated={handleDepartmentUpdated}
-        onRoleUpdated={handleRoleUpdated}
-        onAccountStatusUpdated={handleAccountStatusUpdated}
-        onLiveStatusChange={handleLiveStatusChange}
       />
     </motion.div>
   );
