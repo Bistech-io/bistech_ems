@@ -142,10 +142,10 @@ export function CreateBoardPostModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.24, ease: EASE }}
-            className="relative z-10 w-full max-w-lg overflow-hidden rounded-3xl border border-[#23302B] bg-[#131A17] shadow-2xl"
+            className="relative z-10 flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-[#23302B] bg-[#131A17] shadow-2xl"
           >
             {/* Header */}
-            <div className="flex items-start justify-between gap-4 border-b border-[#23302B] px-6 py-5">
+            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#23302B] px-4 py-4 sm:px-6 sm:py-5">
               <div className="flex items-center gap-3">
                 <span
                   className={cn(
@@ -179,7 +179,7 @@ export function CreateBoardPostModal({
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4 p-6">
+            <form onSubmit={handleSubmit} className="space-y-4 overflow-y-auto p-4 sm:p-6">
               {/* Role-gated Template Switcher */}
               {canPostNotice && (
                 <div className="grid grid-cols-2 gap-2 rounded-2xl border border-[#23302B] bg-[#0B0F0E] p-1">

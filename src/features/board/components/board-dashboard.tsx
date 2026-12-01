@@ -3,13 +3,16 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
 import {
+  ChevronRight,
   FileText,
   Loader2,
+  MessageCircle,
   MessageSquarePlus,
   Pin,
   Search,
   Send,
   StickyNote,
+  X,
 } from 'lucide-react';
 import { can, hasAnyRole } from '@/lib/auth/permissions';
 import { cn } from '@/lib/utils';
@@ -42,6 +45,13 @@ function formatShortDate(iso: string): string {
   } catch {
     return iso;
   }
+}
+
+function getInitials(name: string): string {
+  const parts = name.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return 'B';
+  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
 }
 
 export function BoardDashboard() {
@@ -249,9 +259,9 @@ export function BoardDashboard() {
     }
 
     return (
-      <div className="-mt-2 flex flex-col gap-2 px-2 pt-0.5">
+      <div className="-mt-1.5 flex flex-col gap-2 px-1 pt-0.5 sm:-mt-2 sm:px-2">
         {visibleMiniNotes.length > 0 && (
-          <div className={cn('grid gap-2', compact ? 'grid-cols-1' : 'grid-cols-2')}>
+          <div className={cn('grid gap-2', compact ? 'grid-cols-1' : 'grid-cols-1 sm:grid-cols-2')}>
             {visibleMiniNotes.map((comment, idx) => {
               const miniColor =
                 MINI_STICKY_COLORS[(hash + idx + 1) % MINI_STICKY_COLORS.length];
@@ -266,13 +276,13 @@ export function BoardDashboard() {
                     borderColor: miniColor.border,
                     transform: `rotate(${miniTilt})`,
                   }}
-                  className="board-mini-sticky relative rounded-[2px] border p-2.5 text-left transition-transform duration-150 hover:z-10 hover:scale-[1.03]"
+                  className="board-mini-sticky board-tilt-card relative rounded-[4px] border p-2.5 text-left transition-transform duration-150 hover:z-10 hover:scale-[1.02] sm:rounded-[2px]"
                 >
                   <span
                     aria-hidden="true"
                     className="absolute -top-1.5 left-1/2 h-2.5 w-8 -translate-x-1/2 rounded-[1px] bg-black/15"
                   />
-                  <p className="line-clamp-2 text-[12.5px] leading-snug text-[#23201b]">
+                  <p className="line-clamp-2 break-words text-[12.5px] leading-snug text-[#23201b]">
                     {comment.body}
                   </p>
                   <p className="mt-1.5 truncate text-[11px] font-semibold text-[#534d42]">
@@ -288,7 +298,7 @@ export function BoardDashboard() {
           <button
             type="button"
             onClick={() => setSelectedPostId(post.id)}
-            className="self-end rounded-md border border-[#23302B] bg-[#131A17]/90 px-2.5 py-1 text-[11.5px] font-semibold text-[#A3B3AC] transition-colors hover:border-[#2E8B57]/60 hover:text-[#F0F5F2]"
+            className="self-end rounded-lg border border-[#23302B] bg-[#131A17]/90 px-3 py-1.5 text-[11.5px] font-semibold text-[#A3B3AC] transition-colors hover:border-[#2E8B57]/60 hover:text-[#F0F5F2]"
           >
             +{hiddenCount} more attached {hiddenCount === 1 ? 'note' : 'notes'}
           </button>
@@ -302,7 +312,7 @@ export function BoardDashboard() {
               backgroundColor: '#FFF3B0',
               borderColor: '#E8D26A',
             }}
-            className="board-mini-sticky relative rounded-[2px] border p-2.5"
+            className="board-mini-sticky relative rounded-[4px] border p-2.5 sm:rounded-[2px]"
           >
             <span
               aria-hidden="true"
@@ -316,18 +326,29 @@ export function BoardDashboard() {
                 onChange={(e) => setQuickReplyText(e.target.value)}
                 placeholder="Write a quick sticky note..."
                 aria-label="Quick sticky note reply"
-                className="h-7 flex-1 rounded bg-white/80 px-2 text-[12.5px] text-[#23201b] placeholder-[#6B6456] focus:outline-none"
+                className="h-9 min-w-0 flex-1 rounded-md bg-white/85 px-2.5 text-[13px] text-[#23201b] placeholder-[#6B6456] focus:outline-none sm:h-8 sm:text-[12.5px]"
               />
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickReplyPostId(null);
+                  setQuickReplyText('');
+                }}
+                aria-label="Cancel quick reply"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-black/8 text-[#534d42] transition-colors hover:bg-black/15 sm:h-8 sm:w-8"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
               <button
                 type="submit"
                 disabled={isSubmittingQuickReply || !quickReplyText.trim()}
                 aria-label="Post quick sticky note"
-                className="inline-flex h-7 items-center gap-1 rounded bg-[#2E8B57] px-2.5 text-[11.5px] font-semibold text-white hover:bg-[#349960] disabled:opacity-50"
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-1 rounded-md bg-[#2E8B57] px-3 text-[12px] font-semibold text-white hover:bg-[#349960] disabled:opacity-50 sm:h-8 sm:px-2.5"
               >
                 {isSubmittingQuickReply ? (
-                  <Loader2 className="h-3 w-3 animate-spin" />
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <Send className="h-3 w-3" />
+                  <Send className="h-3.5 w-3.5" />
                 )}
               </button>
             </div>
@@ -345,12 +366,12 @@ export function BoardDashboard() {
       className="space-y-5"
     >
       {/* Header */}
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#23302B] pb-5">
-        <div className="flex items-center gap-3.5">
-          <span className="flex h-11 w-11 items-center justify-center rounded-2xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 text-[#4CAF7D]">
+      <header className="flex flex-col gap-4 border-b border-[#23302B] pb-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:pb-5">
+        <div className="flex items-center gap-3">
+          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 text-[#4CAF7D] sm:h-11 sm:w-11">
             <Pin className="h-5 w-5" />
           </span>
-          <div>
+          <div className="min-w-0">
             <h1 className="font-heading text-2xl font-bold tracking-[-0.02em] text-[#F0F5F2] md:text-3xl">
               Public Board
             </h1>
@@ -360,73 +381,78 @@ export function BoardDashboard() {
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div
+          className={cn(
+            'grid w-full gap-2 sm:flex sm:w-auto sm:items-center sm:gap-2.5',
+            canPostNotice ? 'grid-cols-2' : 'grid-cols-1',
+          )}
+        >
           <button
             type="button"
             onClick={() => openComposer('opinion')}
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-[#23302B] bg-[#1A2420] px-4 text-xs font-semibold text-[#F0F5F2] transition-colors hover:border-[#2E8B57]/60 hover:bg-[#1F5C3A]/30"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#23302B] bg-[#1A2420] px-3.5 text-xs font-semibold text-[#F0F5F2] transition-colors hover:border-[#2E8B57]/60 hover:bg-[#1F5C3A]/30 sm:px-4"
           >
-            <StickyNote className="h-4 w-4 text-[#FBBF24]" />
-            Stick an Opinion
+            <StickyNote className="h-4 w-4 shrink-0 text-[#FBBF24]" />
+            <span className="truncate">Stick an Opinion</span>
           </button>
 
           {canPostNotice && (
             <button
               type="button"
               onClick={() => openComposer('notice')}
-              className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2E8B57] px-4 text-xs font-semibold text-[#F0F5F2] shadow-sm transition-colors hover:bg-[#349960]"
+              className="inline-flex h-10 items-center justify-center gap-2 rounded-xl bg-[#2E8B57] px-3.5 text-xs font-semibold text-[#F0F5F2] shadow-sm transition-colors hover:bg-[#349960] sm:px-4"
             >
-              <Pin className="h-4 w-4" />
-              Pin a Notice
+              <Pin className="h-4 w-4 shrink-0" />
+              <span className="truncate">Pin a Notice</span>
             </button>
           )}
         </div>
       </header>
 
       {/* Toolbar: Filters & Search */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="inline-flex items-center gap-1 rounded-xl border border-[#23302B] bg-[#131A17] p-1">
+      <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+        <div className="grid w-full grid-cols-3 items-center gap-1 rounded-xl border border-[#23302B] bg-[#131A17] p-1 sm:inline-flex sm:w-auto">
           <button
             type="button"
             onClick={() => setFilterTab('all')}
             className={cn(
-              'rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
+              'flex items-center justify-center rounded-lg px-2.5 py-2 text-xs font-medium transition-colors sm:px-3 sm:py-1.5',
               filterTab === 'all'
                 ? 'bg-[#2E8B57] text-[#F0F5F2]'
                 : 'text-[#A3B3AC] hover:text-[#F0F5F2]',
             )}
           >
-            {isLoading ? 'All' : `All (${counts.total})`}
+            <span className="truncate">{isLoading ? 'All' : `All (${counts.total})`}</span>
           </button>
           <button
             type="button"
             onClick={() => setFilterTab('notices')}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
+              'inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors sm:px-3 sm:py-1.5',
               filterTab === 'notices'
                 ? 'bg-[#2E8B57] text-[#F0F5F2]'
                 : 'text-[#A3B3AC] hover:text-[#F0F5F2]',
             )}
           >
-            <FileText className="h-3.5 w-3.5" />
-            {isLoading ? 'Notices' : `Notices (${counts.notices})`}
+            <FileText className="hidden h-3.5 w-3.5 shrink-0 sm:inline" />
+            <span className="truncate">{isLoading ? 'Notices' : `Notices (${counts.notices})`}</span>
           </button>
           <button
             type="button"
             onClick={() => setFilterTab('opinions')}
             className={cn(
-              'inline-flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors',
+              'inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors sm:px-3 sm:py-1.5',
               filterTab === 'opinions'
                 ? 'bg-[#2E8B57] text-[#F0F5F2]'
                 : 'text-[#A3B3AC] hover:text-[#F0F5F2]',
             )}
           >
-            <StickyNote className="h-3.5 w-3.5" />
-            {isLoading ? 'Opinions' : `Opinions (${counts.opinions})`}
+            <StickyNote className="hidden h-3.5 w-3.5 shrink-0 sm:inline" />
+            <span className="truncate">{isLoading ? 'Opinions' : `Opinions (${counts.opinions})`}</span>
           </button>
         </div>
 
-        <div className="relative w-full max-w-xs">
+        <div className="relative w-full sm:max-w-xs">
           <Search className="pointer-events-none absolute left-3.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#6E8078]" />
           <input
             type="search"
@@ -434,26 +460,26 @@ export function BoardDashboard() {
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="Search notices or sticky notes..."
             aria-label="Search board"
-            className="h-9 w-full rounded-xl border border-[#23302B] bg-[#131A17] pl-9 pr-3 text-xs text-[#F0F5F2] placeholder-[#6E8078] focus:border-[#4CAF7D] focus:outline-none"
+            className="h-10 w-full rounded-xl border border-[#23302B] bg-[#131A17] pl-9 pr-3 text-xs text-[#F0F5F2] placeholder-[#6E8078] focus:border-[#4CAF7D] focus:outline-none sm:h-9"
           />
         </div>
       </div>
 
       {/* Real-Life Framed Corkboard Canvas */}
       <section className="board-cork-frame">
-        <div className="board-cork-surface min-h-[540px] p-5 sm:p-7 md:p-8">
+        <div className="board-cork-surface min-h-[420px] p-3 sm:min-h-[540px] sm:p-6 md:p-8">
           {isLoading ? (
-            <div className="grid gap-7 sm:grid-cols-2 xl:grid-cols-3">
+            <div className="grid gap-5 sm:grid-cols-2 sm:gap-7 xl:grid-cols-3">
               {[1, 2, 3, 4, 5, 6].map((idx) => (
                 <div
                   key={idx}
-                  className="h-56 animate-pulse rounded-lg bg-white/10"
+                  className="h-52 animate-pulse rounded-lg bg-white/10 sm:h-56"
                 />
               ))}
             </div>
           ) : filteredPosts.length === 0 ? (
-            <div className="flex min-h-[420px] flex-col items-center justify-center text-center">
-              <div className="board-notice-paper relative max-w-sm rotate-[-1deg] rounded-md border border-[#E5DEC9] px-7 py-8">
+            <div className="flex min-h-[360px] flex-col items-center justify-center text-center sm:min-h-[420px]">
+              <div className="board-notice-paper board-tilt-card relative max-w-sm rotate-[-1deg] rounded-lg border border-[#E5DEC9] px-5 py-7 sm:px-7 sm:py-8">
                 <span
                   aria-hidden="true"
                   className="absolute left-1/2 top-2.5 h-4 w-4 -translate-x-1/2 rounded-full bg-[#DC2626] shadow-md"
@@ -469,63 +495,108 @@ export function BoardDashboard() {
               </div>
             </div>
           ) : (
-            <div className="space-y-12">
+            <div className="space-y-8 sm:space-y-12">
               {/* SECTION 1: BIG PINNED NOTICES */}
               {noticePosts.length > 0 && (
-                <div className="grid items-start gap-8 lg:grid-cols-2">
-                    {noticePosts.map((post) => {
-                      const hash = hashString(post.id);
-                      const tiltDeg = ((hash % 3) - 1) * 0.45;
-                      const pinColor = PUSHPIN_COLORS[hash % PUSHPIN_COLORS.length];
-                      const isQuickReplying = quickReplyPostId === post.id;
+                <div className="grid items-start gap-6 sm:gap-8 lg:grid-cols-2">
+                  {noticePosts.map((post) => {
+                    const hash = hashString(post.id);
+                    const tiltDeg = ((hash % 3) - 1) * 0.45;
+                    const pinColor = PUSHPIN_COLORS[hash % PUSHPIN_COLORS.length];
+                    const isQuickReplying = quickReplyPostId === post.id;
+                    const totalComments = Math.max(
+                      commentsByPost[post.id]?.length ?? 0,
+                      post.commentCount,
+                    );
+                    const isExpandable =
+                      post.body.length > 180 || post.body.split('\n').length > 4;
 
-                      return (
-                        <article
-                          key={post.id}
-                          className="group relative flex flex-col"
-                          style={{ transform: `rotate(${tiltDeg}deg)` }}
+                    return (
+                      <article
+                        key={post.id}
+                        className="board-tilt-card group relative flex flex-col"
+                        style={{ transform: `rotate(${tiltDeg}deg)` }}
+                      >
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => setSelectedPostId(post.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setSelectedPostId(post.id);
+                            }
+                          }}
+                          className="board-notice-paper relative min-h-[185px] cursor-pointer overflow-hidden rounded-[8px] border border-[#E5DEC9] px-4 pb-4 pt-9 transition-transform duration-200 active:scale-[0.99] sm:min-h-[235px] sm:rounded-[6px] sm:px-7 sm:pb-6 sm:pt-10 sm:hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]"
                         >
-                          <div
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => setSelectedPostId(post.id)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                setSelectedPostId(post.id);
-                              }
+                          {/* Subtle top crimson memo trim */}
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#B91C1C]/75 via-[#DC2626]/90 to-[#B91C1C]/75"
+                          />
+
+                          {/* 3D Pushpin */}
+                          <span
+                            aria-hidden="true"
+                            className="absolute left-1/2 top-2.5 z-10 flex h-5 w-5 -translate-x-1/2 items-center justify-center rounded-full shadow-[0_5px_8px_rgba(0,0,0,0.42)] sm:top-3"
+                            style={{
+                              background: `radial-gradient(circle at 35% 30%, ${pinColor.highlight}, ${pinColor.cap} 65%, ${pinColor.ring})`,
                             }}
-                            className="board-notice-paper relative min-h-[240px] cursor-pointer rounded-[6px] border border-[#E5DEC9] px-7 pb-6 pt-10 transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]"
-                          >
-                            {/* 3D Pushpin */}
-                            <span
-                              aria-hidden="true"
-                              className="absolute left-1/2 top-3 z-10 flex h-5 w-5 -translate-x-1/2 items-center justify-center rounded-full shadow-[0_5px_8px_rgba(0,0,0,0.42)]"
-                              style={{
-                                background: `radial-gradient(circle at 35% 30%, ${pinColor.highlight}, ${pinColor.cap} 65%, ${pinColor.ring})`,
-                              }}
-                            />
+                          />
 
-                            <div className="flex items-center justify-between gap-2 border-b border-[#E5DEC9] pb-2.5">
-                              <span className="rounded bg-[#DC2626]/12 px-2.5 py-0.5 text-[12.5px] font-bold uppercase tracking-[0.14em] text-[#B91C1C]">
-                                Official Notice
+                          {/* Notice Header Row — clean wrap-safe mobile layout */}
+                          <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-[#E5DEC9] pb-2.5">
+                            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#DC2626]/20 bg-[#DC2626]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#B91C1C]">
+                              <span
+                                aria-hidden="true"
+                                className="h-1.5 w-1.5 rounded-full bg-[#DC2626]"
+                              />
+                              Official Notice
+                            </span>
+                            <span className="paper-ink-muted inline-flex items-center whitespace-nowrap rounded-full bg-[#EFE9D8]/85 px-2.5 py-0.5 text-[11.5px] font-medium sm:text-xs">
+                              {BOARD_CATEGORY_LABELS[post.category]} · {formatShortDate(post.createdAt)}
+                            </span>
+                          </div>
+
+                          {/* Notice Headline & Body */}
+                          <h3 className="paper-ink mt-3.5 break-words font-heading text-[17px] font-bold leading-snug sm:mt-4 sm:text-xl">
+                            {post.subject}
+                          </h3>
+                          <p className="paper-ink mt-2.5 line-clamp-5 break-words whitespace-pre-wrap text-[13.5px] leading-relaxed sm:mt-3 sm:line-clamp-6 sm:text-sm">
+                            {post.body}
+                          </p>
+
+                          {isExpandable && (
+                            <span className="mt-2 inline-flex items-center gap-0.5 text-[12px] font-semibold text-[#1F5C3A]">
+                              Read full notice
+                              <ChevronRight className="h-3.5 w-3.5" />
+                            </span>
+                          )}
+
+                          {/* Notice Footer — wrap-safe, touch-friendly */}
+                          <div className="paper-ink-muted mt-4 flex flex-wrap items-center justify-between gap-2.5 border-t border-dashed border-[#D6CEB8] pt-3 text-xs sm:mt-6">
+                            <div className="flex min-w-0 items-center gap-2">
+                              <span
+                                aria-hidden="true"
+                                className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#1F5C3A]/12 text-[11px] font-semibold text-[#1F5C3A]"
+                              >
+                                {getInitials(post.submitter.displayName)}
                               </span>
-                              <span className="paper-ink-muted text-xs font-medium">
-                                {BOARD_CATEGORY_LABELS[post.category]} · {formatShortDate(post.createdAt)}
-                              </span>
-                            </div>
-
-                            <h3 className="paper-ink mt-4 font-heading text-lg font-bold leading-snug sm:text-xl">
-                              {post.subject}
-                            </h3>
-                            <p className="paper-ink mt-3 line-clamp-6 whitespace-pre-wrap text-sm leading-relaxed">
-                              {post.body}
-                            </p>
-
-                            <div className="paper-ink-muted mt-6 flex items-center justify-between border-t border-dashed border-[#D6CEB8] pt-3 text-xs">
                               <span className="truncate font-medium">
                                 Pinned by <strong className="paper-ink">{post.submitter.displayName}</strong>
                               </span>
+                            </div>
+
+                            <div className="flex shrink-0 items-center gap-1.5">
+                              {totalComments > 0 && (
+                                <span
+                                  aria-label={`${totalComments} attached ${totalComments === 1 ? 'note' : 'notes'}`}
+                                  className="paper-ink-muted inline-flex h-[34px] items-center gap-1 rounded-lg bg-black/[0.04] px-2 text-[12px] font-medium"
+                                >
+                                  <MessageCircle className="h-3.5 w-3.5" />
+                                  <span>{totalComments}</span>
+                                </span>
+                              )}
                               <button
                                 type="button"
                                 onClick={(e) => {
@@ -533,107 +604,108 @@ export function BoardDashboard() {
                                   setQuickReplyPostId(isQuickReplying ? null : post.id);
                                   setQuickReplyText('');
                                 }}
-                                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-black/5 px-2.5 py-1.5 text-[12.5px] font-semibold text-[#1F5C3A] transition-colors hover:bg-black/10"
+                                className="inline-flex h-[34px] shrink-0 items-center gap-1.5 rounded-lg bg-[#1F5C3A]/10 px-3 text-[12px] font-semibold text-[#1F5C3A] transition-colors hover:bg-[#1F5C3A]/18"
                               >
                                 <MessageSquarePlus className="h-3.5 w-3.5" />
                                 Stick reply
                               </button>
                             </div>
                           </div>
+                        </div>
 
-                          {renderAttachedComments(post, hash, false)}
-                        </article>
-                      );
-                    })}
-                  </div>
+                        {renderAttachedComments(post, hash, false)}
+                      </article>
+                    );
+                  })}
+                </div>
               )}
 
               {/* SECTION 2: SMALL SQUARE-ISH OPINION STICKY NOTES */}
               {opinionPosts.length > 0 && (
-                <div className="grid items-start gap-x-5 gap-y-8 sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-4">
-                    {opinionPosts.map((post) => {
-                      const hash = hashString(post.id);
-                      const tiltDeg = ((hash % 5) - 2) * 0.75;
-                      const stickyPalette =
-                        OPINION_STICKY_PALETTES[hash % OPINION_STICKY_PALETTES.length];
-                      const isQuickReplying = quickReplyPostId === post.id;
+                <div className="grid items-start gap-x-4 gap-y-6 sm:grid-cols-2 sm:gap-x-5 sm:gap-y-8 md:grid-cols-3 xl:grid-cols-4">
+                  {opinionPosts.map((post) => {
+                    const hash = hashString(post.id);
+                    const tiltDeg = ((hash % 5) - 2) * 0.75;
+                    const stickyPalette =
+                      OPINION_STICKY_PALETTES[hash % OPINION_STICKY_PALETTES.length];
+                    const isQuickReplying = quickReplyPostId === post.id;
 
-                      return (
-                        <article
-                          key={post.id}
-                          className="group relative flex flex-col"
-                          style={{ transform: `rotate(${tiltDeg}deg)` }}
+                    return (
+                      <article
+                        key={post.id}
+                        className="board-tilt-card group relative flex flex-col"
+                        style={{ transform: `rotate(${tiltDeg}deg)` }}
+                      >
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => setSelectedPostId(post.id)}
+                          onKeyDown={(e) => {
+                            if (e.key === 'Enter' || e.key === ' ') {
+                              e.preventDefault();
+                              setSelectedPostId(post.id);
+                            }
+                          }}
+                          style={{
+                            backgroundColor: stickyPalette.bg,
+                            borderColor: stickyPalette.border,
+                          }}
+                          className="board-sticky-note relative flex cursor-pointer flex-col justify-between rounded-[4px] border p-4 pt-5 transition-transform duration-200 sm:rounded-[2px] sm:hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]"
                         >
-                          <div
-                            role="button"
-                            tabIndex={0}
-                            onClick={() => setSelectedPostId(post.id)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter' || e.key === ' ') {
-                                e.preventDefault();
-                                setSelectedPostId(post.id);
-                              }
-                            }}
-                            style={{
-                              backgroundColor: stickyPalette.bg,
-                              borderColor: stickyPalette.border,
-                            }}
-                            className="board-sticky-note relative flex cursor-pointer flex-col justify-between rounded-[2px] border p-4 pt-5 transition-transform duration-200 hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]"
-                          >
-                            {/* Translucent Adhesive Tape Strip */}
-                            <span
-                              aria-hidden="true"
-                              className="absolute -top-2 left-1/2 h-4 w-14 -translate-x-1/2 rounded-[2px]"
-                              style={{ backgroundColor: stickyPalette.tape }}
-                            />
+                          {/* Translucent Adhesive Tape Strip */}
+                          <span
+                            aria-hidden="true"
+                            className="absolute -top-2 left-1/2 h-4 w-14 -translate-x-1/2 rounded-[2px]"
+                            style={{ backgroundColor: stickyPalette.tape }}
+                          />
 
-                            <div>
-                              <div className="flex items-center justify-between gap-1.5">
-                                <span
-                                  className="rounded px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider"
-                                  style={{
-                                    backgroundColor: stickyPalette.badgeBg,
-                                    color: stickyPalette.badgeText,
-                                  }}
-                                >
-                                  {post.kind === 'issue' ? 'Issue' : 'Opinion'}
-                                </span>
-                                <span className="sticky-ink-muted text-[11.5px] font-medium">
-                                  {formatShortDate(post.createdAt)}
-                                </span>
-                              </div>
-
-                              <h3 className="sticky-ink mt-2.5 line-clamp-2 font-heading text-sm font-bold leading-snug">
-                                {post.subject}
-                              </h3>
-                              <p className="sticky-ink mt-1.5 line-clamp-4 whitespace-pre-wrap text-xs leading-relaxed">
-                                {post.body}
-                              </p>
-                            </div>
-
-                            <div className="sticky-ink-muted mt-3 flex items-center justify-between gap-1 border-t border-black/10 pt-2 text-[11.5px]">
-                              <span className="truncate font-medium">
-                                — <strong className="sticky-ink">{post.submitter.displayName}</strong>
-                              </span>
-                              <button
-                                type="button"
-                                onClick={(e) => {
-                                  e.stopPropagation();
-                                  setQuickReplyPostId(isQuickReplying ? null : post.id);
-                                  setQuickReplyText('');
+                          <div>
+                            <div className="flex items-center justify-between gap-1.5">
+                              <span
+                                className="rounded px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider"
+                                style={{
+                                  backgroundColor: stickyPalette.badgeBg,
+                                  color: stickyPalette.badgeText,
                                 }}
-                                className="inline-flex shrink-0 items-center gap-1 rounded bg-black/8 px-1.5 py-1 text-[11.5px] font-semibold text-[#23201b] transition-colors hover:bg-black/15"
                               >
-                                <MessageSquarePlus className="h-3 w-3" />
-                                Reply
-                              </button>
+                                {post.kind === 'issue' ? 'Issue' : 'Opinion'}
+                              </span>
+                              <span className="sticky-ink-muted text-[11.5px] font-medium">
+                                {formatShortDate(post.createdAt)}
+                              </span>
                             </div>
+
+                            <h3 className="sticky-ink mt-2.5 line-clamp-2 break-words font-heading text-sm font-bold leading-snug">
+                              {post.subject}
+                            </h3>
+                            <p className="sticky-ink mt-1.5 line-clamp-4 break-words whitespace-pre-wrap text-xs leading-relaxed">
+                              {post.body}
+                            </p>
                           </div>
 
-                          {renderAttachedComments(post, hash, true)}
-                        </article>
-                      );
-                    })}
+                          <div className="sticky-ink-muted mt-3 flex items-center justify-between gap-1.5 border-t border-black/10 pt-2 text-[11.5px]">
+                            <span className="truncate font-medium">
+                              — <strong className="sticky-ink">{post.submitter.displayName}</strong>
+                            </span>
+                            <button
+                              type="button"
+                              onClick={(e) => {
+                                e.stopPropagation();
+                                setQuickReplyPostId(isQuickReplying ? null : post.id);
+                                setQuickReplyText('');
+                              }}
+                              className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md bg-black/8 px-2 text-[11.5px] font-semibold text-[#23201b] transition-colors hover:bg-black/15 sm:h-7 sm:px-1.5"
+                            >
+                              <MessageSquarePlus className="h-3 w-3" />
+                              Reply
+                            </button>
+                          </div>
+                        </div>
+
+                        {renderAttachedComments(post, hash, true)}
+                      </article>
+                    );
+                  })}
                 </div>
               )}
             </div>
