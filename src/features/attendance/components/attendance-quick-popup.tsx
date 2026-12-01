@@ -8,9 +8,7 @@ import {
   Clock,
   Fingerprint,
   Loader2,
-  LogOut,
   ShieldAlert,
-  Sparkles,
   Sunrise,
   Sunset,
   X,
@@ -425,7 +423,7 @@ export function AttendanceQuickPopup() {
                 </span>
               </div>
 
-              {/* Greeting Title */}
+              {/* Cute & Polite Greeting Title */}
               <h2
                 id="attendance-popup-title"
                 className="mt-3.5 font-heading text-xl font-bold tracking-[-0.02em] text-[#F0F5F2] sm:text-[22px]"
@@ -435,8 +433,8 @@ export function AttendanceQuickPopup() {
                     ? 'You’re Checked In!'
                     : 'Checked Out Safely!'
                   : isCheckOut
-                    ? `Wrap up your day, ${firstName}?`
-                    : `Good to see you, ${firstName}!`}
+                    ? `Hold to check out, ${firstName}`
+                    : `Hold to check in, ${firstName}`}
               </h2>
 
               <p
@@ -447,12 +445,12 @@ export function AttendanceQuickPopup() {
                   ? `Recorded at ${successInfo.timeLabel}`
                   : isCheckOut
                     ? checkedInLabel
-                      ? `Checked in at ${checkedInLabel} · Hold 2.5s to clock out`
-                      : 'Press & hold 2.5s to log your check-out'
-                    : 'Press & hold the scanner for 2.5s to check in'}
+                      ? `Thank you for your great work · In at ${checkedInLabel}`
+                      : 'Thank you for your great work today'
+                    : 'Wishing you a wonderful day ahead'}
               </p>
 
-              {/* Center Brand-Glassy 2.5s Hold Biometric Scanner Squircle */}
+              {/* Center Brand-Glassy 2.5s Hold Full-Field Fingerprint Scanner Squircle */}
               <div className="relative mt-6 mb-3 flex items-center justify-center p-2">
                 {/* Soft breathing brand halo */}
                 {!successInfo && !isIpBlocked && !isHolding && (
@@ -547,7 +545,7 @@ export function AttendanceQuickPopup() {
                   }
                   aria-busy={isSubmitting}
                   className={cn(
-                    'attendance-squircle-btn relative flex h-[148px] w-[148px] flex-col items-center justify-center gap-2 overflow-hidden rounded-[42px] text-white select-none touch-none focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed sm:h-[160px] sm:w-[160px] sm:rounded-[46px]',
+                    'attendance-squircle-btn relative flex h-[152px] w-[152px] items-center justify-center overflow-hidden rounded-[42px] text-white select-none touch-none focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed sm:h-[164px] sm:w-[164px] sm:rounded-[46px]',
                     successInfo
                       ? 'attendance-squircle-success focus-visible:ring-[#4CAF7D]/50'
                       : isCheckOut
@@ -563,15 +561,15 @@ export function AttendanceQuickPopup() {
                     style={{
                       height: `${holdProgress * 100}%`,
                       background: isCheckOut
-                        ? 'linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(245,158,11,0.42) 100%)'
-                        : 'linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(76,175,125,0.45) 100%)',
+                        ? 'linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(245,158,11,0.44) 100%)'
+                        : 'linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(76,175,125,0.46) 100%)',
                     }}
                   />
 
                   {/* Curved top Liquid Glass specular highlight */}
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-4 top-2 z-10 h-11 rounded-full bg-gradient-to-b from-white/38 to-transparent"
+                    className="pointer-events-none absolute inset-x-4 top-2 z-10 h-12 rounded-full bg-gradient-to-b from-white/36 to-transparent"
                   />
 
                   {/* Diagonal crystal sheen */}
@@ -579,6 +577,24 @@ export function AttendanceQuickPopup() {
                     aria-hidden="true"
                     className="pointer-events-none absolute -top-8 -left-8 z-10 h-24 w-24 rounded-full bg-white/16 blur-xl"
                   />
+
+                  {/* Biometric scanning pulse ripples + full-width laser beam while holding */}
+                  {isHolding && (
+                    <>
+                      <span
+                        aria-hidden="true"
+                        className="attendance-scan-ripple pointer-events-none absolute inset-3 z-10 rounded-[32px] border border-white/55"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="attendance-scanner-beam pointer-events-none absolute inset-x-2 z-30 h-[3px] rounded-full bg-white shadow-[0_0_14px_4px_rgba(255,255,255,0.92)]"
+                      />
+                      <span
+                        aria-hidden="true"
+                        className="attendance-scanner-glow pointer-events-none absolute inset-x-0 z-10 h-14 bg-gradient-to-b from-transparent via-white/25 to-transparent"
+                      />
+                    </>
+                  )}
 
                   <AnimatePresence mode="wait" initial={false}>
                     {successInfo ? (
@@ -589,9 +605,10 @@ export function AttendanceQuickPopup() {
                         transition={{ type: 'spring', stiffness: 450, damping: 20 }}
                         className="relative z-20 flex flex-col items-center gap-1.5"
                       >
-                        <span className="flex h-14 w-14 items-center justify-center rounded-[20px] bg-white/24 shadow-[inset_0_1px_1px_rgba(255,255,255,0.55)] backdrop-blur-xs">
-                          <CheckCircle2 className="h-8 w-8 text-white" strokeWidth={2.2} />
-                        </span>
+                        <CheckCircle2
+                          className="h-16 w-16 text-white drop-shadow-[0_0_14px_rgba(255,255,255,0.6)]"
+                          strokeWidth={1.85}
+                        />
                         <span className="font-heading text-sm font-bold tracking-wide text-white">
                           {successInfo.timeLabel}
                         </span>
@@ -603,7 +620,7 @@ export function AttendanceQuickPopup() {
                         animate={{ opacity: 1 }}
                         className="relative z-20 flex flex-col items-center gap-2"
                       >
-                        <Loader2 className="h-9 w-9 animate-spin text-white" strokeWidth={2.2} />
+                        <Loader2 className="h-12 w-12 animate-spin text-white" strokeWidth={2} />
                         <span className="text-xs font-semibold text-white/95">
                           {isCheckOut ? 'Checking out...' : 'Checking in...'}
                         </span>
@@ -614,35 +631,31 @@ export function AttendanceQuickPopup() {
                         initial={{ scale: 0.88, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         transition={{ duration: 0.2, ease: MODAL_EASE }}
-                        className="relative z-20 flex flex-col items-center gap-2"
+                        className="relative z-20 flex h-full w-full items-center justify-center p-4"
                       >
-                        {/* Frosted Biometric Scanner Jewel with live scan beam while holding */}
-                        <span className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-[20px] border border-white/30 bg-white/18 shadow-[inset_0_1px_1px_rgba(255,255,255,0.55)] backdrop-blur-sm">
-                          {isCheckOut ? (
-                            <LogOut className="h-7 w-7 text-white" strokeWidth={2.1} />
-                          ) : (
-                            <Fingerprint className="h-8 w-8 text-white" strokeWidth={2} />
-                          )}
+                        {/* Full-Field Fingerprint Scanner Icon: base layer + glowing bottom-to-top illuminated scan layer */}
+                        <span className="relative flex h-[106px] w-[106px] items-center justify-center sm:h-[116px] sm:w-[116px]">
+                          <Fingerprint
+                            className={cn(
+                              'h-full w-full transition-opacity duration-200',
+                              isHolding ? 'text-white/35' : 'text-white/92',
+                            )}
+                            strokeWidth={1.45}
+                          />
                           {isHolding && (
                             <span
                               aria-hidden="true"
-                              className="attendance-scanner-beam pointer-events-none absolute inset-x-0 h-1 rounded-full bg-white/90 shadow-[0_0_10px_2px_rgba(255,255,255,0.85)]"
-                            />
+                              className="pointer-events-none absolute inset-0 flex items-center justify-center"
+                              style={{
+                                clipPath: `inset(${((1 - holdProgress) * 100).toFixed(1)}% 0 0 0)`,
+                              }}
+                            >
+                              <Fingerprint
+                                className="h-full w-full text-white drop-shadow-[0_0_12px_rgba(255,255,255,0.92)]"
+                                strokeWidth={1.7}
+                              />
+                            </span>
                           )}
-                        </span>
-
-                        <span className="flex flex-col items-center leading-tight">
-                          <span className="font-heading text-[16px] font-bold tracking-[0.01em] text-white tabular-nums">
-                            {isHolding
-                              ? `Hold… ${remainingSeconds}s`
-                              : isCheckOut
-                                ? 'Check Out'
-                                : 'Check In'}
-                          </span>
-                          <span className="mt-0.5 inline-flex items-center gap-1 text-[10.5px] font-medium text-white/88">
-                            <Sparkles className="h-2.5 w-2.5" />
-                            {isHolding ? 'Scanning...' : 'Hold 2.5s'}
-                          </span>
                         </span>
                       </motion.span>
                     )}
@@ -650,27 +663,29 @@ export function AttendanceQuickPopup() {
                 </motion.button>
               </div>
 
-              {/* Anti-mistouch live hold status hint */}
+              {/* Anti-mistouch live hold status & countdown */}
               {!successInfo && (
                 <p
                   role="status"
                   aria-live="polite"
                   className={cn(
-                    'mb-3 min-h-[16px] text-[11px] font-medium transition-colors duration-150',
+                    'mb-3 min-h-[18px] text-xs font-semibold tabular-nums transition-colors duration-150',
                     showEarlyHint
                       ? 'text-[#F59E0B]'
                       : isHolding
                         ? isCheckOut
                           ? 'text-[#F59E0B]'
                           : 'text-[#4CAF7D]'
-                        : 'text-[#6E8078]',
+                        : 'text-[#A3B3AC]',
                   )}
                 >
                   {showEarlyHint
                     ? 'Keep holding for 2.5s to confirm'
                     : isHolding
-                      ? 'Keep holding until the ring completes…'
-                      : 'Hold for 2.5s to prevent mistouch'}
+                      ? `Scanning… ${remainingSeconds}s`
+                      : isCheckOut
+                        ? 'Press & hold 2.5s to Check Out'
+                        : 'Press & hold 2.5s to Check In'}
                 </p>
               )}
 
