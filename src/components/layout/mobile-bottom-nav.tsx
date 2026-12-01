@@ -26,7 +26,6 @@ type DockSlotId = 'menu' | 'tasks' | 'board' | 'attendance' | 'profile';
 interface DockSlot {
   id: DockSlotId;
   label: string;
-  shortLabel: string;
   icon: LucideIcon;
   href?: string;
   isCenter?: boolean;
@@ -77,20 +76,17 @@ export function MobileBottomNav({
       {
         id: 'menu',
         label: 'Open full navigation menu',
-        shortLabel: 'Menu',
         icon: Menu,
       },
       {
         id: 'tasks',
         label: 'Tasks',
-        shortLabel: 'Tasks',
         icon: CheckSquare,
         href: '/tasks',
       },
       {
         id: 'board',
         label: 'Public Board',
-        shortLabel: 'Board',
         icon: Pin,
         href: '/board',
         isCenter: true,
@@ -98,14 +94,12 @@ export function MobileBottomNav({
       {
         id: 'attendance',
         label: attendanceHref === '/attendance' ? 'Own Attendance' : 'Attendance',
-        shortLabel: 'Attend',
         icon: Clock,
         href: attendanceHref,
       },
       {
         id: 'profile',
         label: 'My Profile',
-        shortLabel: 'Profile',
         icon: UserCircle,
         href: '/account/profile',
       },
@@ -155,7 +149,7 @@ export function MobileBottomNav({
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: 76, opacity: 0, scale: 0.94 }}
             transition={{ duration: 0.28, ease: DOCK_EASE }}
-            className="liquid-dock-shell pointer-events-auto relative h-[64px] w-full max-w-[396px] overflow-hidden rounded-full border border-white/25 bg-white/15 p-1.5 backdrop-blur-2xl"
+            className="liquid-dock-shell pointer-events-auto relative h-[60px] w-full max-w-[368px] overflow-hidden rounded-full border border-white/25 bg-white/15 p-1.5 backdrop-blur-2xl"
           >
             {/* Specular curved top highlight arc */}
             <span
@@ -193,33 +187,20 @@ export function MobileBottomNav({
                     )}
 
                     <motion.span
-                      whileTap={{ scale: 0.88 }}
+                      whileTap={{ scale: 0.86 }}
                       animate={{
-                        scale: isActive ? 1.05 : 1,
-                        y: isActive ? -0.5 : 0,
+                        scale: isActive ? 1.08 : 1,
                       }}
                       transition={LIQUID_LENS_SPRING}
-                      className="relative z-10 flex flex-col items-center justify-center gap-[2px]"
+                      className={cn(
+                        'relative z-10 flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-200',
+                        !isActive && slot.isCenter && 'liquid-dock-center-ring',
+                      )}
                     >
-                      <span
-                        className={cn(
-                          'flex h-7 w-7 items-center justify-center rounded-full transition-colors duration-200',
-                          !isActive && slot.isCenter && 'liquid-dock-center-ring',
-                        )}
-                      >
-                        <Icon
-                          className="h-[19px] w-[19px]"
-                          strokeWidth={isActive ? 2.25 : slot.isCenter ? 1.95 : 1.75}
-                        />
-                      </span>
-                      <span
-                        className={cn(
-                          'text-[9.5px] leading-none tracking-[0.02em] transition-opacity duration-200',
-                          isActive ? 'font-semibold opacity-100' : 'font-medium opacity-75',
-                        )}
-                      >
-                        {slot.shortLabel}
-                      </span>
+                      <Icon
+                        className="h-[24px] w-[24px]"
+                        strokeWidth={isActive ? 2.3 : slot.isCenter ? 2.05 : 1.9}
+                      />
                     </motion.span>
                   </>
                 );
@@ -236,6 +217,7 @@ export function MobileBottomNav({
                       type="button"
                       onClick={onOpenSidebar}
                       aria-label={slot.label}
+                      title={slot.label}
                       aria-expanded={isSidebarOpen}
                       className={itemClassName}
                     >
@@ -249,6 +231,7 @@ export function MobileBottomNav({
                     key={slot.id}
                     href={slot.href!}
                     aria-label={slot.label}
+                    title={slot.label}
                     aria-current={isActive ? 'page' : undefined}
                     className={itemClassName}
                   >
