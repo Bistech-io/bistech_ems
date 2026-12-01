@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  Building2,
   CheckSquare,
   Clock,
   Menu,
@@ -12,7 +13,6 @@ import {
   UserCircle,
   type LucideIcon,
 } from 'lucide-react';
-import { getFilteredNavigation } from '@/config/navigation';
 import { useAuth } from '@/providers/auth-provider';
 import { cn } from '@/lib/utils';
 
@@ -21,7 +21,7 @@ interface MobileBottomNavProps {
   onOpenSidebar: () => void;
 }
 
-type DockSlotId = 'menu' | 'tasks' | 'board' | 'attendance' | 'profile';
+type DockSlotId = 'menu' | 'tasks' | 'board' | 'attendance' | 'organization' | 'profile';
 
 interface DockSlot {
   id: DockSlotId;
@@ -56,19 +56,11 @@ export function MobileBottomNav({
   onOpenSidebar,
 }: MobileBottomNavProps) {
   const pathname = usePathname();
-  const { user } = useAuth();
+  const { user, activeRole } = useAuth();
   const dockRef = useRef<HTMLDivElement | null>(null);
 
-  // Route the Attendance tab to Own Attendance (/attendance), or /attendance/employees
-  // if the user (e.g. Super Admin) only has org Employee Attendance in their nav.
-  const attendanceHref = useMemo(() => {
-    const groups = getFilteredNavigation(user);
-    const items = groups.flatMap((g) => g.items);
-    const hasOwnAttendance = items.some((i) => i.href === '/attendance');
-    if (hasOwnAttendance) return '/attendance';
-    const hasEmpAttendance = items.some((i) => i.href === '/attendance/employees');
-    return hasEmpAttendance ? '/attendance/employees' : '/attendance';
-  }, [user]);
+  const isSuperAdmin =
+    activeRole === 'super_admin' || Boolean(user?.roles?.includes('super_admin'));
 
   const slots: DockSlot[] = useMemo(
     () => [
@@ -89,12 +81,19 @@ export function MobileBottomNav({
         icon: Pin,
         href: '/board',
       },
-      {
-        id: 'attendance',
-        label: attendanceHref === '/attendance' ? 'Own Attendance' : 'Attendance',
-        icon: Clock,
-        href: attendanceHref,
-      },
+      isSuperAdmin
+        ? {
+            id: 'organization',
+            label: 'Organization Management',
+            icon: Building2,
+            href: '/admin/organization',
+          }
+        : {
+            id: 'attendance',
+            label: 'Own Attendance',
+            icon: Clock,
+            href: '/attendance',
+          },
       {
         id: 'profile',
         label: 'My Profile',
@@ -102,16 +101,19 @@ export function MobileBottomNav({
         href: '/account/profile',
       },
     ],
-    [attendanceHref],
+    [isSuperAdmin],
   );
 
   const activeSlotId: DockSlotId = useMemo(() => {
     if (matchesPrefix(pathname, '/tasks')) return 'tasks';
     if (matchesPrefix(pathname, '/board')) return 'board';
-    if (matchesPrefix(pathname, '/attendance')) return 'attendance';
+    if (isSuperAdmin && matchesPrefix(pathname, '/admin/organization')) {
+      return 'organization';
+    }
+    if (!isSuperAdmin && matchesPrefix(pathname, '/attendance')) return 'attendance';
     if (matchesPrefix(pathname, '/account/profile')) return 'profile';
     return 'menu';
-  }, [pathname]);
+  }, [isSuperAdmin, pathname]);
 
   // Subtle touch/pointer-reactive specular caustic on the glass surface (zero re-renders)
   const handlePointerMove = useCallback((event: PointerEvent<HTMLDivElement>) => {
