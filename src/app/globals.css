@@ -996,16 +996,30 @@ html.light .attendance-popup-close:hover {
     }
 }
 
+@keyframes attendanceRidgeSweep {
+    0%,
+    100% {
+        clip-path: inset(0% 0% 88% 0%);
+    }
+    50% {
+        clip-path: inset(0% 0% 10% 0%);
+    }
+}
+
 .attendance-scanner-beam {
-    animation: attendanceScannerSweep 4.2s ease-in-out infinite;
+    animation: attendanceScannerSweep 3.15s ease-in-out infinite;
 }
 
 .attendance-scanner-glow {
-    animation: attendanceScannerGlowSweep 4.2s ease-in-out infinite;
+    animation: attendanceScannerGlowSweep 3.15s ease-in-out infinite;
+}
+
+.attendance-scanner-ridges {
+    animation: attendanceRidgeSweep 3.15s ease-in-out infinite;
 }
 
 .attendance-scan-ripple {
-    animation: attendanceScanRipple 3.8s cubic-bezier(0.22, 1, 0.36, 1)
+    animation: attendanceScanRipple 2.85s cubic-bezier(0.22, 1, 0.36, 1)
         infinite;
 }
 

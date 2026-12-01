@@ -494,13 +494,13 @@ export function AttendanceQuickPopup() {
                                 <svg
                                     aria-hidden="true"
                                     viewBox="0 0 176 176"
-                                    className="pointer-events-none absolute h-[160px] w-[160px] -rotate-90 overflow-visible transition-opacity duration-300 sm:h-[172px] sm:w-[172px]"
+                                    className="pointer-events-none absolute h-[188px] w-[188px] -rotate-90 overflow-visible transition-opacity duration-300 sm:h-[206px] sm:w-[206px]"
                                     style={{ opacity: showProgressRing ? 1 : 0 }}
                                 >
                                     <circle
                                         cx="88"
                                         cy="88"
-                                        r="80"
+                                        r="82"
                                         fill="none"
                                         stroke={ringTrackColor}
                                         strokeWidth="4"
@@ -508,7 +508,7 @@ export function AttendanceQuickPopup() {
                                     <circle
                                         cx="88"
                                         cy="88"
-                                        r="80"
+                                        r="82"
                                         fill="none"
                                         stroke={ringStrokeColor}
                                         strokeWidth="5"
@@ -577,7 +577,7 @@ export function AttendanceQuickPopup() {
                                     }
                                     aria-busy={isSubmitting}
                                     className={cn(
-                                        "relative flex h-[144px] w-[144px] items-center justify-center overflow-hidden rounded-full bg-transparent select-none touch-none focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed sm:h-[156px] sm:w-[156px]",
+                                        "relative flex h-[168px] w-[168px] items-center justify-center overflow-hidden rounded-full bg-transparent select-none touch-none focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed sm:h-[184px] sm:w-[184px]",
                                         isCheckOut
                                             ? "focus-visible:ring-[#F59E0B]/40"
                                             : "focus-visible:ring-[#4CAF7D]/40",
@@ -684,12 +684,12 @@ export function AttendanceQuickPopup() {
                                                     duration: 0.2,
                                                     ease: MODAL_EASE,
                                                 }}
-                                                className="relative z-20 flex h-full w-full items-center justify-center p-4"
+                                                className="relative z-20 flex h-full w-full items-center justify-center p-1"
                                             >
-                                                {/* Glossy Brand-Colored Fingerprint SVG: dimmed base + rising glossy scan fill */}
+                                                {/* Glossy Brand-Colored Fingerprint SVG: dimmed base + independent sweeping glossy scan */}
                                                 <span
                                                     className={cn(
-                                                        "attendance-glossy-fp relative flex h-[108px] w-[96px] items-center justify-center sm:h-[118px] sm:w-[105px]",
+                                                        "attendance-glossy-fp relative flex h-[152px] w-[136px] items-center justify-center sm:h-[166px] sm:w-[148px]",
                                                         isCheckOut &&
                                                             "attendance-glossy-fp-checkout",
                                                     )}
@@ -703,17 +703,14 @@ export function AttendanceQuickPopup() {
                                                         className={cn(
                                                             "pointer-events-none h-full w-full select-none object-contain transition-opacity duration-300",
                                                             isHolding
-                                                                ? "opacity-28"
+                                                                ? "opacity-30"
                                                                 : "opacity-100",
                                                         )}
                                                     />
                                                     {isHolding && (
                                                         <span
                                                             aria-hidden="true"
-                                                            className="pointer-events-none absolute inset-0 flex items-center justify-center"
-                                                            style={{
-                                                                clipPath: `inset(${((1 - holdProgress) * 100).toFixed(1)}% 0 0 0)`,
-                                                            }}
+                                                            className="attendance-scanner-ridges pointer-events-none absolute inset-0 flex items-center justify-center"
                                                         >
                                                             {/* eslint-disable-next-line @next/next/no-img-element */}
                                                             <img
