@@ -11,9 +11,9 @@ import {
   X,
 } from 'lucide-react';
 import type { EmployeeItem } from '@/features/employees/types';
-import { formatApiErrorMessage } from '@/lib/api/errors';
+import { ApiError, formatApiErrorMessage } from '@/lib/api/errors';
 import { cn } from '@/lib/utils';
-import { createTask } from '../api';
+import { assignTaskEmployee, createTask } from '../api';
 import type {
   CreateTaskPayload,
   TaskAssignmentType,
@@ -147,26 +147,58 @@ export function CreateTaskModal({
         ? 'individual'
         : 'self';
 
-    const payload: CreateTaskPayload = {
+    const basePayload: CreateTaskPayload = {
       title: title.trim(),
       description: description.trim() || undefined,
       priority,
       dueDate: dueDate || undefined,
       assignmentType: effectiveAssignmentType,
-      ...(effectiveAssignmentType === 'individual' && assigneeIds.length > 0
-        ? { assigneeIds }
-        : {}),
       requiresReview,
     };
+
+    const payload: CreateTaskPayload =
+      effectiveAssignmentType === 'individual' && assigneeIds.length === 1
+        ? { ...basePayload, assigneeId: assigneeIds[0] }
+        : effectiveAssignmentType === 'individual' && assigneeIds.length > 1
+          ? { ...basePayload, assigneeIds }
+          : basePayload;
 
     setIsSubmitting(true);
 
     try {
-      const idempotencyKey =
+      const makeKey = () =>
         typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
           ? crypto.randomUUID()
           : undefined;
-      const created = await createTask(payload, idempotencyKey);
+
+      let created: TaskItem;
+      try {
+        created = await createTask(payload, makeKey());
+      } catch (err) {
+        const canFallbackMultiAssign =
+          effectiveAssignmentType === 'individual' &&
+          assigneeIds.length > 1 &&
+          err instanceof ApiError &&
+          err.status === 400 &&
+          !err.details.some(
+            (d) => d.field === 'dueDate' || d.field === 'title' || d.field === 'priority',
+          );
+
+        if (!canFallbackMultiAssign) {
+          throw err;
+        }
+
+        // Fallback when backend deployment has not updated createTaskSchema for `assigneeIds` yet
+        let latest = await createTask(
+          { ...basePayload, assigneeId: assigneeIds[0] },
+          makeKey(),
+        );
+        for (const extraAssigneeId of assigneeIds.slice(1)) {
+          latest = await assignTaskEmployee(latest.id, extraAssigneeId);
+        }
+        created = latest;
+      }
+
       onCreated(created);
       resetForm();
       onClose();
