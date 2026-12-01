@@ -21,6 +21,7 @@ import {
   Unlock,
   User,
   UserCog,
+  UserMinus,
 } from 'lucide-react';
 import { BangladeshDateInput } from '@/components/ui/bangladesh-date-input';
 import {
@@ -133,7 +134,17 @@ interface WorkDetailsForm {
   joiningDate: string;
 }
 
-export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
+export function EmployeeDetailPage({
+  employeeId,
+  backHref = '/employees',
+  backLabel = 'Back to Employees',
+  embedded = false,
+}: {
+  employeeId: string;
+  backHref?: string;
+  backLabel?: string;
+  embedded?: boolean;
+}) {
   const { user, activeRole } = useAuth();
   const canUpdate =
     activeRole === 'super_admin' ||
@@ -188,6 +199,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
   const [isSavingRole, setIsSavingRole] = useState(false);
   const [savedRoleNotice, setSavedRoleNotice] = useState(false);
   const [roleError, setRoleError] = useState<string | null>(null);
+  const [isRevokingHr, setIsRevokingHr] = useState(false);
 
   const [isTogglingFreeze, setIsTogglingFreeze] = useState(false);
   const [freezeNotice, setFreezeNotice] = useState<string | null>(null);
@@ -474,6 +486,34 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
     }
   }
 
+  async function handleRevokeHrRole() {
+    if (!employee || !canManageRoles || isRevokingHr) return;
+    if (employee.user.id === user?.userId) return;
+
+    setIsRevokingHr(true);
+    setSavedRoleNotice(false);
+    setRoleError(null);
+    try {
+      const remaining = employee.user.roles.filter((r) => r !== 'hr_manager');
+      const nextRoles = remaining.length > 0 ? remaining : ['employee'];
+      await putUserRoles(employee.user.id, nextRoles);
+      setEmployee((prev) =>
+        prev
+          ? {
+              ...prev,
+              user: { ...prev.user, roles: nextRoles },
+            }
+          : prev,
+      );
+      setSelectedRoleAssignment(resolveInitialRoleAssignment(nextRoles));
+      setSavedRoleNotice(true);
+    } catch (err) {
+      setRoleError(err instanceof Error ? err.message : 'Failed to revoke HR role');
+    } finally {
+      setIsRevokingHr(false);
+    }
+  }
+
   async function handleToggleAccountFreeze() {
     if (!employee || !canUpdate || isTogglingFreeze) return;
     const nextFrozen = employee.user.accountStatus !== 'suspended';
@@ -541,27 +581,29 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
       className="space-y-6 pb-8"
     >
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/employees"
-            className="inline-flex items-center gap-2 rounded-xl border border-[#23302B] bg-[#131A17] px-3.5 py-2 text-xs font-medium text-[#A3B3AC] transition-colors hover:border-[#4CAF7D]/40 hover:text-[#F0F5F2]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back to Employees
-          </Link>
-          <h1 className="font-heading text-2xl font-bold tracking-tight text-[#F0F5F2]">
-            Employee Profile
-          </h1>
-        </div>
-
-        {!canUpdate && (
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#23302B] bg-[#131A17] px-3.5 py-1.5 text-xs text-[#A3B3AC]">
-            <Lock className="h-3.5 w-3.5 text-[#6E8078]" />
-            <span>Read-only view</span>
+      {!embedded && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Link
+              href={backHref}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#23302B] bg-[#131A17] px-3.5 py-2 text-xs font-medium text-[#A3B3AC] transition-colors hover:border-[#4CAF7D]/40 hover:text-[#F0F5F2]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {backLabel}
+            </Link>
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-[#F0F5F2]">
+              Employee Profile
+            </h1>
           </div>
-        )}
-      </div>
+
+          {!canUpdate && (
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#23302B] bg-[#131A17] px-3.5 py-1.5 text-xs text-[#A3B3AC]">
+              <Lock className="h-3.5 w-3.5 text-[#6E8078]" />
+              <span>Read-only view</span>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Header Card (My Profile Style) */}
       <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-6">
@@ -1330,7 +1372,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
               <button
                 type="button"
                 onClick={handleSaveRole}
-                disabled={isSavingRole}
+                disabled={isSavingRole || isRevokingHr}
                 className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#2E8B57] px-4 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#3A9D67] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isSavingRole ? (
@@ -1340,6 +1382,27 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                 )}
                 Confirm Role
               </button>
+
+              {employee.user.roles.includes('hr_manager') && (
+                <button
+                  type="button"
+                  onClick={handleRevokeHrRole}
+                  disabled={isRevokingHr || isSavingRole || employee.user.id === user?.userId}
+                  title={
+                    employee.user.id === user?.userId
+                      ? 'You cannot revoke your own HR Manager role'
+                      : 'Revoke HR Manager role'
+                  }
+                  className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-4 text-xs font-semibold text-[#FCA5A5] transition-colors hover:bg-[#EF4444]/20 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {isRevokingHr ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <UserMinus className="h-3.5 w-3.5" />
+                  )}
+                  Revoke HR Role
+                </button>
+              )}
 
               {roleError && (
                 <p className="flex items-center gap-1.5 text-xs text-[#EF4444]">
