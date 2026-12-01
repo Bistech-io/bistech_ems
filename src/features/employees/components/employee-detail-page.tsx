@@ -176,10 +176,12 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
   const [designationInput, setDesignationInput] = useState('');
   const [isSavingDesignation, setIsSavingDesignation] = useState(false);
   const [savedDesignationNotice, setSavedDesignationNotice] = useState(false);
+  const [designationError, setDesignationError] = useState<string | null>(null);
 
   const [selectedDepartmentId, setSelectedDepartmentId] = useState('');
   const [isSavingDepartment, setIsSavingDepartment] = useState(false);
   const [savedDepartmentNotice, setSavedDepartmentNotice] = useState(false);
+  const [departmentError, setDepartmentError] = useState<string | null>(null);
 
   const [selectedRoleAssignment, setSelectedRoleAssignment] =
     useState<TeamRoleAssignment>('team_member');
@@ -392,6 +394,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
 
     setIsSavingDesignation(true);
     setSavedDesignationNotice(false);
+    setDesignationError(null);
     try {
       let targetDesig = designations.find(
         (d) => d.title.toLowerCase() === trimmed.toLowerCase(),
@@ -408,6 +411,12 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
       setEmployee(updated);
       setDesignationInput(updated.designation.title);
       setSavedDesignationNotice(true);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setDesignationError(err.message || getErrorMessageForCode(err.code));
+      } else {
+        setDesignationError('Failed to update designation.');
+      }
     } finally {
       setIsSavingDesignation(false);
     }
@@ -419,6 +428,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
 
     setIsSavingDepartment(true);
     setSavedDepartmentNotice(false);
+    setDepartmentError(null);
     try {
       const updated = await updateEmployeeDesignation(employee.id, {
         departmentId: selectedDepartmentId,
@@ -426,6 +436,12 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
       setEmployee(updated);
       setSelectedDepartmentId(updated.department.id);
       setSavedDepartmentNotice(true);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setDepartmentError(err.message || getErrorMessageForCode(err.code));
+      } else {
+        setDepartmentError('Failed to update department.');
+      }
     } finally {
       setIsSavingDepartment(false);
     }
@@ -1199,6 +1215,12 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                       Update
                     </button>
                   </div>
+                  {designationError && (
+                    <p className="mt-2 flex items-center gap-1.5 text-xs text-[#EF4444]">
+                      <AlertCircle className="h-3.5 w-3.5" />
+                      {designationError}
+                    </p>
+                  )}
                   {savedDesignationNotice && (
                     <p className="mt-2 flex items-center gap-1.5 text-xs text-[#4CAF7D]">
                       <CheckCircle2 className="h-3.5 w-3.5" />
@@ -1245,6 +1267,12 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                       Update
                     </button>
                   </div>
+                  {departmentError && (
+                    <p className="mt-2 flex items-center gap-1.5 text-xs text-[#EF4444]">
+                      <AlertCircle className="h-3.5 w-3.5" />
+                      {departmentError}
+                    </p>
+                  )}
                   {savedDepartmentNotice && (
                     <p className="mt-2 flex items-center gap-1.5 text-xs text-[#4CAF7D]">
                       <CheckCircle2 className="h-3.5 w-3.5" />
