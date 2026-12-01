@@ -529,12 +529,6 @@ export function BoardDashboard() {
                           }}
                           className="board-notice-paper relative min-h-[185px] cursor-pointer overflow-hidden rounded-[8px] border border-[#E5DEC9] px-4 pb-4 pt-9 transition-transform duration-200 active:scale-[0.99] sm:min-h-[235px] sm:rounded-[6px] sm:px-7 sm:pb-6 sm:pt-10 sm:hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]"
                         >
-                          {/* Subtle top crimson memo trim */}
-                          <span
-                            aria-hidden="true"
-                            className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#B91C1C]/75 via-[#DC2626]/90 to-[#B91C1C]/75"
-                          />
-
                           {/* 3D Pushpin */}
                           <span
                             aria-hidden="true"

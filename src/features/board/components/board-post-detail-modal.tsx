@@ -229,10 +229,6 @@ export function BoardPostDetailModal({
                 <div className="board-notice-paper relative overflow-hidden rounded-[8px] border border-[#E5DEC9] px-4 pb-5 pt-8 sm:rounded-md sm:px-6 sm:pb-6 sm:pt-9">
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-0 top-0 h-[3px] bg-gradient-to-r from-[#B91C1C]/75 via-[#DC2626]/90 to-[#B91C1C]/75"
-                  />
-                  <span
-                    aria-hidden="true"
                     className="absolute left-1/2 top-2.5 h-4 w-4 -translate-x-1/2 rounded-full shadow-md"
                     style={{
                       background: `radial-gradient(circle at 35% 30%, ${pinColor.highlight}, ${pinColor.cap} 65%, ${pinColor.ring})`,
