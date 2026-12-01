@@ -12,8 +12,13 @@ const lexend = localFont({
   display: 'swap',
   src: [
     {
-      path: '../../public/fonts/Lexend/static/Lexend-Light.ttf',
-      weight: '300',
+      path: '../../public/fonts/Lexend/static/Lexend-ExtraLight.ttf',
+      weight: '200',
+      style: 'normal',
+    },
+    {
+      path: '../../public/fonts/Lexend/static/Lexend-Regular.ttf',
+      weight: '400',
       style: 'normal',
     },
     {
@@ -68,7 +73,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body
         suppressHydrationWarning
-        className="min-h-full bg-[#0B0F0E] font-sans font-light text-[#F0F5F2]"
+        className="min-h-full bg-[#0B0F0E] font-sans font-extralight text-[#F0F5F2]"
       >
         <ThemeProvider>
           <MockProvider>
