@@ -121,6 +121,17 @@ const cancelTaskResponseSchema = successEnvelopeSchema(
     cancelledAssignmentsCount: z.number().optional(),
   }),
 );
+const deleteTaskResponseSchema = successEnvelopeSchema(
+  z.object({
+    id: z.string(),
+    deleted: z.boolean().default(true),
+  }),
+);
+const deleteOldTasksResponseSchema = successEnvelopeSchema(
+  z.object({
+    deletedCount: z.number(),
+  }),
+);
 const assignmentStatusUpdateResponseSchema = successEnvelopeSchema(
   z.object({
     id: z.string(),
@@ -230,6 +241,7 @@ export async function fetchTasks(params?: ListTasksParams): Promise<TaskItem[]> 
   if (params?.dueFrom) search.set('dueFrom', params.dueFrom);
   if (params?.dueTo) search.set('dueTo', params.dueTo);
   if (params?.overdue) search.set('overdue', params.overdue);
+  if (params?.ageBucket && params.ageBucket !== 'all') search.set('ageBucket', params.ageBucket);
   if (params?.sort) search.set('sort', params.sort);
   if (params?.order) search.set('order', params.order);
   search.set('page', String(params?.page ?? 1));
@@ -450,6 +462,24 @@ export async function cancelTask(
     method: 'POST',
     body: { reason },
     schema: cancelTaskResponseSchema,
+  });
+  return res.data;
+}
+
+export async function deleteTask(
+  taskId: string,
+): Promise<{ id: string; deleted: boolean }> {
+  const res = await apiRequest(`/tasks/${taskId}`, {
+    method: 'DELETE',
+    schema: deleteTaskResponseSchema,
+  });
+  return res.data;
+}
+
+export async function deleteOldTasks(): Promise<{ deletedCount: number }> {
+  const res = await apiRequest('/tasks/old', {
+    method: 'DELETE',
+    schema: deleteOldTasksResponseSchema,
   });
   return res.data;
 }
