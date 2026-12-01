@@ -28,7 +28,6 @@ interface DockSlot {
   label: string;
   icon: LucideIcon;
   href?: string;
-  isCenter?: boolean;
 }
 
 const LIQUID_LENS_SPRING = {
@@ -89,7 +88,6 @@ export function MobileBottomNav({
         label: 'Public Board',
         icon: Pin,
         href: '/board',
-        isCenter: true,
       },
       {
         id: 'attendance',
@@ -176,33 +174,20 @@ export function MobileBottomNav({
                 const isActive = activeSlotId === slot.id;
 
                 const innerContent = (
-                  <>
-                    {isActive && (
-                      <motion.span
-                        layoutId="mobile-liquid-lens"
-                        transition={LIQUID_LENS_SPRING}
-                        aria-hidden="true"
-                        className="liquid-dock-lens pointer-events-none absolute inset-0 z-0 rounded-full border border-white/35 bg-white/20"
-                      />
-                    )}
-
-                    <motion.span
-                      whileTap={{ scale: 0.86 }}
-                      animate={{
-                        scale: isActive ? 1.08 : 1,
-                      }}
-                      transition={LIQUID_LENS_SPRING}
-                      className={cn(
-                        'relative z-10 flex h-10 w-10 items-center justify-center rounded-full transition-colors duration-200',
-                        !isActive && slot.isCenter && 'liquid-dock-center-ring',
-                      )}
-                    >
-                      <Icon
-                        className="h-[24px] w-[24px]"
-                        strokeWidth={isActive ? 2.3 : slot.isCenter ? 2.05 : 1.9}
-                      />
-                    </motion.span>
-                  </>
+                  <motion.span
+                    whileTap={{ scale: isActive ? 1.16 : 0.86 }}
+                    animate={{
+                      scale: isActive ? 1.34 : 1,
+                      y: isActive ? -1 : 0,
+                    }}
+                    transition={LIQUID_LENS_SPRING}
+                    className="relative z-10 flex h-10 w-10 items-center justify-center"
+                  >
+                    <Icon
+                      className="h-[22px] w-[22px]"
+                      strokeWidth={isActive ? 2.45 : 1.75}
+                    />
+                  </motion.span>
                 );
 
                 const itemClassName = cn(
