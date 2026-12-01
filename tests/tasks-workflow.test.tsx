@@ -29,6 +29,7 @@ const TASK_2_ID = '33333333-3333-4333-8333-333333333333';
 const ASG_2_ID = '44444444-4444-4444-8444-444444444444';
 const DEPT_ID = '55555555-5555-4555-8555-555555555555';
 const EMP_ID = '66666666-6666-4666-8666-666666666666';
+const EMP_2_ID = '77777777-7777-4777-8777-777777777771';
 
 function setupTaskApiHandlers(options?: { failStatusWithConflict?: boolean }) {
   const calls = {
@@ -159,6 +160,28 @@ function setupTaskApiHandlers(options?: { failStatusWithConflict?: boolean }) {
               email: 'mehedi@bistech.io',
               accountStatus: 'active',
               roles: ['employee'],
+            },
+          },
+          {
+            id: EMP_2_ID,
+            employeeCode: 'BST-10004',
+            firstName: 'Nadia',
+            lastName: 'Rahman',
+            fullName: 'Nadia Rahman',
+            workEmail: 'nadia@bistech.io',
+            phone: null,
+            employmentType: 'full_time',
+            employmentStatus: 'active',
+            joiningDate: '2026-01-01',
+            department: { id: DEPT_ID, name: 'Engineering' },
+            designation: { id: 'desig-2', title: 'HR Manager' },
+            user: {
+              id: 'user-hr',
+              username: 'nadia',
+              displayName: 'Nadia Rahman',
+              email: 'nadia@bistech.io',
+              accountStatus: 'active',
+              roles: ['hr_manager'],
             },
           },
         ],
@@ -313,6 +336,11 @@ function setupTaskApiHandlers(options?: { failStatusWithConflict?: boolean }) {
           { status: 400 },
         );
       }
+      const bodyAssigneeIds = Array.isArray(body.assigneeIds)
+        ? (body.assigneeIds as string[])
+        : body.assigneeId
+          ? [String(body.assigneeId)]
+          : [];
       const createdTask = {
         id: '77777777-7777-4777-8777-777777777777',
         title: String(body.title),
@@ -325,14 +353,15 @@ function setupTaskApiHandlers(options?: { failStatusWithConflict?: boolean }) {
         department: { id: DEPT_ID, name: 'Engineering' },
         team: null,
         creator: { id: 'user-admin', displayName: 'Admin User' },
-        progress: { done: 0, total: 1 },
-        assignments: [
-          {
-            id: ASG_1_ID,
-            status: 'todo',
-            employee: { id: EMP_ID, employeeCode: 'BST-10003', fullName: 'Mehedi Alam' },
-          },
-        ],
+        progress: { done: 0, total: Math.max(1, bodyAssigneeIds.length) },
+        assignments: bodyAssigneeIds.map((id, idx) => ({
+          id: `${ASG_1_ID.slice(0, 35)}${idx}`,
+          status: 'todo',
+          employee:
+            id === EMP_2_ID
+              ? { id: EMP_2_ID, employeeCode: 'BST-10004', fullName: 'Nadia Rahman' }
+              : { id: EMP_ID, employeeCode: 'BST-10003', fullName: 'Mehedi Alam' },
+        })),
         createdAt: '2026-12-01T11:25:00.000Z',
       };
       tasks = [createdTask, ...tasks];
@@ -559,7 +588,8 @@ describe('Tasks workflow & backend persistence', () => {
     const modal = await screen.findByRole('dialog', { name: /create task/i });
 
     await user.type(within(modal).getByLabelText(/task name/i), 'Trigger server validation');
-    await user.selectOptions(within(modal).getByLabelText(/assign to employee/i), EMP_ID);
+    await user.click(within(modal).getByRole('checkbox', { name: /Mehedi Alam/i }));
+    await user.click(within(modal).getByRole('checkbox', { name: /Nadia Rahman/i }));
     await user.click(within(modal).getByRole('button', { name: /^create task$/i }));
 
     await waitFor(() => {
@@ -570,12 +600,18 @@ describe('Tasks workflow & backend persistence', () => {
 
     const titleInput = within(modal).getByLabelText(/task name/i);
     await user.clear(titleInput);
-    await user.type(titleInput, 'Valid assigned task');
+    await user.type(titleInput, 'Valid multi-assigned task');
     await user.click(within(modal).getByRole('button', { name: /^create task$/i }));
 
     await waitFor(() => {
       expect(calls.creates).toHaveLength(2);
-      expect(screen.getByText('Valid assigned task')).toBeInTheDocument();
+      expect(calls.creates[1]).toMatchObject({
+        title: 'Valid multi-assigned task',
+        assignmentType: 'individual',
+        assigneeIds: [EMP_ID, EMP_2_ID],
+      });
+      expect(screen.getByText('Valid multi-assigned task')).toBeInTheDocument();
+      expect(screen.getByText(/Mehedi Alam \+1/)).toBeInTheDocument();
     });
   });
 });

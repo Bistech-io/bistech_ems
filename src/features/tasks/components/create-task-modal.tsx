@@ -1,11 +1,13 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
   CheckSquare,
   Loader2,
+  Search,
+  Users,
   X,
 } from 'lucide-react';
 import type { EmployeeItem } from '@/features/employees/types';
@@ -67,7 +69,8 @@ export function CreateTaskModal({
   const [assignmentType, setAssignmentType] = useState<TaskAssignmentType>(
     canAssignOthers ? 'individual' : 'self',
   );
-  const [assigneeId, setAssigneeId] = useState('');
+  const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
+  const [assigneeSearch, setAssigneeSearch] = useState('');
   const [requiresReview, setRequiresReview] = useState(canAssignOthers);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -76,13 +79,41 @@ export function CreateTaskModal({
   const maxDueDate = getLocalIsoDate(2);
   const readableDueDate = dueDate ? formatReadableIsoDate(dueDate) : null;
 
+  const activeEmployees = useMemo(
+    () => employees.filter((emp) => emp.employmentStatus === 'active'),
+    [employees],
+  );
+
+  const filteredEmployees = useMemo(() => {
+    const q = assigneeSearch.trim().toLowerCase();
+    if (!q) return activeEmployees;
+    return activeEmployees.filter(
+      (emp) =>
+        emp.fullName.toLowerCase().includes(q) ||
+        emp.employeeCode.toLowerCase().includes(q) ||
+        emp.department.name.toLowerCase().includes(q),
+    );
+  }, [activeEmployees, assigneeSearch]);
+
+  const selectedEmployees = useMemo(() => {
+    const selectedSet = new Set(assigneeIds);
+    return activeEmployees.filter((emp) => selectedSet.has(emp.id));
+  }, [activeEmployees, assigneeIds]);
+
+  function toggleAssignee(empId: string) {
+    setAssigneeIds((prev) =>
+      prev.includes(empId) ? prev.filter((id) => id !== empId) : [...prev, empId],
+    );
+  }
+
   function resetForm() {
     setTitle('');
     setDescription('');
     setPriority('medium');
     setDueDate('');
     setAssignmentType(canAssignOthers ? 'individual' : 'self');
-    setAssigneeId('');
+    setAssigneeIds([]);
+    setAssigneeSearch('');
     setRequiresReview(canAssignOthers);
     setErrorMessage(null);
   }
@@ -93,8 +124,8 @@ export function CreateTaskModal({
 
     setErrorMessage(null);
 
-    if (canAssignOthers && assignmentType === 'individual' && !assigneeId) {
-      setErrorMessage('Please select an employee to assign, or choose Self Task.');
+    if (canAssignOthers && assignmentType === 'individual' && assigneeIds.length === 0) {
+      setErrorMessage('Please select at least one employee to assign, or choose Self Task.');
       return;
     }
 
@@ -112,7 +143,7 @@ export function CreateTaskModal({
     }
 
     const effectiveAssignmentType: TaskAssignmentType =
-      canAssignOthers && assignmentType === 'individual' && assigneeId
+      canAssignOthers && assignmentType === 'individual' && assigneeIds.length > 0
         ? 'individual'
         : 'self';
 
@@ -122,8 +153,8 @@ export function CreateTaskModal({
       priority,
       dueDate: dueDate || undefined,
       assignmentType: effectiveAssignmentType,
-      ...(effectiveAssignmentType === 'individual' && assigneeId
-        ? { assigneeId }
+      ...(effectiveAssignmentType === 'individual' && assigneeIds.length > 0
+        ? { assigneeIds }
         : {}),
       requiresReview,
     };
@@ -166,7 +197,7 @@ export function CreateTaskModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ duration: 0.2, ease: EASE }}
-            className="w-full max-w-lg rounded-3xl border border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[#23302B] pb-4">
               <div className="flex items-center gap-2.5">
@@ -307,28 +338,98 @@ export function CreateTaskModal({
                   </div>
 
                   {assignmentType === 'individual' && (
-                    <div>
-                      <label
-                        htmlFor="task-assignee-select"
-                        className="mb-1.5 block text-xs font-medium text-[#A3B3AC]"
-                      >
-                        Assign To Employee
-                      </label>
-                      <select
-                        id="task-assignee-select"
-                        value={assigneeId}
-                        onChange={(e) => setAssigneeId(e.target.value)}
-                        className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
-                      >
-                        <option value="">— Select employee (or leave for self) —</option>
-                        {employees
-                          .filter((emp) => emp.employmentStatus === 'active')
-                          .map((emp) => (
-                            <option key={emp.id} value={emp.id}>
-                              {emp.fullName} ({emp.employeeCode}) — {emp.department.name}
-                            </option>
+                    <div className="space-y-2.5 rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A3B3AC]">
+                          <Users className="h-3.5 w-3.5 text-[#4CAF7D]" />
+                          <span>Assign To Employees ({assigneeIds.length} selected)</span>
+                        </span>
+                        {assigneeIds.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setAssigneeIds([])}
+                            className="text-[11px] font-medium text-[#A3B3AC] hover:text-[#F0F5F2]"
+                          >
+                            Clear all
+                          </button>
+                        )}
+                      </div>
+
+                      {selectedEmployees.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {selectedEmployees.map((emp) => (
+                            <span
+                              key={emp.id}
+                              className="inline-flex items-center gap-1 rounded-full border border-[#2E8B57]/45 bg-[#1F5C3A]/35 px-2.5 py-0.5 text-[11px] font-medium text-[#4CAF7D]"
+                            >
+                              <span>
+                                {emp.fullName} ({emp.employeeCode})
+                              </span>
+                              <button
+                                type="button"
+                                aria-label={`Remove ${emp.fullName}`}
+                                onClick={() => toggleAssignee(emp.id)}
+                                className="rounded-full p-0.5 hover:bg-[#1F5C3A] hover:text-[#F0F5F2]"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </span>
                           ))}
-                      </select>
+                        </div>
+                      )}
+
+                      {activeEmployees.length > 5 && (
+                        <div className="relative">
+                          <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#6E8078]" />
+                          <input
+                            type="search"
+                            value={assigneeSearch}
+                            onChange={(e) => setAssigneeSearch(e.target.value)}
+                            placeholder="Search active employees..."
+                            aria-label="Search employees to assign"
+                            className="h-8 w-full rounded-xl border border-[#23302B] bg-[#131A17] pr-2.5 pl-8 text-xs text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
+                          />
+                        </div>
+                      )}
+
+                      <div
+                        role="group"
+                        aria-label="Assign To Employees"
+                        className="max-h-40 space-y-1 overflow-y-auto pr-1"
+                      >
+                        {filteredEmployees.length === 0 ? (
+                          <p className="py-2 text-center text-xs text-[#6E8078]">
+                            No active employees match your search.
+                          </p>
+                        ) : (
+                          filteredEmployees.map((emp) => {
+                            const checked = assigneeIds.includes(emp.id);
+                            return (
+                              <label
+                                key={emp.id}
+                                className={cn(
+                                  'flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-xs transition-colors',
+                                  checked
+                                    ? 'border-[#2E8B57]/60 bg-[#1F5C3A]/25 text-[#F0F5F2]'
+                                    : 'border-transparent bg-[#131A17]/70 text-[#A3B3AC] hover:border-[#23302B] hover:text-[#F0F5F2]',
+                                )}
+                              >
+                                <span className="flex min-w-0 items-center gap-2">
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() => toggleAssignee(emp.id)}
+                                    className="h-3.5 w-3.5 shrink-0 rounded border-[#23302B] accent-[#2E8B57]"
+                                  />
+                                  <span className="truncate font-medium">
+                                    {emp.fullName} ({emp.employeeCode}) — {emp.department.name}
+                                  </span>
+                                </span>
+                              </label>
+                            );
+                          })
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>

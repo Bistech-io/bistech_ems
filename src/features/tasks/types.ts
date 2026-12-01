@@ -73,6 +73,7 @@ export interface CreateTaskPayload {
   dueDate?: string;
   assignmentType: TaskAssignmentType;
   assigneeId?: string;
+  assigneeIds?: string[];
   teamId?: string;
   requiresReview?: boolean;
 }

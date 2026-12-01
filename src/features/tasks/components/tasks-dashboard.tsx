@@ -643,6 +643,10 @@ export function TasksDashboard() {
                   const statusStyle = ASSIGNMENT_STATUS_STYLES[status];
                   const priorityStyle = TASK_PRIORITY_STYLES[task.priority];
                   const assignedOverride = taskAssigneeOverrideMap[task.id];
+                  const assigneeCount =
+                    task.assignments?.filter((a) => a.status !== 'cancelled').length ??
+                    task.assigneeNames?.length ??
+                    0;
                   const firstAssignee =
                     assignedOverride?.fullName ??
                     task.assignments?.[0]?.employee.fullName ??
@@ -666,7 +670,12 @@ export function TasksDashboard() {
                             </div>
                             <div className="mt-0.5 flex items-center gap-2 truncate text-xs text-[#6E8078]">
                               <span className="capitalize">{task.assignmentType}</span>
-                              {firstAssignee && <span>· {firstAssignee}</span>}
+                              {firstAssignee && (
+                                <span>
+                                  · {firstAssignee}
+                                  {assigneeCount > 1 ? ` +${assigneeCount - 1}` : ''}
+                                </span>
+                              )}
                               {task.requiresReview && (
                                 <span className="inline-flex items-center gap-0.5 text-[#4CAF7D]">
                                   · <ShieldCheck className="h-3 w-3" /> Review
