@@ -268,10 +268,10 @@ export function CreateRoleModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.24, ease: EASE }}
-            className="relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[#23302B] bg-[#131A17] shadow-2xl"
+            className="relative z-10 flex h-[min(90vh,760px)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[#23302B] bg-[#131A17] shadow-2xl"
           >
             {/* Header */}
-            <div className="flex items-start justify-between gap-4 border-b border-[#23302B] px-6 py-5">
+            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#23302B] px-6 py-5">
               <div className="flex items-center gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 text-[#4CAF7D]">
                   <ShieldPlus className="h-5 w-5" />
@@ -300,7 +300,7 @@ export function CreateRoleModal({
 
             {/* Form Body */}
             <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-              <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+              <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
                 {errorMessage && (
                   <div
                     role="alert"
@@ -517,7 +517,7 @@ export function CreateRoleModal({
               </div>
 
               {/* Footer */}
-              <div className="flex items-center justify-between gap-3 border-t border-[#23302B] bg-[#131A17] px-6 py-4">
+              <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#23302B] bg-[#131A17] px-6 py-4">
                 <span className="text-xs text-[#A3B3AC]">
                   <strong className="text-[#F0F5F2]">{selectedCount}</strong>{' '}
                   {selectedCount === 1 ? 'permission' : 'permissions'} selected
