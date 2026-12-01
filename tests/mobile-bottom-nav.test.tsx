@@ -37,6 +37,40 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
     mockSignOut.mockReset();
     vi.mocked(authProvider.useAuth).mockReturnValue({
       user: {
+        userId: 'u-head',
+        name: 'Farhan Ahmed',
+        email: 'head@bistech.io',
+        roles: ['dept_head'],
+        permissions: {
+          'dashboard.read': 'department',
+          'feedback.read': 'own',
+          'attendance.self': 'own',
+          'team.read': 'department',
+          'task.read': 'department',
+        },
+      },
+      activeRole: 'dept_head',
+    } as unknown as ReturnType<typeof authProvider.useAuth>);
+  });
+
+  it('renders 5 items in exact order for non-employee roles: hamburger, tasks, board, own attendance, profile', () => {
+    render(<Sidebar />);
+
+    const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
+    const controls = Array.from(mobileNav.querySelectorAll('button, a'));
+    expect(controls).toHaveLength(5);
+
+    expect(controls[0]).toHaveAttribute('aria-label', 'Open full navigation menu');
+    expect(controls[1]).toHaveAttribute('href', '/tasks');
+    expect(controls[2]).toHaveAttribute('href', '/board');
+    expect(controls[2]).toHaveAttribute('aria-current', 'page');
+    expect(controls[3]).toHaveAttribute('href', '/attendance');
+    expect(controls[4]).toHaveAttribute('href', '/account/profile');
+  });
+
+  it('removes hamburger from bottom navbar for employee role only (4 items)', () => {
+    vi.mocked(authProvider.useAuth).mockReturnValue({
+      user: {
         userId: 'u-emp',
         name: 'Saad Ferozee',
         email: 'saad@bistech.io',
@@ -50,21 +84,21 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
       },
       activeRole: 'employee',
     } as unknown as ReturnType<typeof authProvider.useAuth>);
-  });
 
-  it('renders 5 items in exact order: hamburger, tasks, board, own attendance, profile', () => {
     render(<Sidebar />);
 
     const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
     const controls = Array.from(mobileNav.querySelectorAll('button, a'));
-    expect(controls).toHaveLength(5);
+    expect(controls).toHaveLength(4);
+    expect(
+      screen.queryByRole('button', { name: /Open full navigation menu/i }),
+    ).not.toBeInTheDocument();
 
-    expect(controls[0]).toHaveAttribute('aria-label', 'Open full navigation menu');
-    expect(controls[1]).toHaveAttribute('href', '/tasks');
-    expect(controls[2]).toHaveAttribute('href', '/board');
-    expect(controls[2]).toHaveAttribute('aria-current', 'page');
-    expect(controls[3]).toHaveAttribute('href', '/attendance');
-    expect(controls[4]).toHaveAttribute('href', '/account/profile');
+    expect(controls[0]).toHaveAttribute('href', '/tasks');
+    expect(controls[1]).toHaveAttribute('href', '/board');
+    expect(controls[1]).toHaveAttribute('aria-current', 'page');
+    expect(controls[2]).toHaveAttribute('href', '/attendance');
+    expect(controls[3]).toHaveAttribute('href', '/account/profile');
   });
 
   it('expands full side navbar and hides bottom bar on hamburger click, then restores bottom bar when closed', async () => {

@@ -40,10 +40,12 @@ function syncStatusBarThemeColor(mode: ThemeMode) {
   }
 }
 
-function applyDocumentTheme(mode: ThemeMode) {
+function applyDocumentTheme(mode: ThemeMode, animate = true) {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  root.classList.add('theme-transitioning');
+  if (animate) {
+    root.classList.add('theme-transitioning');
+  }
 
   if (mode === 'light') {
     root.classList.remove('dark');
@@ -57,9 +59,11 @@ function applyDocumentTheme(mode: ThemeMode) {
   root.style.colorScheme = mode;
   syncStatusBarThemeColor(mode);
 
-  window.setTimeout(() => {
-    root.classList.remove('theme-transitioning');
-  }, 450);
+  if (animate) {
+    window.setTimeout(() => {
+      root.classList.remove('theme-transitioning');
+    }, 450);
+  }
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -78,7 +82,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
     const timer = window.setTimeout(() => {
       setThemeState(initial);
-      applyDocumentTheme(initial);
+      applyDocumentTheme(initial, false);
     }, 0);
 
     return () => window.clearTimeout(timer);

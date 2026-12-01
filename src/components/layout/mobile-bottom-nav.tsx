@@ -69,13 +69,12 @@ export function MobileBottomNav({
         activeRole === "super_admin" ||
         Boolean(user?.roles?.includes("super_admin"));
 
-    const slots: DockSlot[] = useMemo(
-        () => [
-            {
-                id: "menu",
-                label: "Open full navigation menu",
-                icon: Menu,
-            },
+    const isEmployeeOnly =
+        activeRole === "employee" &&
+        (!user?.roles?.length || user.roles.every((role) => role === "employee"));
+
+    const slots: DockSlot[] = useMemo(() => {
+        const items: DockSlot[] = [
             {
                 id: "tasks",
                 label: "Tasks",
@@ -107,11 +106,20 @@ export function MobileBottomNav({
                 icon: UserCircle,
                 href: "/account/profile",
             },
-        ],
-        [isSuperAdmin],
-    );
+        ];
 
-    const activeSlotId: DockSlotId = useMemo(() => {
+        if (!isEmployeeOnly) {
+            items.unshift({
+                id: "menu",
+                label: "Open full navigation menu",
+                icon: Menu,
+            });
+        }
+
+        return items;
+    }, [isEmployeeOnly, isSuperAdmin]);
+
+    const activeSlotId: DockSlotId | null = useMemo(() => {
         if (matchesPrefix(pathname, "/tasks")) return "tasks";
         if (matchesPrefix(pathname, "/board")) return "board";
         if (isSuperAdmin && matchesPrefix(pathname, "/attendance/employees")) {
@@ -121,8 +129,8 @@ export function MobileBottomNav({
             return "attendance";
         }
         if (matchesPrefix(pathname, "/account/profile")) return "profile";
-        return "menu";
-    }, [isSuperAdmin, pathname]);
+        return isEmployeeOnly ? null : "menu";
+    }, [isEmployeeOnly, isSuperAdmin, pathname]);
 
     // Subtle touch/pointer-reactive specular caustic on the glass surface (zero re-renders)
     const handlePointerMove = useCallback(
@@ -181,8 +189,13 @@ export function MobileBottomNav({
                             className="liquid-dock-caustic pointer-events-none absolute inset-0 z-0 rounded-full"
                         />
 
-                        {/* Compact 5-column icon dock */}
-                        <div className="relative z-10 grid h-full grid-cols-5 items-center gap-0.5">
+                        {/* Compact icon dock (4 slots for Employee, 5 slots with menu for other roles) */}
+                        <div
+                            className={cn(
+                                "relative z-10 grid h-full items-center gap-0.5",
+                                slots.length === 4 ? "grid-cols-4" : "grid-cols-5",
+                            )}
+                        >
                             {slots.map((slot) => {
                                 const Icon = slot.icon;
                                 const isActive = activeSlotId === slot.id;
