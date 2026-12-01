@@ -1,4 +1,4 @@
-import type { Metadata } from 'next';
+import type { Metadata, Viewport } from 'next';
 import { Inter, Space_Grotesk } from 'next/font/google';
 import { AuthProvider } from '@/providers/auth-provider';
 import { MockProvider } from '@/providers/mock-provider';
@@ -19,13 +19,33 @@ const inter = Inter({
   weight: ['400', '500', '600'],
 });
 
+export const viewport: Viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  viewportFit: 'cover',
+  themeColor: '#0B0F0E',
+};
+
 export const metadata: Metadata = {
+  applicationName: 'BisTech EMS',
   title: 'BisTech EMS',
   description: 'BisTech Employee Management System',
+  manifest: '/site.webmanifest',
+  appleWebApp: {
+    capable: true,
+    title: 'BisTech EMS',
+    statusBarStyle: 'black-translucent',
+  },
   icons: {
-    icon: '/bistech-logo.png',
-    shortcut: '/bistech-logo.png',
-    apple: '/bistech-logo.png',
+    icon: [
+      { url: '/favicon.ico', sizes: '48x48' },
+      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
+    ],
+    shortcut: '/favicon.ico',
+    apple: [
+      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+    ],
   },
 };
 

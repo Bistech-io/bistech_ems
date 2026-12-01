@@ -1,13 +1,12 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ChevronDown,
   LogOut,
-  Menu,
   Moon,
   Palette,
   PanelLeftClose,
@@ -15,6 +14,8 @@ import {
   Sun,
   X,
 } from 'lucide-react';
+import { LogoutConfirmModal } from '@/components/layout/logout-confirm-modal';
+import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
 import {
   ACCOUNT_NAV_ITEMS,
   getFilteredNavigation,
@@ -62,11 +63,26 @@ export function Sidebar() {
   const [isHovered, setIsHovered] = useState(false);
   const [isPinned, setIsPinned] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
 
   const isExpanded = isHovered || isPinned;
 
   const navGroups = useMemo(() => getFilteredNavigation(user), [user]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !logoutConfirmOpen) setMobileOpen(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [mobileOpen, logoutConfirmOpen]);
 
   const toggleSubmenu = useCallback((id: string) => {
     setOpenGroups((prev) => ({
@@ -441,7 +457,7 @@ export function Sidebar() {
             <button
               type="button"
               disabled={isSigningOut}
-              onClick={() => signOut(onNavigate)}
+              onClick={() => setLogoutConfirmOpen(true)}
               title={!expanded ? 'Sign Out' : undefined}
               className="flex h-11 w-full items-center gap-3 rounded-2xl px-3 text-sm font-medium text-[#A3B3AC] transition-colors duration-150 hover:bg-[#EF4444]/10 hover:text-[#EF4444] disabled:opacity-50"
             >
@@ -483,17 +499,13 @@ export function Sidebar() {
         {renderSidebarBody(isExpanded)}
       </motion.aside>
 
-      {/* Mobile Floating Trigger */}
-      <button
-        type="button"
-        onClick={() => setMobileOpen(true)}
-        aria-label="Open navigation menu"
-        className="fixed bottom-5 left-5 z-40 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#23302B] bg-[#131A17] text-[#4CAF7D] shadow-xl md:hidden"
-      >
-        <Menu className="h-5 w-5" />
-      </button>
+      {/* Mobile Floating Instagram-Style Notched Bottom Navbar (hidden when sidebar drawer opens) */}
+      <MobileBottomNav
+        isSidebarOpen={mobileOpen}
+        onOpenSidebar={() => setMobileOpen(true)}
+      />
 
-      {/* Mobile Drawer */}
+      {/* Mobile Full Side Navbar Drawer */}
       <AnimatePresence>
         {mobileOpen && (
           <>
@@ -506,11 +518,12 @@ export function Sidebar() {
               className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs md:hidden"
             />
             <motion.aside
+              aria-label="Mobile Navigation Drawer"
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ duration: 0.24, ease: SIDEBAR_EASE }}
-              className="fixed top-3 bottom-3 left-3 z-50 w-[272px] rounded-[2rem] border border-[#23302B] bg-[#131A17] shadow-2xl md:hidden"
+              className="fixed top-3 bottom-3 left-3 z-50 w-[276px] rounded-[2rem] border border-[#23302B] bg-[#131A17] shadow-2xl md:hidden"
             >
               <button
                 type="button"
@@ -525,6 +538,20 @@ export function Sidebar() {
           </>
         )}
       </AnimatePresence>
+
+      {/* Sign Out Confirmation Modal */}
+      <LogoutConfirmModal
+        open={logoutConfirmOpen}
+        isPending={isSigningOut}
+        userName={user?.name}
+        onCancel={() => setLogoutConfirmOpen(false)}
+        onConfirm={() => {
+          signOut(() => {
+            setLogoutConfirmOpen(false);
+            setMobileOpen(false);
+          });
+        }}
+      />
     </>
   );
 }
