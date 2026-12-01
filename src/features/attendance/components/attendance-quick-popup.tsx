@@ -34,6 +34,7 @@ import {
 
 const EMPTY_SUBSCRIBE = () => () => {};
 const MODAL_EASE = [0.22, 1, 0.36, 1] as const;
+const HOLD_DURATION_MS = 2500;
 
 function getDismissKey(userId: string, workDate: string, mode: AttendancePopupMode): string {
   return `bistech_att_popup_dismissed:${userId}:${workDate}:${mode}`;
@@ -100,6 +101,15 @@ export function AttendanceQuickPopup() {
     timeLabel: string;
   } | null>(null);
 
+  // 2.5s press-and-hold anti-mistouch scanner state
+  const [isHolding, setIsHolding] = useState(false);
+  const [holdProgress, setHoldProgress] = useState(0); // 0..1
+  const [showEarlyHint, setShowEarlyHint] = useState(false);
+
+  const rafRef = useRef<number | null>(null);
+  const holdStartRef = useRef<number | null>(null);
+  const holdCompletedRef = useRef(false);
+  const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Initial load + listen for attendance/shift updates elsewhere in the app
@@ -137,6 +147,8 @@ export function AttendanceQuickPopup() {
 
   useEffect(() => {
     return () => {
+      if (rafRef.current !== null) cancelAnimationFrame(rafRef.current);
+      if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
       if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
     };
   }, []);
@@ -187,29 +199,29 @@ export function AttendanceQuickPopup() {
   const isIpBlocked = Boolean(
     board?.networkStatus?.isRestricted && !board?.networkStatus?.isAllowed,
   );
+  const isActionDisabled = isSubmitting || isIpBlocked || Boolean(successInfo) || !activeMode;
 
-  const handleDismiss = useCallback(() => {
-    if (isSubmitting) return;
-    setSuccessInfo(null);
-    setErrorMessage(null);
-    if (activeMode && userId && workDate) {
-      writeDismissed(userId, workDate, activeMode);
-      setDismissedKey(getDismissKey(userId, workDate, activeMode));
+  const stopHolding = useCallback((showHintIfIncomplete: boolean) => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
     }
-  }, [activeMode, isSubmitting, userId, workDate]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Escape' && !isSubmitting) {
-        handleDismiss();
-      }
-    };
-    window.addEventListener('keydown', onKeyDown);
-    return () => window.removeEventListener('keydown', onKeyDown);
-  }, [handleDismiss, isOpen, isSubmitting]);
+    const wasIncomplete = holdStartRef.current !== null && !holdCompletedRef.current;
+    holdStartRef.current = null;
+    setIsHolding(false);
+    setHoldProgress(0);
 
-  async function handleAction() {
+    if (showHintIfIncomplete && wasIncomplete) {
+      setShowEarlyHint(true);
+      if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
+      hintTimerRef.current = setTimeout(() => {
+        setShowEarlyHint(false);
+      }, 2400);
+    }
+  }, []);
+
+  const handleAction = useCallback(async () => {
     if (isSubmitting || isIpBlocked || successInfo || !activeMode) return;
     setErrorMessage(null);
     setIsSubmitting(true);
@@ -257,8 +269,10 @@ export function AttendanceQuickPopup() {
       if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
       closeTimerRef.current = setTimeout(() => {
         setSuccessInfo(null);
+        setHoldProgress(0);
       }, 1350);
     } catch (err) {
+      setHoldProgress(0);
       if (err instanceof ApiError) {
         setErrorMessage(err.message || getErrorMessageForCode(err.code));
       } else {
@@ -267,13 +281,76 @@ export function AttendanceQuickPopup() {
     } finally {
       setIsSubmitting(false);
     }
-  }
+  }, [activeMode, clockParts.formattedTime, isIpBlocked, isSubmitting, successInfo, timezone]);
+
+  const startHolding = useCallback(() => {
+    if (isActionDisabled || holdStartRef.current !== null) return;
+
+    if (hintTimerRef.current) {
+      clearTimeout(hintTimerRef.current);
+      hintTimerRef.current = null;
+    }
+    setShowEarlyHint(false);
+    setErrorMessage(null);
+
+    holdCompletedRef.current = false;
+    holdStartRef.current = performance.now();
+    setIsHolding(true);
+    setHoldProgress(0);
+
+    const tick = (timestamp: number) => {
+      if (holdStartRef.current === null) return;
+      const elapsed = timestamp - holdStartRef.current;
+      const next = Math.min(1, Math.max(0, elapsed / HOLD_DURATION_MS));
+      setHoldProgress(next);
+
+      if (next >= 1) {
+        holdCompletedRef.current = true;
+        holdStartRef.current = null;
+        rafRef.current = null;
+        setIsHolding(false);
+        setHoldProgress(1);
+        void handleAction();
+        return;
+      }
+
+      rafRef.current = requestAnimationFrame(tick);
+    };
+
+    rafRef.current = requestAnimationFrame(tick);
+  }, [handleAction, isActionDisabled]);
+
+  const handleDismiss = useCallback(() => {
+    if (isSubmitting) return;
+    stopHolding(false);
+    setSuccessInfo(null);
+    setErrorMessage(null);
+    if (activeMode && userId && workDate) {
+      writeDismissed(userId, workDate, activeMode);
+      setDismissedKey(getDismissKey(userId, workDate, activeMode));
+    }
+  }, [activeMode, isSubmitting, stopHolding, userId, workDate]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !isSubmitting) {
+        handleDismiss();
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [handleDismiss, isOpen, isSubmitting]);
 
   if (!isClient) {
     return null;
   }
 
   const firstName = (session?.user.name ?? user?.name ?? '').trim().split(/\s+/)[0] || 'there';
+  const remainingSeconds = Math.max(0, ((1 - holdProgress) * HOLD_DURATION_MS) / 1000).toFixed(1);
+  const ringStrokeColor = successInfo || !isCheckOut ? '#4CAF7D' : '#F59E0B';
+  const ringTrackColor =
+    successInfo || !isCheckOut ? 'rgba(76, 175, 125, 0.24)' : 'rgba(245, 158, 11, 0.26)';
 
   return createPortal(
     <AnimatePresence>
@@ -306,12 +383,12 @@ export function AttendanceQuickPopup() {
               isCheckOut ? 'attendance-popup-checkout' : 'attendance-popup-checkin',
             )}
           >
-            {/* Soft ambient radial aura behind center button */}
+            {/* Soft brand ambient aura behind center glass squircle (enhances glass refraction) */}
             <span
               aria-hidden="true"
               className={cn(
-                'pointer-events-none absolute -top-12 left-1/2 h-56 w-56 -translate-x-1/2 rounded-full blur-3xl',
-                isCheckOut ? 'bg-[#F59E0B]/18' : 'bg-[#4CAF7D]/18',
+                'pointer-events-none absolute top-1/2 left-1/2 h-52 w-52 -translate-x-1/2 -translate-y-1/2 rounded-full blur-3xl',
+                isCheckOut ? 'bg-[#F59E0B]/28' : 'bg-[#2E8B57]/32',
               )}
             />
 
@@ -370,19 +447,19 @@ export function AttendanceQuickPopup() {
                   ? `Recorded at ${successInfo.timeLabel}`
                   : isCheckOut
                     ? checkedInLabel
-                      ? `Checked in at ${checkedInLabel} · Ready to clock out`
-                      : 'Tap the button below to log your check-out'
-                    : 'Tap the squircle below to mark today’s attendance'}
+                      ? `Checked in at ${checkedInLabel} · Hold 2.5s to clock out`
+                      : 'Press & hold 2.5s to log your check-out'
+                    : 'Press & hold the scanner for 2.5s to check in'}
               </p>
 
-              {/* Center Cute Squircle Action Button */}
-              <div className="relative my-6 flex items-center justify-center">
-                {/* Soft breathing ring */}
-                {!successInfo && !isIpBlocked && (
+              {/* Center Brand-Glassy 2.5s Hold Biometric Scanner Squircle */}
+              <div className="relative mt-6 mb-3 flex items-center justify-center p-2">
+                {/* Soft breathing brand halo */}
+                {!successInfo && !isIpBlocked && !isHolding && (
                   <span
                     aria-hidden="true"
                     className={cn(
-                      'attendance-squircle-halo pointer-events-none absolute h-[164px] w-[164px] rounded-[46px] sm:h-[176px] sm:w-[176px] sm:rounded-[50px]',
+                      'attendance-squircle-halo pointer-events-none absolute h-[176px] w-[176px] rounded-[50px] sm:h-[188px] sm:w-[188px] sm:rounded-[54px]',
                       isCheckOut
                         ? 'attendance-squircle-halo-checkout'
                         : 'attendance-squircle-halo-checkin',
@@ -390,24 +467,87 @@ export function AttendanceQuickPopup() {
                   />
                 )}
 
+                {/* Squircle SVG 2.5s Hold Perimeter Progress Ring */}
+                <svg
+                  aria-hidden="true"
+                  viewBox="0 0 176 176"
+                  className="pointer-events-none absolute h-[168px] w-[168px] overflow-visible sm:h-[180px] sm:w-[180px]"
+                >
+                  <rect
+                    x="4"
+                    y="4"
+                    width="168"
+                    height="168"
+                    rx="46"
+                    ry="46"
+                    fill="none"
+                    stroke={ringTrackColor}
+                    strokeWidth="3.5"
+                    style={{
+                      opacity: isHolding || isSubmitting || successInfo ? 1 : 0.5,
+                      transition: 'opacity 180ms ease',
+                    }}
+                  />
+                  <rect
+                    x="4"
+                    y="4"
+                    width="168"
+                    height="168"
+                    rx="46"
+                    ry="46"
+                    fill="none"
+                    stroke={ringStrokeColor}
+                    strokeWidth="4.5"
+                    strokeLinecap="round"
+                    pathLength={100}
+                    strokeDasharray={100}
+                    strokeDashoffset={100 - holdProgress * 100}
+                    style={{
+                      filter: isHolding
+                        ? `drop-shadow(0 0 8px ${isCheckOut ? 'rgba(245,158,11,0.75)' : 'rgba(76,175,125,0.8)'})`
+                        : 'none',
+                    }}
+                  />
+                </svg>
+
                 <motion.button
                   type="button"
-                  disabled={isSubmitting || isIpBlocked || Boolean(successInfo)}
-                  onClick={() => void handleAction()}
-                  whileHover={!isSubmitting && !isIpBlocked && !successInfo ? { scale: 1.04, y: -2 } : undefined}
-                  whileTap={!isSubmitting && !isIpBlocked && !successInfo ? { scale: 0.93, y: 2 } : undefined}
-                  transition={{ type: 'spring', stiffness: 420, damping: 22 }}
+                  disabled={isActionDisabled}
+                  onPointerDown={(e) => {
+                    if (e.pointerType === 'mouse' && e.button !== 0) return;
+                    startHolding();
+                  }}
+                  onPointerUp={() => stopHolding(true)}
+                  onPointerLeave={() => stopHolding(false)}
+                  onPointerCancel={() => stopHolding(false)}
+                  onKeyDown={(e) => {
+                    if ((e.key === ' ' || e.key === 'Enter') && !e.repeat) {
+                      e.preventDefault();
+                      startHolding();
+                    }
+                  }}
+                  onKeyUp={(e) => {
+                    if (e.key === ' ' || e.key === 'Enter') {
+                      e.preventDefault();
+                      stopHolding(true);
+                    }
+                  }}
+                  onContextMenu={(e) => e.preventDefault()}
+                  whileHover={!isActionDisabled && !isHolding ? { scale: 1.03, y: -1 } : undefined}
+                  animate={{ scale: isHolding ? 0.95 : 1 }}
+                  transition={{ type: 'spring', stiffness: 420, damping: 24 }}
                   aria-label={
                     successInfo
                       ? successInfo.mode === 'check-in'
                         ? 'Checked in'
                         : 'Checked out'
                       : isCheckOut
-                        ? 'Check Out Now'
-                        : 'Check In Now'
+                        ? 'Check Out Now (hold for 2.5 seconds)'
+                        : 'Check In Now (hold for 2.5 seconds)'
                   }
+                  aria-busy={isSubmitting}
                   className={cn(
-                    'attendance-squircle-btn relative flex h-[144px] w-[144px] flex-col items-center justify-center gap-2 rounded-[40px] text-white select-none focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed sm:h-[156px] sm:w-[156px] sm:rounded-[44px]',
+                    'attendance-squircle-btn relative flex h-[148px] w-[148px] flex-col items-center justify-center gap-2 overflow-hidden rounded-[42px] text-white select-none touch-none focus-visible:outline-none focus-visible:ring-4 disabled:cursor-not-allowed sm:h-[160px] sm:w-[160px] sm:rounded-[46px]',
                     successInfo
                       ? 'attendance-squircle-success focus-visible:ring-[#4CAF7D]/50'
                       : isCheckOut
@@ -416,10 +556,28 @@ export function AttendanceQuickPopup() {
                     isIpBlocked && 'opacity-55 grayscale-[30%]',
                   )}
                 >
-                  {/* Glossy curved top crystal sheen */}
+                  {/* Rising liquid glass charge fill while holding */}
                   <span
                     aria-hidden="true"
-                    className="pointer-events-none absolute inset-x-4 top-2 h-10 rounded-full bg-gradient-to-b from-white/32 to-transparent"
+                    className="pointer-events-none absolute inset-x-0 bottom-0 z-0 transition-[height] duration-75"
+                    style={{
+                      height: `${holdProgress * 100}%`,
+                      background: isCheckOut
+                        ? 'linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(245,158,11,0.42) 100%)'
+                        : 'linear-gradient(180deg, rgba(255,255,255,0.28) 0%, rgba(76,175,125,0.45) 100%)',
+                    }}
+                  />
+
+                  {/* Curved top Liquid Glass specular highlight */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-x-4 top-2 z-10 h-11 rounded-full bg-gradient-to-b from-white/38 to-transparent"
+                  />
+
+                  {/* Diagonal crystal sheen */}
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute -top-8 -left-8 z-10 h-24 w-24 rounded-full bg-white/16 blur-xl"
                   />
 
                   <AnimatePresence mode="wait" initial={false}>
@@ -429,9 +587,9 @@ export function AttendanceQuickPopup() {
                         initial={{ scale: 0.5, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         transition={{ type: 'spring', stiffness: 450, damping: 20 }}
-                        className="relative z-10 flex flex-col items-center gap-1.5"
+                        className="relative z-20 flex flex-col items-center gap-1.5"
                       >
-                        <span className="flex h-14 w-14 items-center justify-center rounded-[20px] bg-white/22 shadow-inner">
+                        <span className="flex h-14 w-14 items-center justify-center rounded-[20px] bg-white/24 shadow-[inset_0_1px_1px_rgba(255,255,255,0.55)] backdrop-blur-xs">
                           <CheckCircle2 className="h-8 w-8 text-white" strokeWidth={2.2} />
                         </span>
                         <span className="font-heading text-sm font-bold tracking-wide text-white">
@@ -443,7 +601,7 @@ export function AttendanceQuickPopup() {
                         key="loading"
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
-                        className="relative z-10 flex flex-col items-center gap-2"
+                        className="relative z-20 flex flex-col items-center gap-2"
                       >
                         <Loader2 className="h-9 w-9 animate-spin text-white" strokeWidth={2.2} />
                         <span className="text-xs font-semibold text-white/95">
@@ -456,22 +614,34 @@ export function AttendanceQuickPopup() {
                         initial={{ scale: 0.88, opacity: 0 }}
                         animate={{ scale: 1, opacity: 1 }}
                         transition={{ duration: 0.2, ease: MODAL_EASE }}
-                        className="relative z-10 flex flex-col items-center gap-2"
+                        className="relative z-20 flex flex-col items-center gap-2"
                       >
-                        <span className="flex h-14 w-14 items-center justify-center rounded-[20px] bg-white/20 shadow-[inset_0_1px_1px_rgba(255,255,255,0.45)] backdrop-blur-xs">
+                        {/* Frosted Biometric Scanner Jewel with live scan beam while holding */}
+                        <span className="relative flex h-14 w-14 items-center justify-center overflow-hidden rounded-[20px] border border-white/30 bg-white/18 shadow-[inset_0_1px_1px_rgba(255,255,255,0.55)] backdrop-blur-sm">
                           {isCheckOut ? (
                             <LogOut className="h-7 w-7 text-white" strokeWidth={2.1} />
                           ) : (
                             <Fingerprint className="h-8 w-8 text-white" strokeWidth={2} />
                           )}
+                          {isHolding && (
+                            <span
+                              aria-hidden="true"
+                              className="attendance-scanner-beam pointer-events-none absolute inset-x-0 h-1 rounded-full bg-white/90 shadow-[0_0_10px_2px_rgba(255,255,255,0.85)]"
+                            />
+                          )}
                         </span>
+
                         <span className="flex flex-col items-center leading-tight">
-                          <span className="font-heading text-[16px] font-bold tracking-[0.01em] text-white">
-                            {isCheckOut ? 'Check Out' : 'Check In'}
+                          <span className="font-heading text-[16px] font-bold tracking-[0.01em] text-white tabular-nums">
+                            {isHolding
+                              ? `Hold… ${remainingSeconds}s`
+                              : isCheckOut
+                                ? 'Check Out'
+                                : 'Check In'}
                           </span>
-                          <span className="mt-0.5 inline-flex items-center gap-1 text-[10.5px] font-medium text-white/85">
+                          <span className="mt-0.5 inline-flex items-center gap-1 text-[10.5px] font-medium text-white/88">
                             <Sparkles className="h-2.5 w-2.5" />
-                            {isCheckOut ? 'Tap to finish' : 'Tap to start'}
+                            {isHolding ? 'Scanning...' : 'Hold 2.5s'}
                           </span>
                         </span>
                       </motion.span>
@@ -479,6 +649,30 @@ export function AttendanceQuickPopup() {
                   </AnimatePresence>
                 </motion.button>
               </div>
+
+              {/* Anti-mistouch live hold status hint */}
+              {!successInfo && (
+                <p
+                  role="status"
+                  aria-live="polite"
+                  className={cn(
+                    'mb-3 min-h-[16px] text-[11px] font-medium transition-colors duration-150',
+                    showEarlyHint
+                      ? 'text-[#F59E0B]'
+                      : isHolding
+                        ? isCheckOut
+                          ? 'text-[#F59E0B]'
+                          : 'text-[#4CAF7D]'
+                        : 'text-[#6E8078]',
+                  )}
+                >
+                  {showEarlyHint
+                    ? 'Keep holding for 2.5s to confirm'
+                    : isHolding
+                      ? 'Keep holding until the ring completes…'
+                      : 'Hold for 2.5s to prevent mistouch'}
+                </p>
+              )}
 
               {/* Office IP Restriction Warning */}
               {isIpBlocked && (

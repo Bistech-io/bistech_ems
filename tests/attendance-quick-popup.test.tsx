@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as attendanceApi from '@/features/attendance/api';
 import { AttendanceQuickPopup } from '@/features/attendance/components/attendance-quick-popup';
@@ -164,7 +164,7 @@ describe('AttendanceQuickPopup component', () => {
     vi.useRealTimers();
   });
 
-  it('opens check-in squircle popup 30m before shift start and calls postCheckIn on click', async () => {
+  it('opens check-in squircle popup 30m before shift start, prevents mistouch on short tap, and calls postCheckIn after 2.5s hold', async () => {
     vi.useFakeTimers({ shouldAdvanceTime: true });
     vi.setSystemTime(dhakaTime('09:35'));
 
@@ -207,10 +207,25 @@ describe('AttendanceQuickPopup component', () => {
 
     render(<AttendanceQuickPopup />);
 
-    const checkInBtn = await screen.findByRole('button', { name: /Check In Now/i });
+    const checkInBtn = await screen.findByRole('button', {
+      name: /Check In Now \(hold for 2\.5 seconds\)/i,
+    });
     expect(checkInBtn).toBeInTheDocument();
 
-    fireEvent.click(checkInBtn);
+    // Quick mistouch (< 2.5s) -> must NOT call postCheckIn and should show hold hint
+    fireEvent.pointerDown(checkInBtn, { button: 0, pointerType: 'touch' });
+    await act(async () => {
+      vi.advanceTimersByTime(600);
+    });
+    fireEvent.pointerUp(checkInBtn);
+    expect(attendanceApi.postCheckIn).not.toHaveBeenCalled();
+    expect(screen.getByText(/Keep holding for 2\.5s to confirm/i)).toBeInTheDocument();
+
+    // Full 2.5s hold -> triggers postCheckIn
+    fireEvent.pointerDown(checkInBtn, { button: 0, pointerType: 'touch' });
+    await act(async () => {
+      vi.advanceTimersByTime(2600);
+    });
 
     await waitFor(() => {
       expect(attendanceApi.postCheckIn).toHaveBeenCalledTimes(1);
@@ -298,10 +313,15 @@ describe('AttendanceQuickPopup component', () => {
 
     render(<AttendanceQuickPopup />);
 
-    const checkOutBtn = await screen.findByRole('button', { name: /Check Out Now/i });
+    const checkOutBtn = await screen.findByRole('button', {
+      name: /Check Out Now \(hold for 2\.5 seconds\)/i,
+    });
     expect(checkOutBtn).toBeInTheDocument();
 
-    fireEvent.click(checkOutBtn);
+    fireEvent.pointerDown(checkOutBtn, { button: 0, pointerType: 'touch' });
+    await act(async () => {
+      vi.advanceTimersByTime(2600);
+    });
 
     await waitFor(() => {
       expect(attendanceApi.postCheckOut).toHaveBeenCalledTimes(1);
