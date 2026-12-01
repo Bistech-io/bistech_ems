@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { successEnvelopeSchema } from '@ems/contracts';
+import { fetchEmployees } from '@/features/employees/api';
+import type { EmployeeItem } from '@/features/employees/types';
 import { apiRequest } from '@/lib/api/client';
 import type {
   CompanyOverviewMetrics,
@@ -125,6 +127,62 @@ const createdCommentResponseSchema = successEnvelopeSchema(
     createdAt: z.string(),
   }),
 );
+
+const taskAssigneeOptionSchema = z
+  .object({
+    id: z.string(),
+    employeeCode: z.string(),
+    firstName: z.string(),
+    lastName: z.string(),
+    fullName: z.string().optional(),
+    employmentStatus: z.enum(['active', 'inactive', 'suspended']).default('active'),
+    department: z.object({
+      id: z.string(),
+      name: z.string(),
+    }),
+    designation: z.object({
+      id: z.string(),
+      title: z.string(),
+    }),
+  })
+  .transform(
+    (val): EmployeeItem => ({
+      id: val.id,
+      employeeCode: val.employeeCode,
+      firstName: val.firstName,
+      lastName: val.lastName,
+      fullName: val.fullName ?? `${val.firstName} ${val.lastName}`.trim(),
+      workEmail: '',
+      phone: null,
+      department: val.department,
+      designation: val.designation,
+      employmentType: 'full_time',
+      employmentStatus: val.employmentStatus,
+      joiningDate: '',
+      user: {
+        id: val.id,
+        username: val.employeeCode,
+        displayName: val.fullName ?? `${val.firstName} ${val.lastName}`.trim(),
+        email: '',
+        accountStatus: 'active',
+        roles: [],
+      },
+    }),
+  );
+
+const taskAssigneesResponseSchema = successEnvelopeSchema(z.array(taskAssigneeOptionSchema));
+
+export async function fetchTaskAssignees(): Promise<EmployeeItem[]> {
+  try {
+    const res = await apiRequest('/tasks/assignees', {
+      method: 'GET',
+      schema: taskAssigneesResponseSchema,
+    });
+    return res.data;
+  } catch {
+    return fetchEmployees({ status: 'active' });
+  }
+}
 
 export async function fetchTasks(params?: ListTasksParams): Promise<TaskItem[]> {
   const search = new URLSearchParams();

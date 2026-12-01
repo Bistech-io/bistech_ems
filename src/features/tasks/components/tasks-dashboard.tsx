@@ -15,7 +15,7 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react';
-import { fetchDepartments, fetchEmployees } from '@/features/employees/api';
+import { fetchDepartments } from '@/features/employees/api';
 import type { DepartmentOption, EmployeeItem } from '@/features/employees/types';
 import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
 import { can } from '@/lib/auth/permissions';
@@ -26,6 +26,7 @@ import {
   fetchCompanyAndSummaryOverview,
   fetchDepartmentTaskBoard,
   fetchMyTasks,
+  fetchTaskAssignees,
   fetchTaskById,
   fetchTasks,
   fetchTeamTaskBoard,
@@ -68,8 +69,7 @@ export function TasksDashboard() {
     activeRole === 'dept_head' ||
     (!isSuperAdmin && (can(user, 'task.manage', 'department') || can(user, 'task.assign', 'department')));
 
-  const canAssignOthers =
-    isSuperAdmin || isDeptHead || isHrManager || can(user, 'task.assign', 'department');
+  const canAssignOthers = true;
   const canManageAll =
     isSuperAdmin || isDeptHead || can(user, 'task.manage', 'department');
 
@@ -108,7 +108,7 @@ export function TasksDashboard() {
       fetchMyTasks(currentEmployeeId).catch(() => [] as TaskItem[]),
       fetchDepartmentTaskBoard().catch(() => [] as TaskItem[]),
       fetchTeamTaskBoard().catch(() => [] as TaskItem[]),
-      fetchEmployees().catch(() => [] as EmployeeItem[]),
+      fetchTaskAssignees().catch(() => [] as EmployeeItem[]),
       fetchDepartments().catch(() => [] as DepartmentOption[]),
       isSuperAdmin || isHrManager
         ? fetchCompanyAndSummaryOverview(isSuperAdmin).catch(() => null)
@@ -167,13 +167,11 @@ export function TasksDashboard() {
       { id: 'current', label: 'Current Task Dashboard' },
       { id: 'me', label: 'My Tasks' },
       { id: 'team_dept', label: 'My Team & Department' },
+      { id: 'dept_assign', label: 'Task Assign' },
     ];
 
     if (isDeptHead || isSuperAdmin) {
-      tabs.push(
-        { id: 'dept_assign', label: 'Task Assign' },
-        { id: 'dept_team', label: 'Team Task Dashboard' },
-      );
+      tabs.push({ id: 'dept_team', label: 'Team Task Dashboard' });
     }
 
     if (isSuperAdmin) {

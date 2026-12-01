@@ -754,4 +754,101 @@ describe('Tasks workflow & backend persistence', () => {
       expect(screen.getByText('Fallback multi-assign task')).toBeInTheDocument();
     });
   });
+
+  it('gives standard employee and custom roles Create Task multi-assign and Task Assign tab via /tasks/assignees', async () => {
+    const user = userEvent.setup();
+    const calls = setupTaskApiHandlers();
+
+    server.use(
+      http.get('/api/v1/tasks/assignees', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'Task assignees retrieved',
+          data: [
+            {
+              id: EMP_ID,
+              employeeCode: 'BST-10003',
+              firstName: 'Mehedi',
+              lastName: 'Alam',
+              fullName: 'Mehedi Alam',
+              employmentStatus: 'active',
+              department: { id: DEPT_ID, name: 'Engineering' },
+              designation: { id: 'des-1', title: 'Software Engineer' },
+            },
+            {
+              id: EMP_2_ID,
+              employeeCode: 'BST-10004',
+              firstName: 'Nadia',
+              lastName: 'Rahman',
+              fullName: 'Nadia Rahman',
+              employmentStatus: 'active',
+              department: { id: 'dept-ops', name: 'Operations' },
+              designation: { id: 'des-2', title: 'Operations Specialist' },
+            },
+          ],
+          meta: null,
+        }),
+      ),
+    );
+
+    render(
+      <QueryProvider>
+        <AuthProvider
+          initialSession={{
+            user: {
+              id: 'user-custom',
+              username: 'coordinator',
+              email: 'coord@bistech.io',
+              name: 'Custom Coordinator',
+              accountStatus: 'active',
+            },
+            employeeId: EMP_ID,
+            roles: ['operations_coordinator'],
+            permissions: {
+              'task.create.self': 'own',
+              'task.read': 'own',
+            },
+            csrfToken: 'csrf-6',
+          }}
+        >
+          <TasksDashboard />
+        </AuthProvider>
+      </QueryProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Fix payment webhook')).toBeInTheDocument();
+    });
+
+    // Task Assign tab is visible to non-admin / custom roles
+    await user.click(screen.getByRole('tab', { name: 'Task Assign' }));
+    const assignSelect = await screen.findByLabelText('Assign Fix payment webhook');
+    await user.selectOptions(assignSelect, EMP_2_ID);
+
+    await waitFor(() => {
+      expect(calls.assigns).toContainEqual({
+        taskId: TASK_1_ID,
+        assigneeId: EMP_2_ID,
+      });
+    });
+
+    // Create Task modal also includes Assign Employee multi-select for custom / employee roles
+    await user.click(screen.getByRole('button', { name: /create task/i }));
+    const modal = await screen.findByRole('dialog', { name: /create task/i });
+    expect(within(modal).getByRole('button', { name: /assign employee/i })).toBeInTheDocument();
+
+    await user.type(within(modal).getByLabelText(/task name/i), 'All-role cross-dept task');
+    await user.click(within(modal).getByRole('checkbox', { name: /Mehedi Alam/i }));
+    await user.click(within(modal).getByRole('checkbox', { name: /Nadia Rahman/i }));
+    await user.click(within(modal).getByRole('button', { name: /^create task$/i }));
+
+    await waitFor(() => {
+      expect(calls.creates).toHaveLength(1);
+      expect(calls.creates[0]).toMatchObject({
+        title: 'All-role cross-dept task',
+        assignmentType: 'individual',
+        assigneeIds: [EMP_ID, EMP_2_ID],
+      });
+    });
+  });
 });
