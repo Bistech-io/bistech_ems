@@ -140,65 +140,43 @@ export function MobileBottomNav({
   }, []);
 
   return (
-    <>
-      {/* Hidden SVG refraction filter used on Chromium browsers for true Liquid Glass warping */}
-      <svg
-        aria-hidden="true"
-        className="pointer-events-none fixed h-0 w-0 opacity-0 md:hidden"
-        focusable="false"
-      >
-        <defs>
-          <filter
-            id="bistech-liquid-glass-refract"
-            x="-12%"
-            y="-12%"
-            width="124%"
-            height="124%"
-            colorInterpolationFilters="sRGB"
+    <AnimatePresence>
+      {!isSidebarOpen && (
+        <nav
+          key="mobile-bottom-nav"
+          aria-label="Mobile Quick Navigation"
+          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[calc(0.9rem+env(safe-area-inset-bottom,0px))] pt-3 md:hidden"
+        >
+          <motion.div
+            ref={dockRef}
+            onPointerMove={handlePointerMove}
+            onPointerLeave={handlePointerLeave}
+            initial={{ y: 76, opacity: 0, scale: 0.94 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: 76, opacity: 0, scale: 0.94 }}
+            transition={{ duration: 0.28, ease: DOCK_EASE }}
+            className="liquid-dock-shell pointer-events-auto relative h-[64px] w-full max-w-[396px] overflow-hidden rounded-full border border-white/25 bg-white/15 p-1.5 backdrop-blur-2xl"
           >
-            <feTurbulence
-              type="fractalNoise"
-              baseFrequency="0.012 0.028"
-              numOctaves="2"
-              seed="9"
-              result="liquidNoise"
+            {/* Specular curved top highlight arc */}
+            <span
+              aria-hidden="true"
+              className="liquid-dock-sheen pointer-events-none absolute inset-x-3 top-[1px] z-0 h-[44%] rounded-full"
             />
-            <feGaussianBlur in="liquidNoise" stdDeviation="2.2" result="smoothNoise" />
-            <feDisplacementMap
-              in="SourceGraphic"
-              in2="smoothNoise"
-              scale="9"
-              xChannelSelector="R"
-              yChannelSelector="G"
+
+            {/* Top edge Fresnel glass hairline glint */}
+            <span
+              aria-hidden="true"
+              className="liquid-dock-glint pointer-events-none absolute inset-x-8 top-0 z-0 h-[1px]"
             />
-          </filter>
-        </defs>
-      </svg>
 
-      <AnimatePresence>
-        {!isSidebarOpen && (
-          <nav
-            key="mobile-bottom-nav"
-            aria-label="Mobile Quick Navigation"
-            className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[calc(0.9rem+env(safe-area-inset-bottom,0px))] pt-3 md:hidden"
-          >
-            <motion.div
-              ref={dockRef}
-              onPointerMove={handlePointerMove}
-              onPointerLeave={handlePointerLeave}
-              initial={{ y: 76, opacity: 0, scale: 0.94 }}
-              animate={{ y: 0, opacity: 1, scale: 1 }}
-              exit={{ y: 76, opacity: 0, scale: 0.94 }}
-              transition={{ duration: 0.28, ease: DOCK_EASE }}
-              className="liquid-dock-shell pointer-events-auto relative grid h-[64px] w-full max-w-[396px] grid-cols-5 items-center rounded-full p-1.5"
-            >
-              {/* Optical refractive backdrop layer (isolated so icons stay razor-sharp) */}
-              <div aria-hidden="true" className="liquid-dock-backdrop rounded-full" />
+            {/* Interactive touch/pointer specular caustic */}
+            <span
+              aria-hidden="true"
+              className="liquid-dock-caustic pointer-events-none absolute inset-0 z-0 rounded-full"
+            />
 
-              {/* Specular Fresnel curved glass rim & overhead highlight */}
-              <div aria-hidden="true" className="liquid-dock-rim rounded-full" />
-              <div aria-hidden="true" className="liquid-dock-caustic rounded-full" />
-
+            {/* Dedicated 5-column nav grid (isolated from decorative layers) */}
+            <div className="relative z-10 grid h-full w-full grid-cols-5 items-center">
               {slots.map((slot) => {
                 const Icon = slot.icon;
                 const isActive = activeSlotId === slot.id;
@@ -210,7 +188,7 @@ export function MobileBottomNav({
                         layoutId="mobile-liquid-lens"
                         transition={LIQUID_LENS_SPRING}
                         aria-hidden="true"
-                        className="liquid-dock-lens absolute inset-0 rounded-full"
+                        className="liquid-dock-lens pointer-events-none absolute inset-0 z-0 rounded-full border border-white/35 bg-white/20"
                       />
                     )}
 
@@ -247,7 +225,7 @@ export function MobileBottomNav({
                 );
 
                 const itemClassName = cn(
-                  'liquid-dock-item relative z-10 flex h-full w-full items-center justify-center rounded-full select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60',
+                  'liquid-dock-item relative flex h-full w-full items-center justify-center rounded-full select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60',
                   isActive ? 'liquid-dock-item-active' : 'liquid-dock-item-idle',
                 );
 
@@ -278,10 +256,10 @@ export function MobileBottomNav({
                   </Link>
                 );
               })}
-            </motion.div>
-          </nav>
-        )}
-      </AnimatePresence>
-    </>
+            </div>
+          </motion.div>
+        </nav>
+      )}
+    </AnimatePresence>
   );
 }

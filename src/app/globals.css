@@ -531,141 +531,91 @@ html.light .mobile-app-header {
   border-bottom-color: rgba(20, 22, 19, 0.08) !important;
 }
 
-/* Outer floating vessel: ambient floor elevation & isolation */
+/* Outer floating vessel: true monochrome Liquid Glass with strong elevation & bevels */
 .liquid-dock-shell {
   isolation: isolate;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.2) 0%,
+    rgba(220, 228, 224, 0.09) 48%,
+    rgba(255, 255, 255, 0.15) 100%
+  );
+  backdrop-filter: blur(28px) saturate(210%) brightness(1.14);
+  -webkit-backdrop-filter: blur(28px) saturate(210%) brightness(1.14);
+  border: 1px solid rgba(255, 255, 255, 0.34);
   box-shadow:
-    0 24px 48px -12px rgba(0, 0, 0, 0.88),
-    0 10px 22px -6px rgba(0, 0, 0, 0.62),
-    0 0 0 0.75px rgba(255, 255, 255, 0.22);
+    0 22px 46px -10px rgba(0, 0, 0, 0.9),
+    0 8px 20px -4px rgba(0, 0, 0, 0.65),
+    0 0 0 0.75px rgba(255, 255, 255, 0.14),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.56),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.38),
+    inset 0 0 18px rgba(255, 255, 255, 0.06);
 }
 
 html.light .liquid-dock-shell {
-  box-shadow:
-    0 22px 44px -12px rgba(20, 22, 19, 0.26),
-    0 8px 18px -6px rgba(20, 22, 19, 0.14),
-    0 0 0 0.75px rgba(20, 22, 19, 0.12) !important;
-}
-
-/* Layer B: Dedicated refractive crystal backdrop (keeps foreground icons crisp) */
-.liquid-dock-backdrop {
-  position: absolute;
-  inset: 0;
-  z-index: 0;
-  overflow: hidden;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.18) 0%,
-    rgba(255, 255, 255, 0.07) 48%,
-    rgba(255, 255, 255, 0.13) 100%
-  );
-  backdrop-filter: blur(24px) saturate(210%) brightness(1.12);
-  -webkit-backdrop-filter: blur(24px) saturate(210%) brightness(1.12);
+    rgba(255, 255, 255, 0.8) 0%,
+    rgba(255, 255, 255, 0.52) 52%,
+    rgba(255, 255, 255, 0.72) 100%
+  ) !important;
+  backdrop-filter: blur(28px) saturate(210%) contrast(1.04) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(210%) contrast(1.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.96) !important;
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.45),
-    inset 0 -1.5px 2px rgba(0, 0, 0, 0.35),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.14);
+    0 20px 42px -10px rgba(20, 22, 19, 0.25),
+    0 6px 16px -4px rgba(20, 22, 19, 0.13),
+    0 0 0 1px rgba(20, 22, 19, 0.1),
+    inset 0 1.5px 1px rgba(255, 255, 255, 1),
+    inset 0 -1.5px 2px rgba(20, 22, 19, 0.07) !important;
 }
 
-/* True SVG optical refraction on Chromium browsers */
-@supports (backdrop-filter: url(#bistech-liquid-glass-refract)) {
-  .liquid-dock-backdrop {
-    backdrop-filter: url(#bistech-liquid-glass-refract) blur(14px) saturate(210%) brightness(1.12);
-  }
-}
-
-/* Overhead convex glass glint along upper third of cylinder */
-.liquid-dock-backdrop::after {
-  content: '';
-  position: absolute;
-  inset: 1px 10px auto 10px;
-  height: 44%;
-  border-radius: 9999px;
+/* Overhead convex glass reflection arc */
+.liquid-dock-sheen {
   background: linear-gradient(
     180deg,
     rgba(255, 255, 255, 0.26) 0%,
-    rgba(255, 255, 255, 0.05) 65%,
+    rgba(255, 255, 255, 0.04) 68%,
     transparent 100%
   );
-  pointer-events: none;
 }
 
-html.light .liquid-dock-backdrop {
+html.light .liquid-dock-sheen {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.76) 0%,
-    rgba(255, 255, 255, 0.46) 54%,
-    rgba(255, 255, 255, 0.66) 100%
-  ) !important;
-  backdrop-filter: blur(24px) saturate(200%) contrast(1.03) !important;
-  -webkit-backdrop-filter: blur(24px) saturate(200%) contrast(1.03) !important;
-  box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 1),
-    inset 0 -1.5px 2px rgba(20, 22, 19, 0.08),
-    inset 0 -1px 0 rgba(255, 255, 255, 0.85) !important;
-}
-
-@supports (backdrop-filter: url(#bistech-liquid-glass-refract)) {
-  html.light .liquid-dock-backdrop {
-    backdrop-filter: url(#bistech-liquid-glass-refract) blur(14px) saturate(200%) contrast(1.03) !important;
-  }
-}
-
-html.light .liquid-dock-backdrop::after {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.82) 0%,
+    rgba(255, 255, 255, 0.85) 0%,
     rgba(255, 255, 255, 0.16) 68%,
     transparent 100%
+  ) !important;
+}
+
+/* Razor-crisp top curved Fresnel light catch */
+.liquid-dock-glint {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.78) 50%,
+    transparent 100%
   );
 }
 
-/* Layer C: Directional Fresnel Specular Rim (masked 1.5px curved bevel) */
-.liquid-dock-rim {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  padding: 1.5px;
-  pointer-events: none;
+html.light .liquid-dock-glint {
   background: linear-gradient(
-    155deg,
-    rgba(255, 255, 255, 0.78) 0%,
-    rgba(255, 255, 255, 0.2) 30%,
-    rgba(255, 255, 255, 0.08) 58%,
-    rgba(255, 255, 255, 0.44) 100%
-  );
-  -webkit-mask:
-    linear-gradient(#ffffff 0 0) content-box,
-    linear-gradient(#ffffff 0 0);
-  -webkit-mask-composite: xor;
-  mask:
-    linear-gradient(#ffffff 0 0) content-box,
-    linear-gradient(#ffffff 0 0);
-  mask-composite: exclude;
-}
-
-html.light .liquid-dock-rim {
-  background: linear-gradient(
-    155deg,
-    rgba(255, 255, 255, 1) 0%,
-    rgba(255, 255, 255, 0.55) 36%,
-    rgba(20, 22, 19, 0.1) 66%,
-    rgba(255, 255, 255, 0.9) 100%
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 1) 50%,
+    transparent 100%
   ) !important;
 }
 
 /* Pointer/touch-reactive monochrome caustic reflection */
 .liquid-dock-caustic {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
   opacity: var(--lg-caustic, 0);
-  transition: opacity 280ms ease;
+  transition: opacity 260ms ease;
   background: radial-gradient(
     115px circle at var(--lg-x, 50%) var(--lg-y, 24%),
-    rgba(255, 255, 255, 0.22) 0%,
-    rgba(255, 255, 255, 0.04) 50%,
+    rgba(255, 255, 255, 0.24) 0%,
+    rgba(255, 255, 255, 0.05) 50%,
     transparent 74%
   );
 }
@@ -673,38 +623,37 @@ html.light .liquid-dock-rim {
 html.light .liquid-dock-caustic {
   background: radial-gradient(
     115px circle at var(--lg-x, 50%) var(--lg-y, 24%),
-    rgba(255, 255, 255, 0.65) 0%,
-    rgba(255, 255, 255, 0.15) 50%,
+    rgba(255, 255, 255, 0.7) 0%,
+    rgba(255, 255, 255, 0.18) 50%,
     transparent 74%
   ) !important;
 }
 
-/* Layer D: Colorless Convex Liquid Glass Active Lens (Zero Hue Fill) */
+/* Colorless Convex Liquid Glass Active Lens (Zero Hue Fill) */
 .liquid-dock-lens {
-  z-index: 0;
   overflow: hidden;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.3) 0%,
-    rgba(255, 255, 255, 0.11) 56%,
-    rgba(255, 255, 255, 0.2) 100%
+    rgba(255, 255, 255, 0.34) 0%,
+    rgba(255, 255, 255, 0.13) 56%,
+    rgba(255, 255, 255, 0.22) 100%
   );
+  border: 1px solid rgba(255, 255, 255, 0.42);
   box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.76),
-    inset 0 -1.5px 2.5px rgba(0, 0, 0, 0.34),
-    0 6px 16px -4px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(255, 255, 255, 0.26);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.8),
+    inset 0 -1.5px 2.5px rgba(0, 0, 0, 0.3),
+    0 6px 16px -4px rgba(0, 0, 0, 0.5);
 }
 
 .liquid-dock-lens::before {
   content: '';
   position: absolute;
-  inset: 2px 12% auto 12%;
+  inset: 2px 14% auto 14%;
   height: 36%;
   border-radius: 9999px;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.42) 0%,
+    rgba(255, 255, 255, 0.45) 0%,
     transparent 100%
   );
   pointer-events: none;
@@ -713,15 +662,16 @@ html.light .liquid-dock-caustic {
 html.light .liquid-dock-lens {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.96) 0%,
-    rgba(244, 243, 239, 0.78) 60%,
-    rgba(255, 255, 255, 0.92) 100%
+    rgba(255, 255, 255, 0.98) 0%,
+    rgba(244, 242, 237, 0.84) 60%,
+    rgba(255, 255, 255, 0.94) 100%
   ) !important;
+  border: 1px solid rgba(255, 255, 255, 1) !important;
   box-shadow:
     inset 0 1.5px 1px rgba(255, 255, 255, 1),
     inset 0 -1.5px 2px rgba(20, 22, 19, 0.08),
     0 4px 14px -2px rgba(20, 22, 19, 0.16),
-    0 0 0 1px rgba(20, 22, 19, 0.09) !important;
+    0 0 0 1px rgba(20, 22, 19, 0.08) !important;
 }
 
 /* Monochrome Icon & Label States */
