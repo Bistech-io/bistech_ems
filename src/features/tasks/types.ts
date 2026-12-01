@@ -12,6 +12,44 @@ export type TaskAssignmentStatus =
   | 'done'
   | 'cancelled';
 
+export type SubTaskStatus = 'PENDING' | 'IN_PROGRESS' | 'COMPLETED';
+
+export interface SubTaskProgress {
+  total: number;
+  completed: number;
+  inProgress: number;
+  pending: number;
+  completionPercentage: number;
+}
+
+export interface SubTaskItem {
+  id: string;
+  taskId: string;
+  title: string;
+  description: string | null;
+  status: SubTaskStatus;
+  creator?: {
+    id: string;
+    displayName: string;
+    email?: string;
+  } | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateSubTaskPayload {
+  title: string;
+  description?: string | null;
+  status?: SubTaskStatus;
+}
+
+export interface UpdateSubTaskPayload {
+  title?: string;
+  description?: string | null;
+  status?: SubTaskStatus;
+}
+
 export interface TaskAssignmentItem {
   id: string;
   status: TaskAssignmentStatus;
@@ -59,6 +97,8 @@ export interface TaskItem {
     done: number;
     total: number;
   };
+  subTaskProgress?: SubTaskProgress;
+  subTasks?: SubTaskItem[];
   boardStatus?: TaskAssignmentStatus;
   assigneeNames?: string[];
   assignments?: TaskAssignmentItem[];
@@ -76,6 +116,7 @@ export interface CreateTaskPayload {
   assigneeIds?: string[];
   teamId?: string;
   requiresReview?: boolean;
+  subTasks?: CreateSubTaskPayload[];
 }
 
 export interface UpdateTaskPayload {

@@ -34,12 +34,15 @@ import {
 } from '../api';
 import type {
   CompanyOverviewMetrics,
+  SubTaskItem,
+  SubTaskProgress,
   TaskAssignmentStatus,
   TaskCommentItem,
   TaskItem,
   TaskPriority,
 } from '../types';
 import { CreateTaskModal } from './create-task-modal';
+import { SubTaskProgressBar } from './sub-task-progress-bar';
 import {
   ASSIGNMENT_STATUS_STYLES,
   TASK_PRIORITY_STYLES,
@@ -424,6 +427,24 @@ export function TasksDashboard() {
     }));
   }
 
+  function handleSubTaskProgressChanged(
+    taskId: string,
+    subTaskProgress: SubTaskProgress,
+    subTasks: SubTaskItem[],
+  ) {
+    const apply = (list: TaskItem[]) =>
+      list.map((t) =>
+        t.id === taskId ? { ...t, subTaskProgress, subTasks } : t,
+      );
+    setAllTasks(apply);
+    setMyTasks(apply);
+    setDepartmentBoardTasks(apply);
+    setTeamBoardTasks(apply);
+    setSelectedTask((prev) =>
+      prev && prev.id === taskId ? { ...prev, subTaskProgress, subTasks } : prev,
+    );
+  }
+
   return (
     <motion.div
       initial={{ opacity: 0, y: 8 }}
@@ -680,6 +701,12 @@ export function TasksDashboard() {
                                 </span>
                               )}
                             </div>
+                            {task.subTaskProgress && task.subTaskProgress.total > 0 && (
+                              <SubTaskProgressBar
+                                progress={task.subTaskProgress}
+                                variant="compact"
+                              />
+                            )}
                           </div>
                         </div>
                       </td>
@@ -851,6 +878,7 @@ export function TasksDashboard() {
         onClose={() => setSelectedTask(null)}
         onStatusChanged={handleStatusChanged}
         onTaskUpdated={handleTaskUpdated}
+        onSubTaskProgressChanged={handleSubTaskProgressChanged}
         onTaskCancelled={handleTaskCancelled}
         onTaskAssignedToEmployee={(taskId, employee) => {
           setTaskAssigneeOverrideMap((prev) => ({

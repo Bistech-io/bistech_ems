@@ -5,8 +5,11 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
   CheckSquare,
+  ListTodo,
   Loader2,
+  Plus,
   Search,
+  Trash2,
   Users,
   X,
 } from 'lucide-react';
@@ -14,9 +17,11 @@ import type { EmployeeItem } from '@/features/employees/types';
 import { BangladeshDateInput } from '@/components/ui/bangladesh-date-input';
 import { ApiError, formatApiErrorMessage } from '@/lib/api/errors';
 import { cn } from '@/lib/utils';
-import { assignTaskEmployee, createTask } from '../api';
+import { assignTaskEmployee, createTask, createTaskSubTask } from '../api';
 import type {
+  CreateSubTaskPayload,
   CreateTaskPayload,
+  SubTaskItem,
   TaskAssignmentType,
   TaskItem,
   TaskPriority,
@@ -72,6 +77,8 @@ export function CreateTaskModal({
   );
   const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
   const [assigneeSearch, setAssigneeSearch] = useState('');
+  const [subTaskDraftTitle, setSubTaskDraftTitle] = useState('');
+  const [queuedSubTasks, setQueuedSubTasks] = useState<CreateSubTaskPayload[]>([]);
   const [requiresReview, setRequiresReview] = useState(canAssignOthers);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -107,6 +114,17 @@ export function CreateTaskModal({
     );
   }
 
+  function addDraftSubTask() {
+    const cleanTitle = subTaskDraftTitle.trim();
+    if (!cleanTitle || queuedSubTasks.length >= 50) return;
+    setQueuedSubTasks((prev) => [...prev, { title: cleanTitle, status: 'PENDING' }]);
+    setSubTaskDraftTitle('');
+  }
+
+  function removeDraftSubTask(index: number) {
+    setQueuedSubTasks((prev) => prev.filter((_, idx) => idx !== index));
+  }
+
   function resetForm() {
     setTitle('');
     setDescription('');
@@ -115,6 +133,8 @@ export function CreateTaskModal({
     setAssignmentType(canAssignOthers ? 'individual' : 'self');
     setAssigneeIds([]);
     setAssigneeSearch('');
+    setSubTaskDraftTitle('');
+    setQueuedSubTasks([]);
     setRequiresReview(canAssignOthers);
     setErrorMessage(null);
   }
@@ -157,12 +177,17 @@ export function CreateTaskModal({
       requiresReview,
     };
 
-    const payload: CreateTaskPayload =
+    const payloadWithAssignees: CreateTaskPayload =
       effectiveAssignmentType === 'individual' && assigneeIds.length === 1
         ? { ...basePayload, assigneeId: assigneeIds[0] }
         : effectiveAssignmentType === 'individual' && assigneeIds.length > 1
           ? { ...basePayload, assigneeIds }
           : basePayload;
+
+    const payload: CreateTaskPayload =
+      queuedSubTasks.length > 0
+        ? { ...payloadWithAssignees, subTasks: queuedSubTasks }
+        : payloadWithAssignees;
 
     setIsSubmitting(true);
 
@@ -176,26 +201,40 @@ export function CreateTaskModal({
       try {
         created = await createTask(payload, makeKey());
       } catch (err) {
-        const canFallbackMultiAssign =
-          effectiveAssignmentType === 'individual' &&
-          assigneeIds.length > 1 &&
+        const hasExtendedFields =
+          (effectiveAssignmentType === 'individual' && assigneeIds.length > 1) ||
+          queuedSubTasks.length > 0;
+        const canFallback =
+          hasExtendedFields &&
           err instanceof ApiError &&
           err.status === 400 &&
           !err.details.some(
             (d) => d.field === 'dueDate' || d.field === 'title' || d.field === 'priority',
           );
 
-        if (!canFallbackMultiAssign) {
+        if (!canFallback) {
           throw err;
         }
 
-        // Fallback when backend deployment has not updated createTaskSchema for `assigneeIds` yet
+        // Fallback when target backend deployment rejects `assigneeIds` or `subTasks` on POST /tasks
         let latest = await createTask(
-          { ...basePayload, assigneeId: assigneeIds[0] },
+          effectiveAssignmentType === 'individual'
+            ? { ...basePayload, assigneeId: assigneeIds[0] }
+            : basePayload,
           makeKey(),
         );
         for (const extraAssigneeId of assigneeIds.slice(1)) {
           latest = await assignTaskEmployee(latest.id, extraAssigneeId);
+        }
+        const createdSubTasks: SubTaskItem[] = [];
+        for (const sub of queuedSubTasks) {
+          const createdSub = await createTaskSubTask(latest.id, sub);
+          createdSubTasks.push(createdSub);
+          latest = {
+            ...latest,
+            subTasks: [...createdSubTasks],
+            subTaskProgress: createdSub.progress,
+          };
         }
         created = latest;
       }
@@ -466,6 +505,65 @@ export function CreateTaskModal({
                   )}
                 </div>
               )}
+
+              {/* Initial Sub-Tasks Builder */}
+              <div className="space-y-2 rounded-2xl border border-[#23302B] bg-[#0B0F0E]/60 p-3.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-[#A3B3AC]">
+                    <ListTodo className="h-3.5 w-3.5 text-[#4CAF7D]" />
+                    <span>Initial Sub-Tasks ({queuedSubTasks.length})</span>
+                  </span>
+                  <span className="text-[11px] text-[#6E8078]">Optional checklist items</span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={subTaskDraftTitle}
+                    onChange={(e) => setSubTaskDraftTitle(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addDraftSubTask();
+                      }
+                    }}
+                    placeholder="Add a sub-task item..."
+                    aria-label="New initial sub-task title"
+                    maxLength={200}
+                    className="h-9 flex-1 rounded-xl border border-[#23302B] bg-[#131A17] px-3 text-xs text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
+                  />
+                  <button
+                    type="button"
+                    onClick={addDraftSubTask}
+                    disabled={!subTaskDraftTitle.trim()}
+                    className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#2E8B57]/50 bg-[#1F5C3A]/35 px-3 text-xs font-medium text-[#4CAF7D] transition-colors hover:bg-[#2E8B57] hover:text-[#F0F5F2] disabled:opacity-45"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add</span>
+                  </button>
+                </div>
+
+                {queuedSubTasks.length > 0 && (
+                  <ul className="max-h-32 space-y-1.5 overflow-y-auto pt-1">
+                    {queuedSubTasks.map((sub, idx) => (
+                      <li
+                        key={`${sub.title}-${idx}`}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-[#23302B] bg-[#131A17] px-3 py-1.5 text-xs text-[#F0F5F2]"
+                      >
+                        <span className="truncate">{sub.title}</span>
+                        <button
+                          type="button"
+                          onClick={() => removeDraftSubTask(idx)}
+                          aria-label={`Remove sub-task ${sub.title}`}
+                          className="rounded-lg p-1 text-[#6E8078] hover:bg-[#1A2420] hover:text-[#FCA5A5]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
 
               <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#23302B] bg-[#0B0F0E]/75 px-3.5 py-2.5 text-xs text-[#F0F5F2]">
                 <input

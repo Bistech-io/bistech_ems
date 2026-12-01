@@ -7,11 +7,14 @@ import {
   Ban,
   Calendar,
   CheckCircle2,
+  ListTodo,
   Loader2,
   MessageSquare,
+  Plus,
   Send,
   ShieldCheck,
   Sparkles,
+  Trash2,
   UserCheck,
   X,
 } from 'lucide-react';
@@ -23,19 +26,27 @@ import { cn } from '@/lib/utils';
 import {
   assignTaskEmployee,
   cancelTask,
+  createTaskSubTask,
+  deleteTaskSubTask,
   fetchTaskById,
   fetchTaskComments,
+  fetchTaskSubTasks,
   postTaskComment,
   submitTaskReviewRequest,
   updateTask,
   updateTaskAssignmentStatus,
+  updateTaskSubTask,
 } from '../api';
 import type {
+  SubTaskItem,
+  SubTaskProgress,
+  SubTaskStatus,
   TaskAssignmentStatus,
   TaskCommentItem,
   TaskItem,
   TaskPriority,
 } from '../types';
+import { SubTaskProgressBar } from './sub-task-progress-bar';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -95,6 +106,28 @@ export const TASK_PRIORITY_STYLES: Record<
   },
 };
 
+const EMPTY_SUB_TASK_PROGRESS: SubTaskProgress = {
+  total: 0,
+  completed: 0,
+  inProgress: 0,
+  pending: 0,
+  completionPercentage: 0,
+};
+
+function computeLocalSubTaskProgress(items: SubTaskItem[]): SubTaskProgress {
+  const total = items.length;
+  const completed = items.filter((item) => item.status === 'COMPLETED').length;
+  const inProgress = items.filter((item) => item.status === 'IN_PROGRESS').length;
+  const pending = items.filter((item) => item.status === 'PENDING').length;
+  return {
+    total,
+    completed,
+    inProgress,
+    pending,
+    completionPercentage: total === 0 ? 0 : Math.round((completed / total) * 100),
+  };
+}
+
 interface TaskDetailDrawerProps {
   task: TaskItem | null;
   currentStatus: TaskAssignmentStatus;
@@ -111,6 +144,11 @@ interface TaskDetailDrawerProps {
     assignmentId?: string,
   ) => void;
   onTaskUpdated: (updated: TaskItem) => void;
+  onSubTaskProgressChanged?: (
+    taskId: string,
+    progress: SubTaskProgress,
+    subTasks: SubTaskItem[],
+  ) => void;
   onTaskCancelled: (taskId: string, reason: string) => void;
   onTaskAssignedToEmployee: (taskId: string, employee: EmployeeItem) => Promise<void> | void;
   onCommentAdded: (taskId: string, item: TaskCommentItem) => void;
@@ -128,6 +166,7 @@ export function TaskDetailDrawer({
   onClose,
   onStatusChanged,
   onTaskUpdated,
+  onSubTaskProgressChanged,
   onTaskCancelled,
   onTaskAssignedToEmployee,
   onCommentAdded,
@@ -171,13 +210,28 @@ export function TaskDetailDrawer({
   const [isCancelling, setIsCancelling] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  // Sub-tasks state
+  const [subTasks, setSubTasks] = useState<SubTaskItem[]>([]);
+  const [subTaskProgress, setSubTaskProgress] =
+    useState<SubTaskProgress>(EMPTY_SUB_TASK_PROGRESS);
+  const [isLoadingSubTasks, setIsLoadingSubTasks] = useState(false);
+  const [newSubTaskTitle, setNewSubTaskTitle] = useState('');
+  const [isCreatingSubTask, setIsCreatingSubTask] = useState(false);
+  const [updatingSubTaskId, setUpdatingSubTaskId] = useState<string | null>(null);
+
   useEffect(() => {
     if (!task) {
       const clearTimer = setTimeout(() => {
         setDetailedTask(null);
+        setSubTasks([]);
+        setSubTaskProgress(EMPTY_SUB_TASK_PROGRESS);
       }, 0);
       return () => clearTimeout(clearTimer);
     }
+
+    const initialSubs = task.subTasks ?? [];
+    const initialProgress =
+      task.subTaskProgress ?? computeLocalSubTaskProgress(initialSubs);
 
     const initTimer = setTimeout(() => {
       setDetailedTask(task);
@@ -191,6 +245,10 @@ export function TaskDetailDrawer({
       setShowCancelBox(false);
       setCancelReason('');
       setErrorMessage(null);
+      setNewSubTaskTitle('');
+      setSubTasks(initialSubs);
+      setSubTaskProgress(initialProgress);
+      setIsLoadingSubTasks(true);
       setDraftTitle(task.title);
       setDraftDescription(task.description ?? '');
       setDraftPriority(task.priority);
@@ -208,6 +266,12 @@ export function TaskDetailDrawer({
           setDraftPriority(full.priority);
           setDraftDueDate(full.dueDate ?? '');
           setDraftRequiresReview(full.requiresReview);
+          if (full.subTasks) {
+            setSubTasks(full.subTasks);
+          }
+          if (full.subTaskProgress) {
+            setSubTaskProgress(full.subTaskProgress);
+          }
           const ownAsg = currentEmployeeId
             ? full.assignments?.find((a) => a.employee.id === currentEmployeeId)
             : undefined;
@@ -222,6 +286,22 @@ export function TaskDetailDrawer({
       })
       .catch(() => {
         // Use summary task object if detail fetch fails
+      });
+
+    fetchTaskSubTasks(task.id)
+      .then((res) => {
+        if (!cancelled) {
+          setSubTasks(res.items);
+          setSubTaskProgress(res.progress);
+        }
+      })
+      .catch(() => {
+        // Keep initial sub-tasks from task payload if endpoint fails
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoadingSubTasks(false);
+        }
       });
 
     fetchTaskComments(task.id)
@@ -389,6 +469,74 @@ export function TaskDetailDrawer({
       );
     } finally {
       setIsPostingComment(false);
+    }
+  }
+
+  async function handleCreateSubTask(e: FormEvent) {
+    e.preventDefault();
+    const cleanTitle = newSubTaskTitle.trim();
+    if (!activeTask || !cleanTitle || isCreatingSubTask) return;
+
+    setIsCreatingSubTask(true);
+    setErrorMessage(null);
+    try {
+      const created = await createTaskSubTask(activeTask.id, {
+        title: cleanTitle,
+        status: 'PENDING',
+      });
+      const nextList = [...subTasks, created];
+      setSubTasks(nextList);
+      setSubTaskProgress(created.progress);
+      setNewSubTaskTitle('');
+      onSubTaskProgressChanged?.(activeTask.id, created.progress, nextList);
+    } catch (err) {
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to add sub-task. Please try again.'),
+      );
+    } finally {
+      setIsCreatingSubTask(false);
+    }
+  }
+
+  async function handleUpdateSubTaskStatus(subTask: SubTaskItem, nextStatus: SubTaskStatus) {
+    if (!activeTask || updatingSubTaskId) return;
+
+    setUpdatingSubTaskId(subTask.id);
+    setErrorMessage(null);
+    try {
+      const updated = await updateTaskSubTask(activeTask.id, subTask.id, {
+        status: nextStatus,
+      });
+      const nextList = subTasks.map((st) => (st.id === subTask.id ? updated : st));
+      setSubTasks(nextList);
+      setSubTaskProgress(updated.progress);
+      onSubTaskProgressChanged?.(activeTask.id, updated.progress, nextList);
+    } catch (err) {
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to update sub-task. Please try again.'),
+      );
+    } finally {
+      setUpdatingSubTaskId(null);
+    }
+  }
+
+  async function handleDeleteSubTask(subTaskId: string) {
+    if (!activeTask || updatingSubTaskId) return;
+
+    setUpdatingSubTaskId(subTaskId);
+    setErrorMessage(null);
+    try {
+      const res = await deleteTaskSubTask(activeTask.id, subTaskId);
+      const nextList = subTasks.filter((st) => st.id !== subTaskId);
+      setSubTasks(nextList);
+      setSubTaskProgress(res.progress);
+      onSubTaskProgressChanged?.(activeTask.id, res.progress, nextList);
+    } catch (err) {
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to delete sub-task. Please try again.'),
+      );
+    } finally {
+      setUpdatingSubTaskId(null);
     }
   }
 
@@ -569,6 +717,9 @@ export function TaskDetailDrawer({
               </div>
             )}
 
+            {/* Live Sub-Task Progress Bar at the top of the task drawer */}
+            <SubTaskProgressBar progress={subTaskProgress} variant="detailed" className="mt-4" />
+
             {/* Edit Form for Super Admin / Dept Head / Creator (PATCH /api/v1/tasks/:id) */}
             {editMode && canManageTask && (
               <form
@@ -698,7 +849,124 @@ export function TaskDetailDrawer({
               </p>
             </div>
 
-            {/* Assignees List & Dept Head Task Assignment */}
+            {/* Sub-Tasks Checklist & Creation */}
+            <div className="mt-5 rounded-2xl border border-[#23302B] bg-[#0B0F0E]/65 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.06em] text-[#4CAF7D] uppercase">
+                  <ListTodo className="h-3.5 w-3.5" />
+                  <span>
+                    Sub-Tasks ({subTaskProgress.completed}/{subTaskProgress.total})
+                  </span>
+                </h3>
+                {isLoadingSubTasks && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#6E8078]" />
+                )}
+              </div>
+
+              {activeTask.status !== 'cancelled' && (
+                <form onSubmit={handleCreateSubTask} className="mt-3 flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={newSubTaskTitle}
+                    onChange={(e) => setNewSubTaskTitle(e.target.value)}
+                    placeholder="Add a sub-task..."
+                    aria-label="New sub-task title"
+                    maxLength={200}
+                    className="h-9 flex-1 rounded-xl border border-[#23302B] bg-[#131A17] px-3 text-xs text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!newSubTaskTitle.trim() || isCreatingSubTask}
+                    className="inline-flex h-9 items-center gap-1 rounded-xl bg-[#2E8B57] px-3 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:opacity-50"
+                  >
+                    {isCreatingSubTask ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Plus className="h-3.5 w-3.5" />
+                    )}
+                    <span>Add Sub-Task</span>
+                  </button>
+                </form>
+              )}
+
+              {subTasks.length === 0 ? (
+                <p className="mt-3 text-xs text-[#6E8078]">
+                  No sub-tasks yet. Anyone assigned to or managing this task can add sub-tasks above.
+                </p>
+              ) : (
+                <ul className="mt-3 space-y-2">
+                  {subTasks.map((st) => {
+                    const isCompleted = st.status === 'COMPLETED';
+                    const isRowBusy = updatingSubTaskId === st.id;
+                    return (
+                      <li
+                        key={st.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#23302B] bg-[#131A17] px-3 py-2 text-xs"
+                      >
+                        <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
+                          <input
+                            type="checkbox"
+                            checked={isCompleted}
+                            disabled={isRowBusy || activeTask.status === 'cancelled'}
+                            onChange={() =>
+                              handleUpdateSubTaskStatus(
+                                st,
+                                isCompleted ? 'PENDING' : 'COMPLETED',
+                              )
+                            }
+                            aria-label={`Toggle sub-task ${st.title}`}
+                            className="h-3.5 w-3.5 shrink-0 accent-[#2E8B57]"
+                          />
+                          <span
+                            className={cn(
+                              'truncate font-medium',
+                              isCompleted
+                                ? 'text-[#6E8078] line-through'
+                                : 'text-[#F0F5F2]',
+                            )}
+                          >
+                            {st.title}
+                          </span>
+                        </label>
+
+                        <div className="flex items-center gap-1.5">
+                          <select
+                            value={st.status}
+                            disabled={isRowBusy || activeTask.status === 'cancelled'}
+                            onChange={(e) =>
+                              handleUpdateSubTaskStatus(
+                                st,
+                                e.target.value as SubTaskStatus,
+                              )
+                            }
+                            aria-label={`Status for sub-task ${st.title}`}
+                            className="h-7 rounded-lg border border-[#23302B] bg-[#0B0F0E] px-2 text-[11px] text-[#A3B3AC] outline-none focus:border-[#4CAF7D]"
+                          >
+                            <option value="PENDING">Pending</option>
+                            <option value="IN_PROGRESS">In Progress</option>
+                            <option value="COMPLETED">Completed</option>
+                          </select>
+
+                          {activeTask.status !== 'cancelled' && (
+                            <button
+                              type="button"
+                              disabled={isRowBusy}
+                              onClick={() => handleDeleteSubTask(st.id)}
+                              aria-label={`Delete sub-task ${st.title}`}
+                              className="rounded-lg p-1 text-[#6E8078] hover:bg-[#1A2420] hover:text-[#FCA5A5] disabled:opacity-40"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+
+            {/* Assignees List & Task Assignment */}
             {(Boolean(activeTask.assignments?.length) || canAssignEmployees) && (
               <div className="mt-5 rounded-2xl border border-[#23302B] bg-[#0B0F0E]/65 p-4">
                 <h3 className="text-xs font-semibold tracking-[0.06em] text-[#4CAF7D] uppercase">

@@ -5,13 +5,46 @@ import type { EmployeeItem } from '@/features/employees/types';
 import { apiRequest } from '@/lib/api/client';
 import type {
   CompanyOverviewMetrics,
+  CreateSubTaskPayload,
   CreateTaskPayload,
   ListTasksParams,
+  SubTaskItem,
+  SubTaskProgress,
   TaskAssignmentStatus,
   TaskCommentItem,
   TaskItem,
+  UpdateSubTaskPayload,
   UpdateTaskPayload,
 } from './types';
+
+export const subTaskStatusSchema = z.enum(['PENDING', 'IN_PROGRESS', 'COMPLETED']);
+
+export const subTaskProgressSchema = z.object({
+  total: z.number(),
+  completed: z.number(),
+  inProgress: z.number(),
+  pending: z.number(),
+  completionPercentage: z.number(),
+});
+
+export const subTaskItemSchema = z.object({
+  id: z.string(),
+  taskId: z.string(),
+  title: z.string(),
+  description: z.string().nullable().optional().default(null),
+  status: subTaskStatusSchema,
+  creator: z
+    .object({
+      id: z.string(),
+      displayName: z.string(),
+      email: z.string().optional(),
+    })
+    .nullable()
+    .optional(),
+  completedAt: z.string().nullable().optional().default(null),
+  createdAt: z.string().default(() => '2026-11-23T00:00:00.000Z'),
+  updatedAt: z.string().default(() => '2026-11-23T00:00:00.000Z'),
+});
 
 export const taskAssignmentItemSchema = z.object({
   id: z.string(),
@@ -70,6 +103,8 @@ export const taskItemSchema = z.object({
     })
     .optional()
     .default({ done: 0, total: 1 }),
+  subTaskProgress: subTaskProgressSchema.optional(),
+  subTasks: z.array(subTaskItemSchema).optional(),
   assignments: z.array(taskAssignmentItemSchema).optional(),
   createdAt: z.string().default(() => '2026-11-23T00:00:00.000Z'),
   updatedAt: z.string().optional(),
@@ -457,6 +492,71 @@ export async function submitTaskReviewRequest(
     method: 'POST',
     body: payload,
     schema: reviewRequestResponseSchema,
+  });
+  return res.data;
+}
+
+const subTasksListResponseSchema = successEnvelopeSchema(
+  z.object({
+    items: z.array(subTaskItemSchema),
+    progress: subTaskProgressSchema,
+  }),
+);
+const subTaskMutationResponseSchema = successEnvelopeSchema(
+  subTaskItemSchema.extend({
+    progress: subTaskProgressSchema,
+  }),
+);
+const subTaskDeleteResponseSchema = successEnvelopeSchema(
+  z.object({
+    id: z.string(),
+    taskId: z.string(),
+    progress: subTaskProgressSchema,
+  }),
+);
+
+export async function fetchTaskSubTasks(
+  taskId: string,
+): Promise<{ items: SubTaskItem[]; progress: SubTaskProgress }> {
+  const res = await apiRequest(`/tasks/${taskId}/sub-tasks`, {
+    method: 'GET',
+    schema: subTasksListResponseSchema,
+  });
+  return res.data;
+}
+
+export async function createTaskSubTask(
+  taskId: string,
+  payload: CreateSubTaskPayload,
+): Promise<SubTaskItem & { progress: SubTaskProgress }> {
+  const res = await apiRequest(`/tasks/${taskId}/sub-tasks`, {
+    method: 'POST',
+    body: payload,
+    schema: subTaskMutationResponseSchema,
+  });
+  return res.data;
+}
+
+export async function updateTaskSubTask(
+  taskId: string,
+  subTaskId: string,
+  payload: UpdateSubTaskPayload,
+): Promise<SubTaskItem & { progress: SubTaskProgress }> {
+  const res = await apiRequest(`/tasks/${taskId}/sub-tasks/${subTaskId}`, {
+    method: 'PATCH',
+    body: payload,
+    schema: subTaskMutationResponseSchema,
+  });
+  return res.data;
+}
+
+export async function deleteTaskSubTask(
+  taskId: string,
+  subTaskId: string,
+): Promise<{ id: string; taskId: string; progress: SubTaskProgress }> {
+  const res = await apiRequest(`/tasks/${taskId}/sub-tasks/${subTaskId}`, {
+    method: 'DELETE',
+    schema: subTaskDeleteResponseSchema,
   });
   return res.data;
 }

@@ -135,6 +135,35 @@ function setupTaskApiHandlers(options?: { failStatusWithConflict?: boolean }) {
     http.get('/api/v1/tasks/board/team', () =>
       HttpResponse.json({ success: true, message: 'OK', data: [], meta: null }),
     ),
+    http.get('/api/v1/tasks/assignees', () =>
+      HttpResponse.json({
+        success: true,
+        message: 'OK',
+        data: [
+          {
+            id: EMP_ID,
+            employeeCode: 'BST-10003',
+            firstName: 'Mehedi',
+            lastName: 'Alam',
+            fullName: 'Mehedi Alam',
+            employmentStatus: 'active',
+            department: { id: DEPT_ID, name: 'Engineering' },
+            designation: { id: 'desig-1', title: 'Software Engineer' },
+          },
+          {
+            id: EMP_2_ID,
+            employeeCode: 'BST-10004',
+            firstName: 'Nadia',
+            lastName: 'Rahman',
+            fullName: 'Nadia Rahman',
+            employmentStatus: 'active',
+            department: { id: DEPT_ID, name: 'Engineering' },
+            designation: { id: 'desig-2', title: 'HR Manager' },
+          },
+        ],
+        meta: null,
+      }),
+    ),
     http.get('/api/v1/employees', () =>
       HttpResponse.json({
         success: true,
@@ -205,6 +234,31 @@ function setupTaskApiHandlers(options?: { failStatusWithConflict?: boolean }) {
           todayAttendance: { attendanceRatePercent: 100 },
           tasks: { openCount: 2, overdueCount: 0, completionRatePercent: 0 },
           governance: { totalDepartments: 1, departmentsWithHead: 1, pendingReviewsCount: 0 },
+        },
+        meta: null,
+      }),
+    ),
+    http.get('/api/v1/dashboard/summary', () =>
+      HttpResponse.json({
+        success: true,
+        message: 'OK',
+        data: { primaryRole: 'super_admin' },
+        meta: null,
+      }),
+    ),
+    http.get('/api/v1/tasks/:id/sub-tasks', () =>
+      HttpResponse.json({
+        success: true,
+        message: 'OK',
+        data: {
+          items: [],
+          progress: {
+            total: 0,
+            completed: 0,
+            inProgress: 0,
+            pending: 0,
+            completionPercentage: 0,
+          },
         },
         meta: null,
       }),
@@ -442,29 +496,44 @@ describe('Tasks workflow & backend persistence', () => {
   it('persists inline status dropdown changes on Full Task Dashboard and employee assignment on Task Assign', async () => {
     const user = userEvent.setup();
     const calls = setupTaskApiHandlers();
+    const adminSession = {
+      user: {
+        id: 'user-admin',
+        username: 'admin',
+        email: 'admin@bistech.io',
+        name: 'Admin User',
+        accountStatus: 'active' as const,
+      },
+      employeeId: null,
+      roles: ['super_admin'],
+      permissions: {
+        'task.read': 'org' as const,
+        'task.manage': 'org' as const,
+        'task.assign': 'org' as const,
+        'task.review': 'org' as const,
+      },
+      csrfToken: 'csrf-2',
+    };
+
+    server.use(
+      http.get('/api/v1/auth/me', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: {
+            user: adminSession.user,
+            employeeId: adminSession.employeeId,
+            roles: adminSession.roles,
+            permissions: adminSession.permissions,
+          },
+          meta: null,
+        }),
+      ),
+    );
 
     render(
       <QueryProvider>
-        <AuthProvider
-          initialSession={{
-            user: {
-              id: 'user-admin',
-              username: 'admin',
-              email: 'admin@bistech.io',
-              name: 'Admin User',
-              accountStatus: 'active',
-            },
-            employeeId: null,
-            roles: ['super_admin'],
-            permissions: {
-              'task.read': 'org',
-              'task.manage': 'org',
-              'task.assign': 'org',
-              'task.review': 'org',
-            },
-            csrfToken: 'csrf-2',
-          }}
-        >
+        <AuthProvider initialSession={adminSession}>
           <TasksDashboard />
         </AuthProvider>
       </QueryProvider>,
@@ -849,6 +918,278 @@ describe('Tasks workflow & backend persistence', () => {
         assignmentType: 'individual',
         assigneeIds: [EMP_ID, EMP_2_ID],
       });
+    });
+  });
+
+  it('creates tasks with initial sub-tasks and updates live progress bars on add/complete in drawer and table', async () => {
+    const user = userEvent.setup();
+    const calls = setupTaskApiHandlers();
+
+    const subTaskStore = [
+      {
+        id: 'sub-1',
+        taskId: '77777777-7777-4777-8777-777777777779',
+        title: 'Design API contract',
+        description: null as string | null,
+        status: 'PENDING' as 'PENDING' | 'IN_PROGRESS' | 'COMPLETED',
+        creator: { id: 'user-emp', displayName: 'Mehedi Alam' },
+        completedAt: null as string | null,
+        createdAt: '2026-12-01T13:00:00.000Z',
+        updatedAt: '2026-12-01T13:00:00.000Z',
+      },
+      {
+        id: 'sub-2',
+        taskId: '77777777-7777-4777-8777-777777777779',
+        title: 'Implement service',
+        description: null as string | null,
+        status: 'PENDING' as 'PENDING' | 'IN_PROGRESS' | 'COMPLETED',
+        creator: { id: 'user-emp', displayName: 'Mehedi Alam' },
+        completedAt: null as string | null,
+        createdAt: '2026-12-01T13:01:00.000Z',
+        updatedAt: '2026-12-01T13:01:00.000Z',
+      },
+    ];
+
+    const calcProgress = () => {
+      const total = subTaskStore.length;
+      const completed = subTaskStore.filter((s) => s.status === 'COMPLETED').length;
+      const inProgress = subTaskStore.filter((s) => s.status === 'IN_PROGRESS').length;
+      const pending = subTaskStore.filter((s) => s.status === 'PENDING').length;
+      return {
+        total,
+        completed,
+        inProgress,
+        pending,
+        completionPercentage: total === 0 ? 0 : Math.round((completed / total) * 100),
+      };
+    };
+
+    const newTaskId = '77777777-7777-4777-8777-777777777779';
+
+    server.use(
+      http.get('/api/v1/tasks/assignees', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: [
+            {
+              id: EMP_ID,
+              employeeCode: 'BST-10003',
+              firstName: 'Mehedi',
+              lastName: 'Alam',
+              fullName: 'Mehedi Alam',
+              employmentStatus: 'active',
+              department: { id: DEPT_ID, name: 'Engineering' },
+              designation: { id: 'des-1', title: 'Engineer' },
+            },
+          ],
+          meta: null,
+        }),
+      ),
+      http.post('/api/v1/tasks', async ({ request }) => {
+        const body = (await request.json()) as Record<string, unknown>;
+        calls.creates.push(body);
+        return HttpResponse.json(
+          {
+            success: true,
+            message: 'Task created successfully',
+            data: {
+              id: newTaskId,
+              title: String(body.title),
+              description: null,
+              priority: String(body.priority ?? 'medium'),
+              dueDate: null,
+              assignmentType: 'individual',
+              requiresReview: false,
+              status: 'active',
+              department: { id: DEPT_ID, name: 'Engineering' },
+              team: null,
+              creator: { id: 'user-emp', displayName: 'Mehedi Alam' },
+              progress: { done: 0, total: 1 },
+              subTaskProgress: calcProgress(),
+              subTasks: subTaskStore,
+              assignments: [
+                {
+                  id: ASG_1_ID,
+                  status: 'todo',
+                  employee: { id: EMP_ID, employeeCode: 'BST-10003', fullName: 'Mehedi Alam' },
+                },
+              ],
+              createdAt: '2026-12-01T13:00:00.000Z',
+            },
+            meta: null,
+          },
+          { status: 201 },
+        );
+      }),
+      http.get(`/api/v1/tasks/${newTaskId}`, () =>
+        HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: {
+            id: newTaskId,
+            title: 'Ship sub-task tracker',
+            description: null,
+            priority: 'medium',
+            dueDate: null,
+            assignmentType: 'individual',
+            requiresReview: false,
+            status: 'active',
+            department: { id: DEPT_ID, name: 'Engineering' },
+            team: null,
+            creator: { id: 'user-emp', displayName: 'Mehedi Alam' },
+            progress: { done: 0, total: 1 },
+            subTaskProgress: calcProgress(),
+            subTasks: subTaskStore,
+            assignments: [
+              {
+                id: ASG_1_ID,
+                status: 'todo',
+                employee: { id: EMP_ID, employeeCode: 'BST-10003', fullName: 'Mehedi Alam' },
+              },
+            ],
+            createdAt: '2026-12-01T13:00:00.000Z',
+          },
+          meta: null,
+        }),
+      ),
+      http.get(`/api/v1/tasks/${newTaskId}/sub-tasks`, () =>
+        HttpResponse.json({
+          success: true,
+          message: 'Sub-tasks retrieved',
+          data: {
+            items: subTaskStore,
+            progress: calcProgress(),
+          },
+          meta: null,
+        }),
+      ),
+      http.post(`/api/v1/tasks/${newTaskId}/sub-tasks`, async ({ request }) => {
+        const body = (await request.json()) as { title: string };
+        const added = {
+          id: `sub-${subTaskStore.length + 1}`,
+          taskId: newTaskId,
+          title: body.title,
+          description: null,
+          status: 'PENDING' as const,
+          creator: { id: 'user-emp', displayName: 'Mehedi Alam' },
+          completedAt: null,
+          createdAt: '2026-12-01T13:02:00.000Z',
+          updatedAt: '2026-12-01T13:02:00.000Z',
+        };
+        subTaskStore.push(added);
+        return HttpResponse.json(
+          {
+            success: true,
+            message: 'Sub-task created successfully',
+            data: {
+              ...added,
+              progress: calcProgress(),
+            },
+            meta: null,
+          },
+          { status: 201 },
+        );
+      }),
+      http.patch(`/api/v1/tasks/${newTaskId}/sub-tasks/:subTaskId`, async ({ params, request }) => {
+        const body = (await request.json()) as { status?: 'PENDING' | 'IN_PROGRESS' | 'COMPLETED' };
+        const target = subTaskStore.find((s) => s.id === params.subTaskId)!;
+        if (body.status) {
+          target.status = body.status;
+          target.completedAt = body.status === 'COMPLETED' ? '2026-12-01T13:03:00.000Z' : null;
+        }
+        return HttpResponse.json({
+          success: true,
+          message: 'Sub-task updated successfully',
+          data: {
+            ...target,
+            progress: calcProgress(),
+          },
+          meta: null,
+        });
+      }),
+    );
+
+    render(
+      <QueryProvider>
+        <AuthProvider
+          initialSession={{
+            user: {
+              id: 'user-emp',
+              username: 'mehedi',
+              email: 'mehedi@bistech.io',
+              name: 'Mehedi Alam',
+              accountStatus: 'active',
+            },
+            employeeId: EMP_ID,
+            roles: ['employee'],
+            permissions: {
+              'task.create.self': 'own',
+              'task.assign': 'org',
+              'task.read': 'team',
+            },
+            csrfToken: 'csrf-7',
+          }}
+        >
+          <TasksDashboard />
+        </AuthProvider>
+      </QueryProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Fix payment webhook')).toBeInTheDocument();
+    });
+
+    // Create task with 2 initial sub-tasks
+    await user.click(screen.getByRole('button', { name: /create task/i }));
+    const modal = await screen.findByRole('dialog', { name: /create task/i });
+    await user.type(within(modal).getByLabelText(/task name/i), 'Ship sub-task tracker');
+    await user.click(within(modal).getByRole('checkbox', { name: /Mehedi Alam/i }));
+
+    const subInput = within(modal).getByLabelText(/new initial sub-task title/i);
+    await user.type(subInput, 'Design API contract');
+    await user.click(within(modal).getByRole('button', { name: /^add$/i }));
+    await user.type(subInput, 'Implement service');
+    await user.click(within(modal).getByRole('button', { name: /^add$/i }));
+
+    await user.click(within(modal).getByRole('button', { name: /^create task$/i }));
+
+    await waitFor(() => {
+      expect(calls.creates).toHaveLength(1);
+      expect(calls.creates[0]).toMatchObject({
+        title: 'Ship sub-task tracker',
+        subTasks: [
+          { title: 'Design API contract', status: 'PENDING' },
+          { title: 'Implement service', status: 'PENDING' },
+        ],
+      });
+      expect(screen.getByText('0/2 (0%)')).toBeInTheDocument();
+    });
+
+    // Open task drawer and verify top progress bar + add & complete sub-tasks
+    await user.click(screen.getByText('Ship sub-task tracker'));
+    const drawer = await screen.findByRole('dialog', {
+      name: /Task details: Ship sub-task tracker/i,
+    });
+
+    expect(within(drawer).getByText(/Sub-Task Progress \(0 \/ 2 completed\)/i)).toBeInTheDocument();
+
+    // Assignee adds a 3rd sub-task
+    await user.type(within(drawer).getByLabelText(/new sub-task title/i), 'Verify progress bar');
+    await user.click(within(drawer).getByRole('button', { name: /add sub-task/i }));
+
+    await waitFor(() => {
+      expect(within(drawer).getByText(/Sub-Task Progress \(0 \/ 3 completed\)/i)).toBeInTheDocument();
+    });
+
+    // Complete 2 of 3 sub-tasks -> 67% in both drawer top bar and table row
+    await user.click(within(drawer).getByRole('checkbox', { name: /Toggle sub-task Design API contract/i }));
+    await user.click(within(drawer).getByRole('checkbox', { name: /Toggle sub-task Implement service/i }));
+
+    await waitFor(() => {
+      expect(within(drawer).getByText(/Sub-Task Progress \(2 \/ 3 completed\)/i)).toBeInTheDocument();
+      expect(within(drawer).getByText('67%')).toBeInTheDocument();
+      expect(screen.getByText('2/3 (67%)')).toBeInTheDocument();
     });
   });
 });
