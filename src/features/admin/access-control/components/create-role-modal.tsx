@@ -452,12 +452,12 @@ export function CreateRoleModal({
                                       isChecked && 'role-perm-row-checked',
                                     )}
                                   >
-                                    <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
+                                    <label className="relative flex min-w-0 flex-1 cursor-pointer items-start gap-3">
                                       <input
                                         type="checkbox"
                                         checked={isChecked}
                                         onChange={() => togglePermission(item)}
-                                        className="sr-only"
+                                        className="sr-only left-2 top-2"
                                       />
                                       <span
                                         aria-hidden="true"
