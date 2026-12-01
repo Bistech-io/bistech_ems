@@ -563,6 +563,7 @@ export function AttendanceDashboard() {
       });
       setSelectedDateKey(record.workDate || todayKey);
       await loadBoard(viewYear, viewMonth);
+      window.dispatchEvent(new CustomEvent('ems:attendance-updated'));
     } catch (err) {
       if (err instanceof ApiError) {
         if (err.code === 'ALREADY_CHECKED_IN') {
@@ -599,6 +600,7 @@ export function AttendanceDashboard() {
       });
       setSelectedDateKey(record.workDate || todayKey);
       await loadBoard(viewYear, viewMonth);
+      window.dispatchEvent(new CustomEvent('ems:attendance-updated'));
     } catch (err) {
       if (err instanceof ApiError) {
         if ((err.code as string) === 'ALREADY_CHECKED_OUT') {
