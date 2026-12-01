@@ -223,18 +223,23 @@ export function CreateTaskModal({
             : basePayload,
           makeKey(),
         );
-        for (const extraAssigneeId of assigneeIds.slice(1)) {
-          latest = await assignTaskEmployee(latest.id, extraAssigneeId);
-        }
-        const createdSubTasks: SubTaskItem[] = [];
-        for (const sub of queuedSubTasks) {
-          const createdSub = await createTaskSubTask(latest.id, sub);
-          createdSubTasks.push(createdSub);
-          latest = {
-            ...latest,
-            subTasks: [...createdSubTasks],
-            subTaskProgress: createdSub.progress,
-          };
+        try {
+          for (const extraAssigneeId of assigneeIds.slice(1)) {
+            latest = await assignTaskEmployee(latest.id, extraAssigneeId);
+          }
+          const createdSubTasks: SubTaskItem[] = [];
+          for (const sub of queuedSubTasks) {
+            const createdSub = await createTaskSubTask(latest.id, sub);
+            createdSubTasks.push(createdSub);
+            latest = {
+              ...latest,
+              subTasks: [...createdSubTasks],
+              subTaskProgress: createdSub.progress,
+            };
+          }
+        } catch (fallbackErr) {
+          onCreated(latest);
+          throw fallbackErr;
         }
         created = latest;
       }
