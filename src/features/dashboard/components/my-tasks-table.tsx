@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { CheckSquare, Plus } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { CreateTaskModal } from '@/features/tasks/components/create-task-modal';
 import { TaskDetailDrawer } from '@/features/tasks/components/task-detail-drawer';
 import type { TaskCommentItem, TaskItem } from '@/features/tasks/types';
@@ -51,11 +51,25 @@ export function MyTasksTable({ tasks }: MyTasksTableProps) {
   const canManage = activeRole === 'super_admin' || activeRole === 'dept_head';
 
   const [filter, setFilter] = useState<FilterTab>('all');
-  const [localTasks, setLocalTasks] = useState<EmployeeTaskItem[]>(tasks);
+  const [addedTasks, setAddedTasks] = useState<EmployeeTaskItem[]>([]);
+  const [statusOverrides, setStatusOverrides] = useState<Record<string, TaskAssignmentStatus>>({});
+  const [taskUpdates, setTaskUpdates] = useState<Record<string, Partial<EmployeeTaskItem>>>({});
+  const [cancelledIds, setCancelledIds] = useState<Record<string, boolean>>({});
   const [selectedTaskItem, setSelectedTaskItem] = useState<TaskItem | null>(null);
   const [selectedTaskStatus, setSelectedTaskStatus] = useState<TaskAssignmentStatus>('todo');
   const [commentsMap, setCommentsMap] = useState<Record<string, TaskCommentItem[]>>({});
   const [createOpen, setCreateOpen] = useState(false);
+
+  const localTasks = useMemo(() => {
+    const combined = [...addedTasks, ...tasks];
+    return combined
+      .filter((t) => !cancelledIds[t.id])
+      .map((t) => ({
+        ...t,
+        ...(taskUpdates[t.id] ?? {}),
+        status: statusOverrides[t.id] ?? t.status,
+      }));
+  }, [addedTasks, tasks, cancelledIds, taskUpdates, statusOverrides]);
 
   const filteredTasks = localTasks.filter((task) => {
     if (filter === 'open') return task.status !== 'done';
@@ -224,7 +238,7 @@ export function MyTasksTable({ tasks }: MyTasksTableProps) {
         employees={[]}
         onClose={() => setCreateOpen(false)}
         onCreated={(created) => {
-          setLocalTasks((prev) => [
+          setAddedTasks((prev) => [
             {
               id: created.id,
               title: created.title,
@@ -248,32 +262,27 @@ export function MyTasksTable({ tasks }: MyTasksTableProps) {
         canManageTask={canManage}
         canAssignEmployees={canManage}
         currentUserName={currentUserName}
+        currentEmployeeId={session?.employeeId ?? null}
         employees={[]}
         comments={selectedTaskItem ? (commentsMap[selectedTaskItem.id] ?? []) : []}
         onClose={() => setSelectedTaskItem(null)}
         onStatusChanged={(taskId, nextStatus) => {
           if (nextStatus === 'cancelled') return;
           setSelectedTaskStatus(nextStatus);
-          setLocalTasks((prev) =>
-            prev.map((t) => (t.id === taskId ? { ...t, status: nextStatus } : t)),
-          );
+          setStatusOverrides((prev) => ({ ...prev, [taskId]: nextStatus }));
         }}
         onTaskUpdated={(updated) => {
-          setLocalTasks((prev) =>
-            prev.map((t) =>
-              t.id === updated.id
-                ? {
-                    ...t,
-                    title: updated.title,
-                    priority: updated.priority,
-                    dueDate: updated.dueDate ?? t.dueDate,
-                  }
-                : t,
-            ),
-          );
+          setTaskUpdates((prev) => ({
+            ...prev,
+            [updated.id]: {
+              title: updated.title,
+              priority: updated.priority,
+              ...(updated.dueDate ? { dueDate: updated.dueDate } : {}),
+            },
+          }));
         }}
         onTaskCancelled={(taskId) => {
-          setLocalTasks((prev) => prev.filter((t) => t.id !== taskId));
+          setCancelledIds((prev) => ({ ...prev, [taskId]: true }));
           setSelectedTaskItem(null);
         }}
         onTaskAssignedToEmployee={() => {}}

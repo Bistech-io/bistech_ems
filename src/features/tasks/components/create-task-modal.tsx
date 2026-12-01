@@ -44,7 +44,7 @@ export function CreateTaskModal({
     canAssignOthers ? 'individual' : 'self',
   );
   const [assigneeId, setAssigneeId] = useState('');
-  const [requiresReview, setRequiresReview] = useState(true);
+  const [requiresReview, setRequiresReview] = useState(canAssignOthers);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -55,7 +55,7 @@ export function CreateTaskModal({
     setDueDate('');
     setAssignmentType(canAssignOthers ? 'individual' : 'self');
     setAssigneeId('');
-    setRequiresReview(true);
+    setRequiresReview(canAssignOthers);
     setErrorMessage(null);
   }
 
@@ -238,7 +238,10 @@ export function CreateTaskModal({
                         <button
                           key={opt.id}
                           type="button"
-                          onClick={() => setAssignmentType(opt.id)}
+                          onClick={() => {
+                            setAssignmentType(opt.id);
+                            setRequiresReview(opt.id === 'individual');
+                          }}
                           className={cn(
                             'rounded-xl border px-3 py-2 text-xs font-medium transition-colors',
                             assignmentType === opt.id

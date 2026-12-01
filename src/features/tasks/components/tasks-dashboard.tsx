@@ -17,14 +17,19 @@ import {
 } from 'lucide-react';
 import { fetchDepartments, fetchEmployees } from '@/features/employees/api';
 import type { DepartmentOption, EmployeeItem } from '@/features/employees/types';
+import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
+import { can } from '@/lib/auth/permissions';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import {
+  assignTaskEmployee,
   fetchCompanyAndSummaryOverview,
   fetchDepartmentTaskBoard,
   fetchMyTasks,
+  fetchTaskById,
   fetchTasks,
   fetchTeamTaskBoard,
+  updateTaskAssignmentStatus,
 } from '../api';
 import type {
   CompanyOverviewMetrics,
@@ -56,12 +61,17 @@ export function TasksDashboard() {
   const currentEmployeeId = session?.employeeId ?? null;
   const currentUserName = session?.user.name ?? user?.name ?? 'Team Member';
 
-  const isSuperAdmin = activeRole === 'super_admin';
+  const isSuperAdmin =
+    activeRole === 'super_admin' || can(user, 'task.read', 'org') || can(user, 'task.manage', 'org');
   const isHrManager = activeRole === 'hr_manager';
-  const isDeptHead = activeRole === 'dept_head';
+  const isDeptHead =
+    activeRole === 'dept_head' ||
+    (!isSuperAdmin && (can(user, 'task.manage', 'department') || can(user, 'task.assign', 'department')));
 
-  const canAssignOthers = isSuperAdmin || isDeptHead || isHrManager;
-  const canManageAll = isSuperAdmin || isDeptHead;
+  const canAssignOthers =
+    isSuperAdmin || isDeptHead || isHrManager || can(user, 'task.assign', 'department');
+  const canManageAll =
+    isSuperAdmin || isDeptHead || can(user, 'task.manage', 'department');
 
   const [activeTab, setActiveTab] = useState<TaskViewTab>('current');
   const [allTasks, setAllTasks] = useState<TaskItem[]>([]);
@@ -72,6 +82,8 @@ export function TasksDashboard() {
   const [departments, setDepartments] = useState<DepartmentOption[]>([]);
   const [companyOverview, setCompanyOverview] = useState<CompanyOverviewMetrics | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const [actionError, setActionError] = useState<string | null>(null);
+  const [updatingInlineTaskId, setUpdatingInlineTaskId] = useState<string | null>(null);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [priorityFilter, setPriorityFilter] = useState<TaskPriority | ''>('');
@@ -105,9 +117,9 @@ export function TasksDashboard() {
       .then(([tasksList, myList, deptList, teamList, empList, deptOpts, overview]) => {
         if (cancelled) return;
         setAllTasks(tasksList);
-        setMyTasks(myList.length > 0 ? myList : tasksList);
-        setDepartmentBoardTasks(deptList.length > 0 ? deptList : tasksList);
-        setTeamBoardTasks(teamList.length > 0 ? teamList : tasksList);
+        setMyTasks(myList);
+        setDepartmentBoardTasks(deptList);
+        setTeamBoardTasks(teamList);
         setEmployees(empList);
         setDepartments(deptOpts);
         setCompanyOverview(overview);
@@ -133,6 +145,10 @@ export function TasksDashboard() {
           : null;
         if (own) return own.status;
         return task.assignments[0].status;
+      }
+
+      if (task.boardStatus) {
+        return task.boardStatus;
       }
 
       if (task.progress.total > 0 && task.progress.done >= task.progress.total) {
@@ -266,27 +282,87 @@ export function TasksDashboard() {
     setTeamBoardTasks((prev) => [enriched, ...prev]);
   }
 
-  function handleStatusChanged(taskId: string, nextStatus: TaskAssignmentStatus) {
+  function handleStatusChanged(
+    taskId: string,
+    nextStatus: TaskAssignmentStatus,
+    assignmentId?: string,
+  ) {
     setTaskStatusMap((prev) => ({
       ...prev,
       [taskId]: nextStatus,
     }));
 
-    const updateProgress = (list: TaskItem[]) =>
-      list.map((t) => {
-        if (t.id !== taskId) return t;
-        const total = Math.max(1, t.progress.total);
-        const done = nextStatus === 'done' ? total : 0;
-        return {
-          ...t,
-          progress: { done, total },
-        };
+    const updateTaskEntry = (t: TaskItem): TaskItem => {
+      if (t.id !== taskId) return t;
+      const updatedAssignments = t.assignments?.map((asg, index) => {
+        if (assignmentId ? asg.id === assignmentId : index === 0) {
+          return { ...asg, status: nextStatus };
+        }
+        return asg;
       });
+      const activeAsgs = (updatedAssignments ?? []).filter((a) => a.status !== 'cancelled');
+      const total = Math.max(1, activeAsgs.length || t.progress.total);
+      const done =
+        updatedAssignments && updatedAssignments.length > 0
+          ? activeAsgs.filter((a) => a.status === 'done').length
+          : nextStatus === 'done'
+            ? total
+            : 0;
+      return {
+        ...t,
+        boardStatus: nextStatus,
+        assignments: updatedAssignments,
+        progress: { done, total },
+      };
+    };
 
-    setAllTasks(updateProgress);
-    setMyTasks(updateProgress);
-    setDepartmentBoardTasks(updateProgress);
-    setTeamBoardTasks(updateProgress);
+    const updateList = (list: TaskItem[]) => list.map(updateTaskEntry);
+
+    setAllTasks(updateList);
+    setMyTasks(updateList);
+    setDepartmentBoardTasks(updateList);
+    setTeamBoardTasks(updateList);
+    setSelectedTask((prev) => (prev && prev.id === taskId ? updateTaskEntry(prev) : prev));
+  }
+
+  async function handleInlineStatusChange(task: TaskItem, nextStatus: TaskAssignmentStatus) {
+    if (updatingInlineTaskId) return;
+    setActionError(null);
+    setUpdatingInlineTaskId(task.id);
+
+    try {
+      let targetTask = task;
+      let targetAssignmentId =
+        (currentEmployeeId
+          ? targetTask.assignments?.find((a) => a.employee.id === currentEmployeeId)?.id
+          : undefined) ?? targetTask.assignments?.[0]?.id;
+
+      if (!targetAssignmentId) {
+        targetTask = await fetchTaskById(task.id);
+        handleTaskUpdated(targetTask);
+        targetAssignmentId =
+          (currentEmployeeId
+            ? targetTask.assignments?.find((a) => a.employee.id === currentEmployeeId)?.id
+            : undefined) ?? targetTask.assignments?.[0]?.id;
+      }
+
+      if (!targetAssignmentId) {
+        throw new Error('Assign an employee to this task before changing status.');
+      }
+
+      const res = await updateTaskAssignmentStatus(task.id, targetAssignmentId, nextStatus);
+      handleStatusChanged(task.id, res.status ?? nextStatus, targetAssignmentId);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setActionError(err.message || getErrorMessageForCode(err.code));
+      } else if (err instanceof Error && err.message) {
+        setActionError(err.message);
+      } else {
+        setActionError('Failed to save task status.');
+      }
+    } finally {
+      setUpdatingInlineTaskId(null);
+    }
   }
 
   function handleTaskUpdated(updated: TaskItem) {
@@ -308,7 +384,15 @@ export function TasksDashboard() {
     const apply = (list: TaskItem[]) =>
       list.map((t) =>
         t.id === taskId
-          ? { ...t, status: 'cancelled' as const, cancelReason: reason }
+          ? {
+              ...t,
+              status: 'cancelled' as const,
+              cancelReason: reason,
+              assignments: t.assignments?.map((a) => ({
+                ...a,
+                status: 'cancelled' as const,
+              })),
+            }
           : t,
       );
 
@@ -323,37 +407,16 @@ export function TasksDashboard() {
     );
   }
 
-  function handleTaskAssignedToEmployee(taskId: string, employee: EmployeeItem) {
+  async function handleTaskAssignedToEmployee(taskId: string, employee: EmployeeItem) {
+    setActionError(null);
+    const updatedTask = await assignTaskEmployee(taskId, employee.id);
+
     setTaskAssigneeOverrideMap((prev) => ({
       ...prev,
       [taskId]: employee,
     }));
 
-    const apply = (list: TaskItem[]) =>
-      list.map((t) =>
-        t.id === taskId
-          ? {
-              ...t,
-              assignmentType: 'individual' as const,
-              department: employee.department,
-              assignments: [
-                {
-                  id: `asg-${employee.id}`,
-                  status: deriveTaskStatus(t),
-                  employee: {
-                    id: employee.id,
-                    employeeCode: employee.employeeCode,
-                    fullName: employee.fullName,
-                  },
-                },
-              ],
-            }
-          : t,
-      );
-
-    setAllTasks(apply);
-    setDepartmentBoardTasks(apply);
-    setTeamBoardTasks(apply);
+    handleTaskUpdated(updatedTask);
   }
 
   function handleCommentAdded(taskId: string, item: TaskCommentItem) {
@@ -540,6 +603,15 @@ export function TasksDashboard() {
         </div>
       </div>
 
+      {actionError && (
+        <div
+          role="alert"
+          className="rounded-2xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-4 py-3 text-xs text-[#FCA5A5]"
+        >
+          {actionError}
+        </div>
+      )}
+
       {/* Main Tasks Table */}
       <section className="overflow-hidden rounded-3xl border border-[#23302B] bg-[#131A17]">
         {isLoading ? (
@@ -574,6 +646,7 @@ export function TasksDashboard() {
                   const firstAssignee =
                     assignedOverride?.fullName ??
                     task.assignments?.[0]?.employee.fullName ??
+                    task.assigneeNames?.[0] ??
                     null;
 
                   return (
@@ -621,10 +694,17 @@ export function TasksDashboard() {
                             <UserCheck className="h-3.5 w-3.5 shrink-0 text-[#4CAF7D]" />
                             <select
                               value={assignedOverride?.id ?? ''}
-                              onChange={(e) => {
+                              onChange={async (e) => {
                                 const emp = employees.find((x) => x.id === e.target.value);
-                                if (emp) {
-                                  handleTaskAssignedToEmployee(task.id, emp);
+                                if (!emp) return;
+                                try {
+                                  await handleTaskAssignedToEmployee(task.id, emp);
+                                } catch (err) {
+                                  if (err instanceof ApiError) {
+                                    setActionError(err.message || getErrorMessageForCode(err.code));
+                                  } else {
+                                    setActionError('Failed to assign task.');
+                                  }
                                 }
                               }}
                               aria-label={`Assign ${task.title}`}
@@ -686,9 +766,10 @@ export function TasksDashboard() {
                         {activeTab === 'admin_full' && isSuperAdmin ? (
                           <select
                             value={status}
+                            disabled={updatingInlineTaskId === task.id}
                             onChange={(e) =>
-                              handleStatusChanged(
-                                task.id,
+                              handleInlineStatusChange(
+                                task,
                                 e.target.value as TaskAssignmentStatus,
                               )
                             }
@@ -756,13 +837,19 @@ export function TasksDashboard() {
         }
         canAssignEmployees={canAssignOthers}
         currentUserName={currentUserName}
+        currentEmployeeId={currentEmployeeId}
         employees={employees}
         comments={selectedTask ? (taskCommentsMap[selectedTask.id] ?? []) : []}
         onClose={() => setSelectedTask(null)}
         onStatusChanged={handleStatusChanged}
         onTaskUpdated={handleTaskUpdated}
         onTaskCancelled={handleTaskCancelled}
-        onTaskAssignedToEmployee={handleTaskAssignedToEmployee}
+        onTaskAssignedToEmployee={(taskId, employee) => {
+          setTaskAssigneeOverrideMap((prev) => ({
+            ...prev,
+            [taskId]: employee,
+          }));
+        }}
         onCommentAdded={handleCommentAdded}
       />
     </motion.div>

@@ -59,6 +59,8 @@ export interface TaskItem {
     done: number;
     total: number;
   };
+  boardStatus?: TaskAssignmentStatus;
+  assigneeNames?: string[];
   assignments?: TaskAssignmentItem[];
   createdAt: string;
   updatedAt?: string;

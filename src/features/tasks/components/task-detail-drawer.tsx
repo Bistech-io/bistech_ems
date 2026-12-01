@@ -20,6 +20,7 @@ import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
 import { useRegisterRightDrawer } from '@/lib/ui/right-drawer';
 import { cn } from '@/lib/utils';
 import {
+  assignTaskEmployee,
   cancelTask,
   fetchTaskById,
   fetchTaskComments,
@@ -99,13 +100,18 @@ interface TaskDetailDrawerProps {
   canManageTask: boolean;
   canAssignEmployees: boolean;
   currentUserName: string;
+  currentEmployeeId?: string | null;
   employees: EmployeeItem[];
   comments: TaskCommentItem[];
   onClose: () => void;
-  onStatusChanged: (taskId: string, nextStatus: TaskAssignmentStatus) => void;
+  onStatusChanged: (
+    taskId: string,
+    nextStatus: TaskAssignmentStatus,
+    assignmentId?: string,
+  ) => void;
   onTaskUpdated: (updated: TaskItem) => void;
   onTaskCancelled: (taskId: string, reason: string) => void;
-  onTaskAssignedToEmployee: (taskId: string, employee: EmployeeItem) => void;
+  onTaskAssignedToEmployee: (taskId: string, employee: EmployeeItem) => Promise<void> | void;
   onCommentAdded: (taskId: string, item: TaskCommentItem) => void;
 }
 
@@ -115,6 +121,7 @@ export function TaskDetailDrawer({
   canManageTask,
   canAssignEmployees,
   currentUserName,
+  currentEmployeeId,
   employees,
   comments,
   onClose,
@@ -145,6 +152,7 @@ export function TaskDetailDrawer({
 
   // Dept Head / Super Admin Assign Employee state
   const [assignEmployeeId, setAssignEmployeeId] = useState('');
+  const [isAssigning, setIsAssigning] = useState(false);
   const [assignNotice, setAssignNotice] = useState<string | null>(null);
 
   // Edit Task fields (Super Admin / Dept Head / Creator)
@@ -199,6 +207,16 @@ export function TaskDetailDrawer({
           setDraftPriority(full.priority);
           setDraftDueDate(full.dueDate ?? '');
           setDraftRequiresReview(full.requiresReview);
+          const ownAsg = currentEmployeeId
+            ? full.assignments?.find((a) => a.employee.id === currentEmployeeId)
+            : undefined;
+          const authoritativeStatus =
+            full.status === 'cancelled'
+              ? 'cancelled'
+              : (ownAsg?.status ?? full.assignments?.[0]?.status);
+          if (authoritativeStatus) {
+            setSelectedStatus(authoritativeStatus);
+          }
         }
       })
       .catch(() => {
@@ -221,7 +239,7 @@ export function TaskDetailDrawer({
       clearTimeout(initTimer);
       cancelled = true;
     };
-  }, [task, currentStatus]);
+  }, [task, currentStatus, currentEmployeeId]);
 
   useEffect(() => {
     if (!task) return;
@@ -239,16 +257,64 @@ export function TaskDetailDrawer({
 
   async function handleUpdateStatus(nextStatus: TaskAssignmentStatus) {
     if (!activeTask || isUpdatingStatus) return;
+
+    const prevStatus = selectedStatus;
     setSelectedStatus(nextStatus);
     setIsUpdatingStatus(true);
     setStatusFeedback(null);
-
-    const firstAssignmentId = activeTask.assignments?.[0]?.id;
+    setErrorMessage(null);
 
     try {
-      await updateTaskAssignmentStatus(activeTask.id, firstAssignmentId, nextStatus);
-      onStatusChanged(activeTask.id, nextStatus);
-      setStatusFeedback(`Task status updated to ${ASSIGNMENT_STATUS_STYLES[nextStatus].label}.`);
+      let resolvedTask = activeTask;
+      let targetAssignmentId =
+        (currentEmployeeId
+          ? resolvedTask.assignments?.find((a) => a.employee.id === currentEmployeeId)?.id
+          : undefined) ?? resolvedTask.assignments?.[0]?.id;
+
+      if (!targetAssignmentId) {
+        resolvedTask = await fetchTaskById(activeTask.id);
+        setDetailedTask(resolvedTask);
+        targetAssignmentId =
+          (currentEmployeeId
+            ? resolvedTask.assignments?.find((a) => a.employee.id === currentEmployeeId)?.id
+            : undefined) ?? resolvedTask.assignments?.[0]?.id;
+      }
+
+      if (!targetAssignmentId) {
+        throw new Error('Assign this task to an employee before changing assignment status.');
+      }
+
+      const updatedResult = await updateTaskAssignmentStatus(
+        activeTask.id,
+        targetAssignmentId,
+        nextStatus,
+      );
+
+      const persistedStatus = updatedResult.status ?? nextStatus;
+      setSelectedStatus(persistedStatus);
+      setDetailedTask((prev) =>
+        prev
+          ? {
+              ...prev,
+              assignments: prev.assignments?.map((a) =>
+                a.id === targetAssignmentId ? { ...a, status: persistedStatus } : a,
+              ),
+            }
+          : prev,
+      );
+      onStatusChanged(activeTask.id, persistedStatus, targetAssignmentId);
+      setStatusFeedback(
+        `Task status updated to ${ASSIGNMENT_STATUS_STYLES[persistedStatus].label}.`,
+      );
+    } catch (err) {
+      setSelectedStatus(prevStatus);
+      if (err instanceof ApiError) {
+        setErrorMessage(err.message || getErrorMessageForCode(err.code));
+      } else if (err instanceof Error && err.message) {
+        setErrorMessage(err.message);
+      } else {
+        setErrorMessage('Failed to update task status. Please try again.');
+      }
     } finally {
       setIsUpdatingStatus(false);
     }
@@ -260,15 +326,19 @@ export function TaskDetailDrawer({
 
     setIsSendingReview(true);
     setReviewSentNotice(null);
+    setErrorMessage(null);
 
     try {
-      await submitTaskReviewRequest(activeTask.id, {
+      const res = await submitTaskReviewRequest(activeTask.id, {
         targetRole: reviewTarget,
         note: reviewNote.trim() || undefined,
       });
 
-      onStatusChanged(activeTask.id, 'in_review');
-      setSelectedStatus('in_review');
+      if (res.assignmentStatus === 'in_review' || reviewTarget === 'dept_head') {
+        const nextSt = res.assignmentStatus ?? 'in_review';
+        onStatusChanged(activeTask.id, nextSt);
+        setSelectedStatus(nextSt);
+      }
 
       const targetLabel =
         reviewTarget === 'dept_head' ? 'Department Head' : 'Assignee';
@@ -285,6 +355,12 @@ export function TaskDetailDrawer({
 
       setReviewNote('');
       setReviewSentNotice(`Review request sent to ${targetLabel}.`);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setErrorMessage(err.message || getErrorMessageForCode(err.code));
+      } else {
+        setErrorMessage('Failed to send review request. Please try again.');
+      }
     } finally {
       setIsSendingReview(false);
     }
@@ -296,54 +372,58 @@ export function TaskDetailDrawer({
     if (!activeTask || !trimmed || isPostingComment) return;
 
     setIsPostingComment(true);
+    setErrorMessage(null);
 
     try {
-      await postTaskComment(activeTask.id, {
+      const created = await postTaskComment(activeTask.id, {
         kind: entryKind,
         body: trimmed,
       });
 
       onCommentAdded(activeTask.id, {
-        id: `cmt-${Date.now()}`,
-        authorName: currentUserName,
+        id: created.id,
+        authorName: created.author?.displayName ?? currentUserName,
         kind: entryKind,
-        body: trimmed,
-        createdAt: 'Just now',
+        body: created.body,
+        createdAt: created.createdAt.slice(0, 10),
       });
       setEntryBody('');
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setErrorMessage(err.message || getErrorMessageForCode(err.code));
+      } else {
+        setErrorMessage('Failed to post comment. Please try again.');
+      }
     } finally {
       setIsPostingComment(false);
     }
   }
 
-  function handleAssignToEmployee(e: FormEvent) {
+  async function handleAssignToEmployee(e: FormEvent) {
     e.preventDefault();
-    if (!activeTask || !assignEmployeeId) return;
+    if (!activeTask || !assignEmployeeId || isAssigning) return;
     const targetEmp = employees.find((emp) => emp.id === assignEmployeeId);
     if (!targetEmp) return;
 
-    onTaskAssignedToEmployee(activeTask.id, targetEmp);
-    setDetailedTask((prev) =>
-      prev
-        ? {
-            ...prev,
-            assignmentType: 'individual',
-            assignments: [
-              ...(prev.assignments ?? []),
-              {
-                id: `asg-${Date.now()}`,
-                status: 'todo',
-                employee: {
-                  id: targetEmp.id,
-                  employeeCode: targetEmp.employeeCode,
-                  fullName: targetEmp.fullName,
-                },
-              },
-            ],
-          }
-        : prev,
-    );
-    setAssignNotice(`Assigned to ${targetEmp.fullName} (${targetEmp.employeeCode}).`);
+    setIsAssigning(true);
+    setAssignNotice(null);
+    setErrorMessage(null);
+
+    try {
+      const updated = await assignTaskEmployee(activeTask.id, targetEmp.id);
+      setDetailedTask(updated);
+      onTaskUpdated(updated);
+      await onTaskAssignedToEmployee(activeTask.id, targetEmp);
+      setAssignNotice(`Assigned to ${targetEmp.fullName} (${targetEmp.employeeCode}).`);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setErrorMessage(err.message || getErrorMessageForCode(err.code));
+      } else {
+        setErrorMessage('Failed to assign task. Please try again.');
+      }
+    } finally {
+      setIsAssigning(false);
+    }
   }
 
   async function handleSaveTaskEdits(e: FormEvent) {
@@ -373,18 +453,7 @@ export function TaskDetailDrawer({
       if (err instanceof ApiError) {
         setErrorMessage(err.message || getErrorMessageForCode(err.code));
       } else {
-        // Apply locally so Super Admin / Dept Head edits reflect smoothly
-        const merged: TaskItem = {
-          ...activeTask,
-          title: draftTitle.trim(),
-          description: draftDescription.trim() || null,
-          priority: draftPriority,
-          dueDate: draftDueDate || null,
-          requiresReview: draftRequiresReview,
-        };
-        setDetailedTask(merged);
-        onTaskUpdated(merged);
-        setEditMode(false);
+        setErrorMessage('Failed to save task changes. Please try again.');
       }
     } finally {
       setIsSavingEdit(false);
@@ -407,8 +476,7 @@ export function TaskDetailDrawer({
       if (err instanceof ApiError) {
         setErrorMessage(err.message || getErrorMessageForCode(err.code));
       } else {
-        onTaskCancelled(activeTask.id, reason);
-        setShowCancelBox(false);
+        setErrorMessage('Failed to cancel task. Please try again.');
       }
     } finally {
       setIsCancelling(false);
@@ -706,10 +774,11 @@ export function TaskDetailDrawer({
                       </select>
                       <button
                         type="submit"
-                        disabled={!assignEmployeeId}
-                        className="h-9 rounded-xl bg-[#2E8B57] px-3.5 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:opacity-50"
+                        disabled={!assignEmployeeId || isAssigning}
+                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2E8B57] px-3.5 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:opacity-50"
                       >
-                        Assign
+                        {isAssigning && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        <span>Assign</span>
                       </button>
                     </div>
                     {assignNotice && (

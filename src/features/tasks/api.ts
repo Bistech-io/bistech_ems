@@ -84,7 +84,47 @@ const cancelTaskResponseSchema = successEnvelopeSchema(
     cancelledAssignmentsCount: z.number().optional(),
   }),
 );
-const genericActionResponseSchema = successEnvelopeSchema(z.unknown());
+const assignmentStatusUpdateResponseSchema = successEnvelopeSchema(
+  z.object({
+    id: z.string(),
+    status: z.enum([
+      'todo',
+      'in_progress',
+      'in_review',
+      'changes_requested',
+      'done',
+      'cancelled',
+    ]),
+    startedAt: z.string().nullable().optional(),
+    completedAt: z.string().nullable().optional(),
+    updatedAt: z.string().optional(),
+  }),
+);
+const reviewRequestResponseSchema = successEnvelopeSchema(
+  z.object({
+    taskId: z.string(),
+    targetRole: z.enum(['assignee', 'dept_head']),
+    notifiedCount: z.number(),
+    assignmentStatus: z
+      .enum(['todo', 'in_progress', 'in_review', 'changes_requested', 'done', 'cancelled'])
+      .optional(),
+  }),
+);
+const createdCommentResponseSchema = successEnvelopeSchema(
+  z.object({
+    id: z.string(),
+    taskId: z.string(),
+    body: z.string(),
+    author: z
+      .object({
+        id: z.string().optional(),
+        displayName: z.string().optional(),
+        email: z.string().optional(),
+      })
+      .optional(),
+    createdAt: z.string(),
+  }),
+);
 
 export async function fetchTasks(params?: ListTasksParams): Promise<TaskItem[]> {
   const search = new URLSearchParams();
@@ -222,16 +262,9 @@ export async function fetchDepartmentTaskBoard(
       assignmentType: 'individual',
       requiresReview: false,
       status: 'active',
-      progress: { done: card.status === 'done' ? 1 : 0, total: 1 },
-      assignments: card.assignees.map((name, idx) => ({
-        id: `${card.id}-asg-${idx}`,
-        status: card.status,
-        employee: {
-          id: `${card.id}-emp-${idx}`,
-          employeeCode: '',
-          fullName: name,
-        },
-      })),
+      progress: { done: card.status === 'done' ? 1 : 0, total: Math.max(1, card.assignees.length) },
+      boardStatus: card.status,
+      assigneeNames: card.assignees,
       createdAt: card.dueDate ?? '2026-11-23T00:00:00.000Z',
     }));
   } catch {
@@ -255,16 +288,9 @@ export async function fetchTeamTaskBoard(teamId?: string | null): Promise<TaskIt
       assignmentType: 'team',
       requiresReview: false,
       status: 'active',
-      progress: { done: card.status === 'done' ? 1 : 0, total: 1 },
-      assignments: card.assignees.map((name, idx) => ({
-        id: `${card.id}-asg-${idx}`,
-        status: card.status,
-        employee: {
-          id: `${card.id}-emp-${idx}`,
-          employeeCode: '',
-          fullName: name,
-        },
-      })),
+      progress: { done: card.status === 'done' ? 1 : 0, total: Math.max(1, card.assignees.length) },
+      boardStatus: card.status,
+      assigneeNames: card.assignees,
       createdAt: card.dueDate ?? '2026-11-23T00:00:00.000Z',
     }));
   } catch {
@@ -335,24 +361,30 @@ export async function cancelTask(
   return res.data;
 }
 
+export async function assignTaskEmployee(
+  taskId: string,
+  assigneeId: string,
+): Promise<TaskItem> {
+  const res = await apiRequest(`/tasks/${taskId}/assign`, {
+    method: 'POST',
+    body: { assigneeId },
+    schema: taskSingleResponseSchema,
+  });
+  return res.data;
+}
+
 export async function updateTaskAssignmentStatus(
   taskId: string,
-  assignmentId: string | undefined,
+  assignmentId: string,
   status: TaskAssignmentStatus,
   note?: string,
-): Promise<void> {
-  if (assignmentId) {
-    try {
-      await apiRequest(`/tasks/${taskId}/assignments/${assignmentId}/status`, {
-        method: 'PATCH',
-        body: { status, note },
-        schema: genericActionResponseSchema,
-      });
-      return;
-    } catch {
-      // Fallback if assignment status sub-endpoint is not deployed yet
-    }
-  }
+) {
+  const res = await apiRequest(`/tasks/${taskId}/assignments/${assignmentId}/status`, {
+    method: 'PATCH',
+    body: { status, ...(note ? { note } : {}) },
+    schema: assignmentStatusUpdateResponseSchema,
+  });
+  return res.data;
 }
 
 export async function submitTaskReviewRequest(
@@ -362,16 +394,13 @@ export async function submitTaskReviewRequest(
     targetEmployeeId?: string;
     note?: string;
   },
-): Promise<void> {
-  try {
-    await apiRequest(`/tasks/${taskId}/review`, {
-      method: 'POST',
-      body: payload,
-      schema: genericActionResponseSchema,
-    });
-  } catch {
-    // Fallback if review request sub-endpoint is not deployed yet
-  }
+) {
+  const res = await apiRequest(`/tasks/${taskId}/review`, {
+    method: 'POST',
+    body: payload,
+    schema: reviewRequestResponseSchema,
+  });
+  return res.data;
 }
 
 export async function postTaskComment(
@@ -380,16 +409,13 @@ export async function postTaskComment(
     kind: 'comment' | 'suggestion';
     body: string;
   },
-): Promise<void> {
-  try {
-    await apiRequest(`/tasks/${taskId}/comments`, {
-      method: 'POST',
-      body: payload,
-      schema: genericActionResponseSchema,
-    });
-  } catch {
-    // Fallback if task comments sub-endpoint is not deployed yet
-  }
+) {
+  const res = await apiRequest(`/tasks/${taskId}/comments`, {
+    method: 'POST',
+    body: payload,
+    schema: createdCommentResponseSchema,
+  });
+  return res.data;
 }
 
 const companyDashboardMetricsSchema = z.object({
