@@ -42,7 +42,7 @@ export function StatCard({
   return (
     <div className="flex flex-col justify-between rounded-3xl border border-[#23302B] bg-[#131A17] p-5 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2E8B57]/50 hover:bg-[#1A2420]/70">
       <div className="flex items-center justify-between gap-2">
-        <span className="text-[11px] font-semibold tracking-wider text-[#A3B3AC] uppercase">
+        <span className="text-[12.5px] font-semibold tracking-wider text-[#A3B3AC] uppercase">
           {label}
         </span>
         <span
@@ -77,7 +77,7 @@ export function StatCard({
             {badgeText ? (
               <span
                 className={cn(
-                  'rounded-full px-2.5 py-0.5 text-[11px] font-semibold',
+                  'rounded-full px-2.5 py-0.5 text-[12.5px] font-semibold',
                   BADGE_TONE_CLASSES[badgeTone],
                 )}
               >

@@ -476,7 +476,7 @@ export function EmployeeDashboard() {
                             <span className="font-mono font-medium text-[#4CAF7D]">
                               {log.action}
                             </span>
-                            <span className="text-[11px] text-[#6E8078]">
+                            <span className="text-[12.5px] text-[#6E8078]">
                               {log.actorName ?? 'System'}
                             </span>
                           </div>
@@ -846,7 +846,7 @@ export function EmployeeDashboard() {
                             </span>
                             <div>
                               <p className="text-sm font-semibold text-[#F0F5F2]">{mod.label}</p>
-                              <p className="text-[11px] text-[#6E8078]">{mod.groupLabel}</p>
+                              <p className="text-[12.5px] text-[#6E8078]">{mod.groupLabel}</p>
                             </div>
                           </div>
                           <ArrowUpRight className="h-4 w-4 text-[#6E8078] transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#4CAF7D]" />
@@ -873,10 +873,10 @@ export function EmployeeDashboard() {
                       {permissionEntries.map(([permKey, scope]) => (
                         <span
                           key={permKey}
-                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#23302B] bg-[#0B0F0E] px-2.5 py-1.5 text-[11px] text-[#F0F5F2]"
+                          className="inline-flex items-center gap-1.5 rounded-xl border border-[#23302B] bg-[#0B0F0E] px-2.5 py-1.5 text-[12.5px] text-[#F0F5F2]"
                         >
                           <code className="font-mono text-[#4CAF7D]">{permKey}</code>
-                          <span className="rounded bg-[#1F5C3A]/45 px-1.5 py-0.5 text-[9px] font-semibold uppercase text-[#4CAF7D]">
+                          <span className="rounded bg-[#1F5C3A]/45 px-1.5 py-0.5 text-[11px] font-semibold uppercase text-[#4CAF7D]">
                             {scope}
                           </span>
                         </span>

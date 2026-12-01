@@ -330,7 +330,7 @@ export function CreateRoleModal({
                       className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3.5 text-sm text-[#F0F5F2] placeholder-[#6E8078] focus:border-[#4CAF7D] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                     />
                     {normalizedSlug && (
-                      <p className="mt-1.5 text-[11px] text-[#6E8078]">
+                      <p className="mt-1.5 text-[12.5px] text-[#6E8078]">
                         Role key:{' '}
                         <code className="rounded bg-[#1A2420] px-1.5 py-0.5 font-mono text-[#4CAF7D]">
                           {normalizedSlug}
@@ -364,7 +364,7 @@ export function CreateRoleModal({
                       <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-[#A3B3AC]">
                         Permissions Checklist
                       </h3>
-                      <p className="mt-0.5 text-[11px] text-[#6E8078]">
+                      <p className="mt-0.5 text-[12.5px] text-[#6E8078]">
                         Selected permissions are granted to this role ({selectedCount} of{' '}
                         {permissionCatalog.length} selected)
                       </p>
@@ -374,7 +374,7 @@ export function CreateRoleModal({
                       <button
                         type="button"
                         onClick={handleSelectAll}
-                        className="rounded-lg border border-[#23302B] bg-[#1A2420] px-2.5 py-1 text-[11px] font-medium text-[#A3B3AC] hover:border-[#2E8B57]/60 hover:text-[#F0F5F2]"
+                        className="rounded-lg border border-[#23302B] bg-[#1A2420] px-2.5 py-1 text-[12.5px] font-medium text-[#A3B3AC] hover:border-[#2E8B57]/60 hover:text-[#F0F5F2]"
                       >
                         Select All
                       </button>
@@ -382,7 +382,7 @@ export function CreateRoleModal({
                         type="button"
                         onClick={handleClearAll}
                         disabled={selectedCount === 0}
-                        className="rounded-lg border border-[#23302B] bg-[#0B0F0E] px-2.5 py-1 text-[11px] font-medium text-[#6E8078] hover:text-[#F0F5F2] disabled:opacity-40"
+                        className="rounded-lg border border-[#23302B] bg-[#0B0F0E] px-2.5 py-1 text-[12.5px] font-medium text-[#6E8078] hover:text-[#F0F5F2] disabled:opacity-40"
                       >
                         Clear
                       </button>
@@ -426,14 +426,14 @@ export function CreateRoleModal({
                                 <span className="text-xs font-semibold text-[#F0F5F2]">
                                   {category}
                                 </span>
-                                <span className="rounded-full bg-[#131A17] px-2 py-0.5 text-[10px] font-medium text-[#A3B3AC]">
+                                <span className="rounded-full bg-[#131A17] px-2 py-0.5 text-[11.5px] font-medium text-[#A3B3AC]">
                                   {categorySelectedCount}/{items.length}
                                 </span>
                               </div>
                               <button
                                 type="button"
                                 onClick={() => toggleCategory(items)}
-                                className="text-[11px] font-medium text-[#4CAF7D] hover:underline"
+                                className="text-[12.5px] font-medium text-[#4CAF7D] hover:underline"
                               >
                                 {allCategorySelected ? 'Unselect group' : 'Select group'}
                               </button>
@@ -475,11 +475,11 @@ export function CreateRoleModal({
                                           <span className="role-perm-title text-xs font-medium text-[#F0F5F2]">
                                             {item.label}
                                           </span>
-                                          <code className="role-perm-key rounded bg-[#131A17] px-1.5 py-0.5 font-mono text-[10px] text-[#4CAF7D]">
+                                          <code className="role-perm-key rounded bg-[#131A17] px-1.5 py-0.5 font-mono text-[11.5px] text-[#4CAF7D]">
                                             {item.key}
                                           </code>
                                         </div>
-                                        <p className="role-perm-desc mt-0.5 text-[11px] text-[#6E8078]">
+                                        <p className="role-perm-desc mt-0.5 text-[12.5px] text-[#6E8078]">
                                           {item.description}
                                         </p>
                                       </div>
@@ -495,7 +495,7 @@ export function CreateRoleModal({
                                             e.target.value as ScopeLevel,
                                           )
                                         }
-                                        className="h-7 shrink-0 rounded-lg border border-[#2E8B57]/40 bg-[#131A17] px-2 text-[11px] font-medium text-[#4CAF7D] focus:border-[#4CAF7D] focus:outline-none"
+                                        className="h-7 shrink-0 rounded-lg border border-[#2E8B57]/40 bg-[#131A17] px-2 text-[12.5px] font-medium text-[#4CAF7D] focus:border-[#4CAF7D] focus:outline-none"
                                       >
                                         {SCOPE_LEVELS.map((level) => (
                                           <option key={level} value={level}>

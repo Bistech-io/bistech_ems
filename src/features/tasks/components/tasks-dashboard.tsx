@@ -941,7 +941,7 @@ export function TasksDashboard() {
               <div>
                 <label
                   htmlFor="old-data-from-date"
-                  className="mb-1 block text-[11px] font-medium text-[#A3B3AC]"
+                  className="mb-1 block text-[12.5px] font-medium text-[#A3B3AC]"
                 >
                   From Date
                 </label>
@@ -956,7 +956,7 @@ export function TasksDashboard() {
               <div>
                 <label
                   htmlFor="old-data-to-date"
-                  className="mb-1 block text-[11px] font-medium text-[#A3B3AC]"
+                  className="mb-1 block text-[12.5px] font-medium text-[#A3B3AC]"
                 >
                   To Date
                 </label>
@@ -1087,20 +1087,20 @@ export function TasksDashboard() {
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span
                           className={cn(
-                            'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
+                            'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px] font-semibold',
                             priorityStyle.badge,
                           )}
                         >
                           <span className={cn('h-1.5 w-1.5 rounded-full', priorityStyle.dot)} />
                           {priorityStyle.label}
                         </span>
-                        <span className="rounded-full border border-[#23302B] bg-[#1A2420] px-2 py-0.5 text-[10.5px] font-medium text-[#A3B3AC] capitalize">
+                        <span className="rounded-full border border-[#23302B] bg-[#1A2420] px-2 py-0.5 text-[11.5px] font-medium text-[#A3B3AC] capitalize">
                           {task.assignmentType}
                         </span>
                         {task.requiresReview && (
                           <span
                             title="Requires review"
-                            className="inline-flex items-center gap-1 rounded-full border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-2 py-0.5 text-[10.5px] font-medium text-[#4CAF7D]"
+                            className="inline-flex items-center gap-1 rounded-full border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-2 py-0.5 text-[11.5px] font-medium text-[#4CAF7D]"
                           >
                             <ShieldCheck className="h-3 w-3" />
                             Review
@@ -1127,7 +1127,7 @@ export function TasksDashboard() {
                             }
                             aria-label={`Change status for ${task.title}`}
                             className={cn(
-                              'cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-semibold outline-none',
+                              'cursor-pointer rounded-full border px-2.5 py-1 text-[12.5px] font-semibold outline-none',
                               statusStyle.badge,
                             )}
                           >
@@ -1153,7 +1153,7 @@ export function TasksDashboard() {
                         ) : (
                           <span
                             className={cn(
-                              'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap',
+                              'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12.5px] font-semibold whitespace-nowrap',
                               statusStyle.badge,
                             )}
                           >
@@ -1184,7 +1184,7 @@ export function TasksDashboard() {
                           }
                         }}
                       >
-                        <div className="flex items-center gap-1 text-[10px] font-semibold tracking-wide text-[#6E8078] uppercase">
+                        <div className="flex items-center gap-1 text-[11.5px] font-semibold tracking-wide text-[#6E8078] uppercase">
                           <UserCheck className="h-3 w-3 text-[#4CAF7D]" />
                           <span>{activeTab === 'dept_assign' ? 'Assign To' : 'Assignee'}</span>
                         </div>
@@ -1205,7 +1205,7 @@ export function TasksDashboard() {
                               }
                             }}
                             aria-label={`Assign ${task.title}`}
-                            className="mt-1 h-7 w-full rounded-lg border border-[#23302B] bg-[#131A17] px-1.5 text-[11px] font-medium text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+                            className="mt-1 h-7 w-full rounded-lg border border-[#23302B] bg-[#131A17] px-1.5 text-[12.5px] font-medium text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
                           >
                             <option value="">Assign employee...</option>
                             {employees
@@ -1229,7 +1229,7 @@ export function TasksDashboard() {
 
                       {/* Assigned By */}
                       <div className="rounded-xl border border-[#23302B]/70 bg-[#0B0F0E]/50 px-2.5 py-2">
-                        <div className="flex items-center gap-1 text-[10px] font-semibold tracking-wide text-[#6E8078] uppercase">
+                        <div className="flex items-center gap-1 text-[11.5px] font-semibold tracking-wide text-[#6E8078] uppercase">
                           <User className="h-3 w-3 text-[#4CAF7D]" />
                           <span>Assigned By</span>
                         </div>
@@ -1240,7 +1240,7 @@ export function TasksDashboard() {
 
                       {/* Department / Team Scope */}
                       <div className="rounded-xl border border-[#23302B]/70 bg-[#0B0F0E]/50 px-2.5 py-2">
-                        <div className="flex items-center gap-1 text-[10px] font-semibold tracking-wide text-[#6E8078] uppercase">
+                        <div className="flex items-center gap-1 text-[11.5px] font-semibold tracking-wide text-[#6E8078] uppercase">
                           {task.team ? (
                             <Users className="h-3 w-3 text-[#4CAF7D]" />
                           ) : (
@@ -1255,7 +1255,7 @@ export function TasksDashboard() {
 
                       {/* Due Date */}
                       <div className="rounded-xl border border-[#23302B]/70 bg-[#0B0F0E]/50 px-2.5 py-2">
-                        <div className="flex items-center gap-1 text-[10px] font-semibold tracking-wide text-[#6E8078] uppercase">
+                        <div className="flex items-center gap-1 text-[11.5px] font-semibold tracking-wide text-[#6E8078] uppercase">
                           <Calendar
                             className={cn(
                               'h-3 w-3',
@@ -1266,12 +1266,12 @@ export function TasksDashboard() {
                         </div>
                         <div
                           className={cn(
-                            'mt-0.5 truncate font-mono text-[11.5px] font-semibold',
+                            'mt-0.5 truncate font-mono text-[12.5px] font-semibold',
                             overdue ? 'text-[#EF4444]' : 'text-[#F0F5F2]',
                           )}
                         >
                           {task.dueDate ?? '—'}
-                          {overdue && <span className="ml-1 font-sans text-[10px]">(Late)</span>}
+                          {overdue && <span className="ml-1 font-sans text-[11.5px]">(Late)</span>}
                         </div>
                       </div>
                     </div>
@@ -1283,13 +1283,13 @@ export function TasksDashboard() {
                       <SubTaskProgressBar progress={task.subTaskProgress} variant="card" />
                     ) : (
                       <div className="rounded-2xl border border-[#23302B]/80 bg-[#0B0F0E]/60 px-3.5 py-2.5">
-                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                        <div className="flex items-center justify-between gap-2 text-[12.5px]">
                           <span className="font-medium text-[#A3B3AC]">
                             {task.progress.total > 1 ? lifecycle.label : 'Task Progress'}
                           </span>
                           <span
                             className={cn(
-                              'rounded-full px-2 py-0.5 font-mono text-[11px] font-bold',
+                              'rounded-full px-2 py-0.5 font-mono text-[12.5px] font-bold',
                               lifecycle.pillClass,
                             )}
                           >

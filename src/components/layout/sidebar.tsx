@@ -22,7 +22,6 @@ import {
   type NavItem,
 } from '@/config/navigation';
 import { useSignOut } from '@/features/auth/hooks';
-import { getRoleLabel } from '@/lib/auth/permissions';
 import { useAuth } from '@/providers/auth-provider';
 import { useTheme } from '@/providers/theme-provider';
 import { cn } from '@/lib/utils';
@@ -56,7 +55,7 @@ function isItemOrChildActive(pathname: string, item: NavItem): boolean {
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { user, activeRole } = useAuth();
+  const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { signOut, isPending: isSigningOut } = useSignOut();
 
@@ -128,16 +127,13 @@ export function Sidebar() {
                   transition={{ duration: SIDEBAR_LABEL_DURATION, ease: SIDEBAR_EASE }}
                   className="flex flex-col overflow-hidden whitespace-nowrap"
                 >
-                  <span className="font-brand flex items-baseline gap-1.5 leading-none">
+                  <span className="font-brand flex items-center gap-1.5 leading-none">
                     <span className="brand-wordmark text-[18px] font-bold tracking-[0.04em]">
-                      BisTech
+                      bistech
                     </span>
-                    <span className="rounded-md border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-1.5 py-0.5 text-[10px] font-bold tracking-[0.12em] text-[#4CAF7D]">
+                    <span className="rounded-md border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-1.5 py-0.5 text-[11.5px] font-bold tracking-[0.12em] text-[#4CAF7D]">
                       EMS
                     </span>
-                  </span>
-                  <span className="text-[11px] font-medium text-[#6E8078]">
-                    {activeRole ? getRoleLabel(activeRole) : 'Workspace'}
                   </span>
                 </motion.div>
               )}
@@ -192,7 +188,7 @@ export function Sidebar() {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: SIDEBAR_LABEL_DURATION, ease: SIDEBAR_EASE }}
-                  className="px-3 text-[10px] font-semibold tracking-[0.08em] text-[#6E8078] uppercase whitespace-nowrap"
+                  className="px-3 text-[11.5px] font-semibold tracking-[0.08em] text-[#6E8078] uppercase whitespace-nowrap"
                 >
                   {group.label}
                 </motion.p>
@@ -328,7 +324,7 @@ export function Sidebar() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: SIDEBAR_LABEL_DURATION, ease: SIDEBAR_EASE }}
-              className="px-3 text-[10px] font-semibold tracking-[0.08em] text-[#6E8078] uppercase whitespace-nowrap"
+              className="px-3 text-[11.5px] font-semibold tracking-[0.08em] text-[#6E8078] uppercase whitespace-nowrap"
             >
               Account
             </motion.p>

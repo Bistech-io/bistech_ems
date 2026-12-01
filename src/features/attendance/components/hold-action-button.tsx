@@ -278,7 +278,7 @@ export function HoldActionButton({
         role="status"
         aria-live="polite"
         className={cn(
-          'pr-1 text-[11px] font-medium transition-colors duration-150',
+          'pr-1 text-[12.5px] font-medium transition-colors duration-150',
           showEarlyHint
             ? 'text-[#F59E0B]'
             : isHolding

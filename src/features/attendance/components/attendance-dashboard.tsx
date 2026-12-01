@@ -755,7 +755,7 @@ export function AttendanceDashboard() {
                   )}
                 </p>
                 {!isWaitingForData && isOfficeNetworkVerified && (
-                  <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#2E8B57]/35 bg-[#1F5C3A]/25 px-2.5 py-0.5 text-[11px] font-medium text-[#4CAF7D]">
+                  <div className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-[#2E8B57]/35 bg-[#1F5C3A]/25 px-2.5 py-0.5 text-[12.5px] font-medium text-[#4CAF7D]">
                     <Wifi className="h-3 w-3" />
                     <span>Office Network Verified</span>
                   </div>
@@ -921,7 +921,7 @@ export function AttendanceDashboard() {
                     </div>
                     <span
                       className={cn(
-                        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium capitalize',
+                        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium capitalize',
                         log.status === 'present' &&
                           'border-[#2E8B57]/40 bg-[#1F5C3A]/40 text-[#4CAF7D]',
                         log.status === 'late' &&
@@ -963,7 +963,7 @@ export function AttendanceDashboard() {
             <div>
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <p className="text-[11px] font-semibold tracking-[0.06em] text-[#4CAF7D] uppercase">
+                  <p className="text-[12.5px] font-semibold tracking-[0.06em] text-[#4CAF7D] uppercase">
                     {isViewingToday ? "Today's Check-In Status" : 'Selected Day Status'}
                   </p>
                   <h3 className="mt-0.5 min-h-[28px] font-heading text-lg font-semibold text-[#F0F5F2]">
@@ -996,7 +996,7 @@ export function AttendanceDashboard() {
               {/* 4-Tile Metrics: Check-In | Check-Out | Punctuality | Worked Stopwatch */}
               <div className="mt-4 grid grid-cols-2 gap-3">
                 <div className="rounded-2xl border border-[#23302B]/80 bg-[#0B0F0E]/75 p-3.5">
-                  <span className="text-[11px] text-[#6E8078]">Check-In Time</span>
+                  <span className="text-[12.5px] text-[#6E8078]">Check-In Time</span>
                   <p className="mt-1 min-h-[24px] font-heading text-base font-semibold text-[#F0F5F2]">
                     {isWaitingForData ? (
                       <span className="inline-block h-5 w-16 animate-pulse rounded bg-[#1A2420]" />
@@ -1007,7 +1007,7 @@ export function AttendanceDashboard() {
                 </div>
 
                 <div className="rounded-2xl border border-[#23302B]/80 bg-[#0B0F0E]/75 p-3.5">
-                  <span className="text-[11px] text-[#6E8078]">Check-Out Time</span>
+                  <span className="text-[12.5px] text-[#6E8078]">Check-Out Time</span>
                   <p className="mt-1 min-h-[24px] font-heading text-base font-semibold text-[#F0F5F2]">
                     {isWaitingForData ? (
                       <span className="inline-block h-5 w-16 animate-pulse rounded bg-[#1A2420]" />
@@ -1018,7 +1018,7 @@ export function AttendanceDashboard() {
                 </div>
 
                 <div className="rounded-2xl border border-[#23302B]/80 bg-[#0B0F0E]/75 p-3.5">
-                  <span className="text-[11px] text-[#6E8078]">Punctuality</span>
+                  <span className="text-[12.5px] text-[#6E8078]">Punctuality</span>
                   <p className="mt-1 min-h-[24px] font-heading text-base font-semibold text-[#F0F5F2]">
                     {isWaitingForData ? (
                       <span className="inline-block h-5 w-16 animate-pulse rounded bg-[#1A2420]" />
@@ -1034,7 +1034,7 @@ export function AttendanceDashboard() {
 
                 <div className="rounded-2xl border border-[#23302B]/80 bg-[#0B0F0E]/75 p-3.5">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[11px] text-[#6E8078]">Worked Today</span>
+                    <span className="text-[12.5px] text-[#6E8078]">Worked Today</span>
                     <Timer
                       className={cn(
                         'h-3.5 w-3.5',
@@ -1052,12 +1052,12 @@ export function AttendanceDashboard() {
                     )}
                   </p>
                   {!isWaitingForData && selectedRecord?.checkInIso && stopwatch.isCheckedOut && (
-                    <span className="mt-0.5 block text-[10px] font-medium text-[#4CAF7D]">
+                    <span className="mt-0.5 block text-[11.5px] font-medium text-[#4CAF7D]">
                       Checked out ({selectedRecord.checkOutTime})
                     </span>
                   )}
                   {!isWaitingForData && selectedRecord?.checkInIso && !stopwatch.isCheckedOut && stopwatch.isShiftEnded && (
-                    <span className="mt-0.5 block text-[10px] font-medium text-[#F59E0B]">
+                    <span className="mt-0.5 block text-[11.5px] font-medium text-[#F59E0B]">
                       Shift ended ({format24hTo12h(shiftSettings?.workEnd ?? '18:30')})
                     </span>
                   )}

@@ -87,7 +87,7 @@ export function ConfirmDeleteTaskModal({
                 className="block text-xs text-[#A3B3AC]"
               >
                 To confirm, type{' '}
-                <code className="rounded bg-[#1A2420] px-1.5 py-0.5 font-mono text-[11px] font-semibold text-[#FCA5A5] select-all">
+                <code className="rounded bg-[#1A2420] px-1.5 py-0.5 font-mono text-[12.5px] font-semibold text-[#FCA5A5] select-all">
                   {confirmationPhrase}
                 </code>{' '}
                 below:

@@ -219,7 +219,7 @@ export function AttendanceCalendar({
                 type="button"
                 onClick={() => setMobileMode('grid')}
                 className={cn(
-                  'inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold transition-colors',
+                  'inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[12.5px] font-semibold transition-colors',
                   mobileMode === 'grid'
                     ? 'bg-[#2E8B57] text-[#F0F5F2]'
                     : 'text-[#A3B3AC] hover:text-[#F0F5F2]',
@@ -232,7 +232,7 @@ export function AttendanceCalendar({
                 type="button"
                 onClick={() => setMobileMode('log')}
                 className={cn(
-                  'inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[11px] font-semibold transition-colors',
+                  'inline-flex h-7 items-center gap-1 rounded-lg px-2 text-[12.5px] font-semibold transition-colors',
                   mobileMode === 'log'
                     ? 'bg-[#2E8B57] text-[#F0F5F2]'
                     : 'text-[#A3B3AC] hover:text-[#F0F5F2]',
@@ -292,16 +292,16 @@ export function AttendanceCalendar({
                     </span>
                     <span
                       className={cn(
-                        'rounded-full border px-2 py-0.5 text-[10px] font-semibold',
+                        'rounded-full border px-2 py-0.5 text-[11.5px] font-semibold',
                         style.badge,
                       )}
                     >
                       {style.label}
                     </span>
                   </div>
-                  <div className="mt-2 grid grid-cols-3 gap-2 text-[11px]">
+                  <div className="mt-2 grid grid-cols-3 gap-2 text-[12.5px]">
                     <div>
-                      <span className="block text-[9.5px] text-[#6E8078]">Check In</span>
+                      <span className="block text-[10.5px] text-[#6E8078]">Check In</span>
                       <span
                         className={cn(
                           'font-mono font-semibold',
@@ -312,13 +312,13 @@ export function AttendanceCalendar({
                       </span>
                     </div>
                     <div>
-                      <span className="block text-[9.5px] text-[#6E8078]">Check Out</span>
+                      <span className="block text-[10.5px] text-[#6E8078]">Check Out</span>
                       <span className="font-mono font-medium text-[#F0F5F2]">
                         {rec.checkOutTime ?? '—'}
                       </span>
                     </div>
                     <div className="text-right">
-                      <span className="block text-[9.5px] text-[#6E8078]">Worked</span>
+                      <span className="block text-[10.5px] text-[#6E8078]">Worked</span>
                       <span className="font-mono font-semibold text-[#A3B3AC]">
                         {rec.workedDuration ?? '—'}
                       </span>
@@ -343,7 +343,7 @@ export function AttendanceCalendar({
           {WEEKDAYS.map((day) => (
             <div
               key={day}
-              className="py-1 text-[10px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase sm:text-[11px]"
+              className="py-1 text-[11.5px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase sm:text-[12.5px]"
             >
               <span className="sm:hidden">{day.slice(0, 2)}</span>
               <span className="hidden sm:inline">{day}</span>
@@ -424,7 +424,7 @@ export function AttendanceCalendar({
                     {hasAttendanceMetrics ? (
                       <span
                         className={cn(
-                          'truncate font-mono text-[9.5px] font-semibold leading-none',
+                          'truncate font-mono text-[10.5px] font-semibold leading-none',
                           status === 'late' ? 'text-[#F59E0B]' : 'text-[#4CAF7D]',
                         )}
                       >
@@ -432,18 +432,18 @@ export function AttendanceCalendar({
                           (status === 'late' ? 'Late' : 'In')}
                       </span>
                     ) : status === 'absent' ? (
-                      <span className="text-[9px] font-semibold text-[#EF4444]">Abs</span>
+                      <span className="text-[10.5px] font-semibold text-[#EF4444]">Abs</span>
                     ) : status === 'holiday' ? (
-                      <span className="text-[9px] font-medium text-[#38BDF8]">Hol</span>
+                      <span className="text-[10.5px] font-medium text-[#38BDF8]">Hol</span>
                     ) : status === 'weekend' ? (
-                      <span className="text-[9px] text-[#6E8078]">Off</span>
+                      <span className="text-[10.5px] text-[#6E8078]">Off</span>
                     ) : null}
                   </div>
 
                   {/* Full 3 Short Attendance Metrics on Tablet/Desktop (md+) */}
                   <div className="hidden w-full md:block">
                     {hasAttendanceMetrics ? (
-                      <div className="mt-1.5 w-full space-y-0.5 text-[11px] leading-tight">
+                      <div className="mt-1.5 w-full space-y-0.5 text-[12.5px] leading-tight">
                         <div className="flex items-center justify-between gap-1">
                           <span className="text-[#6E8078]">In</span>
                           <span
@@ -469,23 +469,23 @@ export function AttendanceCalendar({
                         </div>
                       </div>
                     ) : status === 'absent' ? (
-                      <span className="mt-auto block text-[10px] font-semibold tracking-wide text-[#EF4444]">
+                      <span className="mt-auto block text-[11.5px] font-semibold tracking-wide text-[#EF4444]">
                         Absent
                       </span>
                     ) : status === 'holiday' ? (
-                      <span className="mt-auto block text-[10px] font-medium text-[#38BDF8]">
+                      <span className="mt-auto block text-[11.5px] font-medium text-[#38BDF8]">
                         Holiday
                       </span>
                     ) : status === 'weekend' ? (
-                      <span className="mt-auto block text-[10px] font-medium text-[#6E8078]">
+                      <span className="mt-auto block text-[11.5px] font-medium text-[#6E8078]">
                         Off
                       </span>
                     ) : status === 'pending' ? (
-                      <span className="mt-auto block text-[10px] font-medium text-[#A3B3AC]">
+                      <span className="mt-auto block text-[11.5px] font-medium text-[#A3B3AC]">
                         Pending
                       </span>
                     ) : (
-                      <span className="mt-auto block text-[10px] text-[#6E8078]/60">—</span>
+                      <span className="mt-auto block text-[11.5px] text-[#6E8078]/60">—</span>
                     )}
                   </div>
                 </motion.button>
@@ -519,7 +519,7 @@ export function AttendanceCalendar({
       </div>
 
       {/* Legend */}
-      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#23302B]/80 pt-3 text-[11px] text-[#A3B3AC] sm:mt-5 sm:pt-3.5">
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#23302B]/80 pt-3 text-[12.5px] text-[#A3B3AC] sm:mt-5 sm:pt-3.5">
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full bg-[#4CAF7D]" />
           Present

@@ -465,7 +465,7 @@ export function AttendanceQuickPopup() {
                             {/* Cute Top Pill */}
                             <div
                                 className={cn(
-                                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold",
+                                    "inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[12.5px] font-semibold",
                                     isCheckOut
                                         ? "border-[#F59E0B]/35 bg-[#F59E0B]/12 text-[#F59E0B]"
                                         : "border-[#4CAF7D]/35 bg-[#1F5C3A]/35 text-[#4CAF7D]",
@@ -763,7 +763,7 @@ export function AttendanceQuickPopup() {
                             {isIpBlocked && (
                                 <div
                                     role="alert"
-                                    className="mb-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-[#F59E0B]/35 bg-[#F59E0B]/12 px-3 py-2 text-[11px] font-medium text-[#F59E0B]"
+                                    className="mb-3 flex w-full items-center justify-center gap-2 rounded-2xl border border-[#F59E0B]/35 bg-[#F59E0B]/12 px-3 py-2 text-[12.5px] font-medium text-[#F59E0B]"
                                 >
                                     <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
                                     <span>
@@ -777,14 +777,14 @@ export function AttendanceQuickPopup() {
                             {errorMessage && (
                                 <div
                                     role="alert"
-                                    className="mb-3 w-full rounded-2xl border border-[#EF4444]/35 bg-[#EF4444]/12 px-3 py-2 text-[11px] font-medium text-[#FCA5A5]"
+                                    className="mb-3 w-full rounded-2xl border border-[#EF4444]/35 bg-[#EF4444]/12 px-3 py-2 text-[12.5px] font-medium text-[#FCA5A5]"
                                 >
                                     {errorMessage}
                                 </div>
                             )}
 
                             {/* Compact Live Time & Dismiss Row */}
-                            <div className="flex w-full items-center justify-between gap-2 border-t border-[#23302B]/70 pt-3.5 text-[11px]">
+                            <div className="flex w-full items-center justify-between gap-2 border-t border-[#23302B]/70 pt-3.5 text-[12.5px]">
                                 <span className="inline-flex items-center gap-1.5 font-mono text-[#A3B3AC]">
                                     <Clock className="h-3.5 w-3.5 text-[#4CAF7D]" />
                                     <span>{formattedTime}</span>

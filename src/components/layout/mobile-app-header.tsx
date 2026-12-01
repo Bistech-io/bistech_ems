@@ -94,7 +94,7 @@ export function MobileAppHeader() {
             </span>
 
             {designationLabel && (
-              <span className="topbar-designation-pill inline-flex max-w-[210px] items-center gap-1.5 truncate rounded-[10px] px-2.5 py-0.5 text-[11px] font-medium md:max-w-[280px] md:rounded-[11px] md:px-2.5 md:py-1 md:text-[11.5px]">
+              <span className="topbar-designation-pill inline-flex max-w-[210px] items-center gap-1.5 truncate rounded-[10px] px-2.5 py-0.5 text-[12.5px] font-medium md:max-w-[280px] md:rounded-[11px] md:px-2.5 md:py-1 md:text-[12.5px]">
                 <span
                   aria-hidden="true"
                   className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#4CAF7D]"

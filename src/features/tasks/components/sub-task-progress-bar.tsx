@@ -44,7 +44,7 @@ export function SubTaskProgressBar({
             style={{ width: `${percentage}%` }}
           />
         </div>
-        <span className="font-mono text-[11px] font-semibold text-[#A3B3AC]">
+        <span className="font-mono text-[12.5px] font-semibold text-[#A3B3AC]">
           {progress.completed}/{progress.total} ({percentage}%)
         </span>
       </div>
@@ -60,11 +60,11 @@ export function SubTaskProgressBar({
           className,
         )}
       >
-        <div className="flex items-center justify-between gap-2 text-[11px]">
+        <div className="flex items-center justify-between gap-2 text-[12.5px]">
           <span className="font-medium text-[#A3B3AC]">Sub-task Progress</span>
           <span
             className={cn(
-              'rounded-full px-2 py-0.5 font-mono text-[11px] font-bold',
+              'rounded-full px-2 py-0.5 font-mono text-[12.5px] font-bold',
               isComplete
                 ? 'bg-[#1F5C3A]/50 text-[#4CAF7D]'
                 : percentage > 0
@@ -145,7 +145,7 @@ export function SubTaskProgressBar({
         )}
       </div>
 
-      <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-[#A3B3AC]">
+      <div className="mt-2 flex flex-wrap items-center gap-3 text-[12.5px] text-[#A3B3AC]">
         <span className="inline-flex items-center gap-1">
           <span className="h-2 w-2 rounded-full bg-[#4CAF7D]" />
           {progress.completed} Completed

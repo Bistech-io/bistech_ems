@@ -682,7 +682,7 @@ export function TaskDetailDrawer({
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
+                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px] font-semibold',
                       TASK_PRIORITY_STYLES[activeTask.priority].badge,
                     )}
                   >
@@ -697,7 +697,7 @@ export function TaskDetailDrawer({
 
                   <span
                     className={cn(
-                      'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
+                      'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12.5px] font-semibold',
                       ASSIGNMENT_STATUS_STYLES[selectedStatus].badge,
                     )}
                   >
@@ -705,7 +705,7 @@ export function TaskDetailDrawer({
                   </span>
 
                   {activeTask.requiresReview && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-2.5 py-0.5 text-[11px] font-medium text-[#4CAF7D]">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-2.5 py-0.5 text-[12.5px] font-medium text-[#4CAF7D]">
                       <ShieldCheck className="h-3 w-3" />
                       Review Required
                     </span>
@@ -971,7 +971,7 @@ export function TaskDetailDrawer({
                               )
                             }
                             aria-label={`Status for sub-task ${st.title}`}
-                            className="h-7 rounded-lg border border-[#23302B] bg-[#0B0F0E] px-2 text-[11px] text-[#A3B3AC] outline-none focus:border-[#4CAF7D]"
+                            className="h-7 rounded-lg border border-[#23302B] bg-[#0B0F0E] px-2 text-[12.5px] text-[#A3B3AC] outline-none focus:border-[#4CAF7D]"
                           >
                             <option value="PENDING">Pending</option>
                             <option value="IN_PROGRESS">In Progress</option>
@@ -1021,7 +1021,7 @@ export function TaskDetailDrawer({
                         </div>
                         <span
                           className={cn(
-                            'rounded-full border px-2 py-0.5 text-[10px] font-semibold',
+                            'rounded-full border px-2 py-0.5 text-[11.5px] font-semibold',
                             ASSIGNMENT_STATUS_STYLES[asg.status].badge,
                           )}
                         >
@@ -1200,7 +1200,7 @@ export function TaskDetailDrawer({
                   <MessageSquare className="h-3.5 w-3.5" />
                   <span>Suggestions &amp; Comments</span>
                 </h3>
-                <span className="text-[11px] text-[#6E8078]">
+                <span className="text-[12.5px] text-[#6E8078]">
                   {mergedComments.length} {mergedComments.length === 1 ? 'entry' : 'entries'}
                 </span>
               </div>
@@ -1223,7 +1223,7 @@ export function TaskDetailDrawer({
                           </span>
                           <span
                             className={cn(
-                              'rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase',
+                              'rounded-md px-1.5 py-0.5 text-[11.5px] font-semibold uppercase',
                               item.kind === 'suggestion'
                                 ? 'bg-[#38BDF8]/15 text-[#38BDF8]'
                                 : item.kind === 'review_request'
@@ -1234,7 +1234,7 @@ export function TaskDetailDrawer({
                             {item.kind === 'review_request' ? 'Review' : item.kind}
                           </span>
                         </div>
-                        <span className="text-[10px] text-[#6E8078]">{item.createdAt}</span>
+                        <span className="text-[11.5px] text-[#6E8078]">{item.createdAt}</span>
                       </div>
                       <p className="mt-1.5 leading-relaxed text-[#A3B3AC]">{item.body}</p>
                     </div>
@@ -1248,7 +1248,7 @@ export function TaskDetailDrawer({
                     type="button"
                     onClick={() => setEntryKind('comment')}
                     className={cn(
-                      'inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium',
+                      'inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[12.5px] font-medium',
                       entryKind === 'comment'
                         ? 'border-[#2E8B57] bg-[#1F5C3A]/40 text-[#4CAF7D]'
                         : 'border-[#23302B] bg-[#131A17] text-[#A3B3AC]',
@@ -1261,7 +1261,7 @@ export function TaskDetailDrawer({
                     type="button"
                     onClick={() => setEntryKind('suggestion')}
                     className={cn(
-                      'inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium',
+                      'inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[12.5px] font-medium',
                       entryKind === 'suggestion'
                         ? 'border-[#38BDF8]/50 bg-[#38BDF8]/15 text-[#38BDF8]'
                         : 'border-[#23302B] bg-[#131A17] text-[#A3B3AC]',

@@ -219,21 +219,21 @@ export function MyTasksTable({ tasks }: MyTasksTableProps) {
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span
                         className={cn(
-                          'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
+                          'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px] font-semibold',
                           priorityInfo.badgeClass,
                         )}
                       >
                         <span className={cn('h-1.5 w-1.5 rounded-full', priorityInfo.dotClass)} />
                         {priorityInfo.label}
                       </span>
-                      <span className="rounded-full border border-[#23302B] bg-[#1A2420] px-2 py-0.5 text-[10.5px] font-medium text-[#A3B3AC] capitalize">
+                      <span className="rounded-full border border-[#23302B] bg-[#1A2420] px-2 py-0.5 text-[11.5px] font-medium text-[#A3B3AC] capitalize">
                         {task.assignmentType}
                       </span>
                     </div>
 
                     <span
                       className={cn(
-                        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap',
+                        'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12.5px] font-semibold whitespace-nowrap',
                         statusInfo.className,
                       )}
                     >
@@ -254,7 +254,7 @@ export function MyTasksTable({ tasks }: MyTasksTableProps) {
                     </span>
                     <span
                       className={cn(
-                        'inline-flex items-center gap-1 font-mono text-[11.5px] font-semibold whitespace-nowrap',
+                        'inline-flex items-center gap-1 font-mono text-[12.5px] font-semibold whitespace-nowrap',
                         task.isOverdue
                           ? 'text-[#EF4444]'
                           : task.isDueSoon
@@ -270,7 +270,7 @@ export function MyTasksTable({ tasks }: MyTasksTableProps) {
 
                 {/* Eye-Catching Progress Bar */}
                 <div className="mt-3.5 border-t border-[#23302B]/70 pt-3">
-                  <div className="flex items-center justify-between text-[11px]">
+                  <div className="flex items-center justify-between text-[12.5px]">
                     <span className="font-medium text-[#6E8078]">Progress</span>
                     <span className="font-mono font-bold text-[#F0F5F2]">
                       {statusInfo.progressPct}%

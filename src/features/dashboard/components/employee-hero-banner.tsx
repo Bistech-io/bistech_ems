@@ -24,7 +24,7 @@ export function EmployeeHeroBanner({
       <div className="relative z-10 flex flex-col justify-between gap-6 lg:flex-row lg:items-center">
         <div className="max-w-xl">
           <div className="mb-3 flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-[#2E8B57]/40 bg-[#1F5C3A]/60 px-2.5 py-0.5 font-mono text-[11px] font-semibold tracking-wider text-[#4CAF7D] uppercase">
+            <span className="rounded-full border border-[#2E8B57]/40 bg-[#1F5C3A]/60 px-2.5 py-0.5 font-mono text-[12.5px] font-semibold tracking-wider text-[#4CAF7D] uppercase">
               {employee.employeeCode}
             </span>
             <span className="text-xs text-[#6E8078]">•</span>

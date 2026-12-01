@@ -272,10 +272,10 @@ export function BoardDashboard() {
                     aria-hidden="true"
                     className="absolute -top-1.5 left-1/2 h-2.5 w-8 -translate-x-1/2 rounded-[1px] bg-black/15"
                   />
-                  <p className="line-clamp-2 text-[11px] leading-snug text-[#23201b]">
+                  <p className="line-clamp-2 text-[12.5px] leading-snug text-[#23201b]">
                     {comment.body}
                   </p>
-                  <p className="mt-1.5 truncate text-[9px] font-semibold text-[#534d42]">
+                  <p className="mt-1.5 truncate text-[11px] font-semibold text-[#534d42]">
                     — {comment.author.displayName}
                   </p>
                 </button>
@@ -288,7 +288,7 @@ export function BoardDashboard() {
           <button
             type="button"
             onClick={() => setSelectedPostId(post.id)}
-            className="self-end rounded-md border border-[#23302B] bg-[#131A17]/90 px-2.5 py-1 text-[10px] font-semibold text-[#A3B3AC] transition-colors hover:border-[#2E8B57]/60 hover:text-[#F0F5F2]"
+            className="self-end rounded-md border border-[#23302B] bg-[#131A17]/90 px-2.5 py-1 text-[11.5px] font-semibold text-[#A3B3AC] transition-colors hover:border-[#2E8B57]/60 hover:text-[#F0F5F2]"
           >
             +{hiddenCount} more attached {hiddenCount === 1 ? 'note' : 'notes'}
           </button>
@@ -316,13 +316,13 @@ export function BoardDashboard() {
                 onChange={(e) => setQuickReplyText(e.target.value)}
                 placeholder="Write a quick sticky note..."
                 aria-label="Quick sticky note reply"
-                className="h-7 flex-1 rounded bg-white/80 px-2 text-[11px] text-[#23201b] placeholder-[#6B6456] focus:outline-none"
+                className="h-7 flex-1 rounded bg-white/80 px-2 text-[12.5px] text-[#23201b] placeholder-[#6B6456] focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={isSubmittingQuickReply || !quickReplyText.trim()}
                 aria-label="Post quick sticky note"
-                className="inline-flex h-7 items-center gap-1 rounded bg-[#2E8B57] px-2.5 text-[10px] font-semibold text-white hover:bg-[#349960] disabled:opacity-50"
+                className="inline-flex h-7 items-center gap-1 rounded bg-[#2E8B57] px-2.5 text-[11.5px] font-semibold text-white hover:bg-[#349960] disabled:opacity-50"
               >
                 {isSubmittingQuickReply ? (
                   <Loader2 className="h-3 w-3 animate-spin" />
@@ -507,7 +507,7 @@ export function BoardDashboard() {
                             />
 
                             <div className="flex items-center justify-between gap-2 border-b border-[#E5DEC9] pb-2.5">
-                              <span className="rounded bg-[#DC2626]/12 px-2.5 py-0.5 text-[11px] font-bold uppercase tracking-[0.14em] text-[#B91C1C]">
+                              <span className="rounded bg-[#DC2626]/12 px-2.5 py-0.5 text-[12.5px] font-bold uppercase tracking-[0.14em] text-[#B91C1C]">
                                 Official Notice
                               </span>
                               <span className="paper-ink-muted text-xs font-medium">
@@ -533,7 +533,7 @@ export function BoardDashboard() {
                                   setQuickReplyPostId(isQuickReplying ? null : post.id);
                                   setQuickReplyText('');
                                 }}
-                                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-black/5 px-2.5 py-1.5 text-[11px] font-semibold text-[#1F5C3A] transition-colors hover:bg-black/10"
+                                className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-black/5 px-2.5 py-1.5 text-[12.5px] font-semibold text-[#1F5C3A] transition-colors hover:bg-black/10"
                               >
                                 <MessageSquarePlus className="h-3.5 w-3.5" />
                                 Stick reply
@@ -590,7 +590,7 @@ export function BoardDashboard() {
                             <div>
                               <div className="flex items-center justify-between gap-1.5">
                                 <span
-                                  className="rounded px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wider"
+                                  className="rounded px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wider"
                                   style={{
                                     backgroundColor: stickyPalette.badgeBg,
                                     color: stickyPalette.badgeText,
@@ -598,7 +598,7 @@ export function BoardDashboard() {
                                 >
                                   {post.kind === 'issue' ? 'Issue' : 'Opinion'}
                                 </span>
-                                <span className="sticky-ink-muted text-[10px] font-medium">
+                                <span className="sticky-ink-muted text-[11.5px] font-medium">
                                   {formatShortDate(post.createdAt)}
                                 </span>
                               </div>
@@ -611,7 +611,7 @@ export function BoardDashboard() {
                               </p>
                             </div>
 
-                            <div className="sticky-ink-muted mt-3 flex items-center justify-between gap-1 border-t border-black/10 pt-2 text-[10px]">
+                            <div className="sticky-ink-muted mt-3 flex items-center justify-between gap-1 border-t border-black/10 pt-2 text-[11.5px]">
                               <span className="truncate font-medium">
                                 — <strong className="sticky-ink">{post.submitter.displayName}</strong>
                               </span>
@@ -622,7 +622,7 @@ export function BoardDashboard() {
                                   setQuickReplyPostId(isQuickReplying ? null : post.id);
                                   setQuickReplyText('');
                                 }}
-                                className="inline-flex shrink-0 items-center gap-1 rounded bg-black/8 px-1.5 py-1 text-[10px] font-semibold text-[#23201b] transition-colors hover:bg-black/15"
+                                className="inline-flex shrink-0 items-center gap-1 rounded bg-black/8 px-1.5 py-1 text-[11.5px] font-semibold text-[#23201b] transition-colors hover:bg-black/15"
                               >
                                 <MessageSquarePlus className="h-3 w-3" />
                                 Reply
