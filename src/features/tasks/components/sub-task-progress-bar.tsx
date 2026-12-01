@@ -1,21 +1,29 @@
 'use client';
 
+import { motion } from 'framer-motion';
 import type { SubTaskProgress } from '../types';
 import { cn } from '@/lib/utils';
 
 interface SubTaskProgressBarProps {
   progress: SubTaskProgress;
-  variant?: 'compact' | 'detailed';
+  variant?: 'compact' | 'detailed' | 'card';
   className?: string;
 }
 
-/** Displays live sub-task completion percentage and counts as an accessible progress bar. */
+/** Displays live sub-task completion percentage and counts as an accessible, eye-catching progress bar. */
 export function SubTaskProgressBar({
   progress,
   variant = 'compact',
   className,
 }: SubTaskProgressBarProps) {
   const percentage = Math.max(0, Math.min(100, progress.completionPercentage));
+  const inProgressPct =
+    progress.total > 0
+      ? Math.max(
+          0,
+          Math.min(100 - percentage, Math.round((progress.inProgress / progress.total) * 100)),
+        )
+      : 0;
 
   if (variant === 'compact') {
     return (
@@ -26,16 +34,76 @@ export function SubTaskProgressBar({
           aria-valuenow={percentage}
           aria-valuemin={0}
           aria-valuemax={100}
-          className="h-1.5 w-24 overflow-hidden rounded-full bg-[#23302B]"
+          className="task-progress-track h-2 w-28 overflow-hidden rounded-full"
         >
           <div
-            className="h-full rounded-full bg-[#4CAF7D] transition-all duration-300"
+            className={cn(
+              'h-full rounded-full bg-gradient-to-r from-[#2E8B57] via-[#3CA36E] to-[#5EEAD4] transition-all duration-300',
+              percentage > 0 && percentage < 100 && 'task-progress-shimmer',
+            )}
             style={{ width: `${percentage}%` }}
           />
         </div>
-        <span className="font-mono text-[11px] text-[#A3B3AC]">
+        <span className="font-mono text-[11px] font-semibold text-[#A3B3AC]">
           {progress.completed}/{progress.total} ({percentage}%)
         </span>
+      </div>
+    );
+  }
+
+  if (variant === 'card') {
+    const isComplete = percentage === 100;
+    return (
+      <div
+        className={cn(
+          'rounded-2xl border border-[#23302B]/80 bg-[#0B0F0E]/60 px-3.5 py-2.5',
+          className,
+        )}
+      >
+        <div className="flex items-center justify-between gap-2 text-[11px]">
+          <span className="font-medium text-[#A3B3AC]">Sub-task Progress</span>
+          <span
+            className={cn(
+              'rounded-full px-2 py-0.5 font-mono text-[11px] font-bold',
+              isComplete
+                ? 'bg-[#1F5C3A]/50 text-[#4CAF7D]'
+                : percentage > 0
+                  ? 'bg-[#38BDF8]/15 text-[#38BDF8]'
+                  : 'bg-[#1A2420] text-[#A3B3AC]',
+            )}
+          >
+            {progress.completed}/{progress.total} ({percentage}%)
+          </span>
+        </div>
+
+        <div
+          role="progressbar"
+          aria-label="Sub-task completion progress"
+          aria-valuenow={percentage}
+          aria-valuemin={0}
+          aria-valuemax={100}
+          className="task-progress-track mt-2 flex h-2.5 w-full overflow-hidden rounded-full"
+        >
+          {percentage > 0 && (
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${percentage}%` }}
+              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+              className={cn(
+                'h-full rounded-full bg-gradient-to-r from-[#2E8B57] via-[#4CAF7D] to-[#6EE7B7] shadow-[0_0_12px_-1px_rgba(76,175,125,0.65)]',
+                !isComplete && 'task-progress-shimmer',
+              )}
+            />
+          )}
+          {inProgressPct > 0 && (
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${inProgressPct}%` }}
+              transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+              className="h-full bg-gradient-to-r from-[#0EA5E9] to-[#38BDF8] opacity-85"
+            />
+          )}
+        </div>
       </div>
     );
   }
@@ -60,12 +128,21 @@ export function SubTaskProgressBar({
         aria-valuenow={percentage}
         aria-valuemin={0}
         aria-valuemax={100}
-        className="mt-2 h-2.5 w-full overflow-hidden rounded-full bg-[#1A2420]"
+        className="task-progress-track mt-2 flex h-2.5 w-full overflow-hidden rounded-full"
       >
         <div
-          className="h-full rounded-full bg-gradient-to-r from-[#2E8B57] to-[#4CAF7D] transition-all duration-300"
+          className={cn(
+            'h-full rounded-full bg-gradient-to-r from-[#2E8B57] via-[#4CAF7D] to-[#6EE7B7] shadow-[0_0_10px_-1px_rgba(76,175,125,0.55)] transition-all duration-300',
+            percentage > 0 && percentage < 100 && 'task-progress-shimmer',
+          )}
           style={{ width: `${percentage}%` }}
         />
+        {inProgressPct > 0 && (
+          <div
+            className="h-full bg-[#38BDF8]/80 transition-all duration-300"
+            style={{ width: `${inProgressPct}%` }}
+          />
+        )}
       </div>
 
       <div className="mt-2 flex flex-wrap items-center gap-3 text-[11px] text-[#A3B3AC]">

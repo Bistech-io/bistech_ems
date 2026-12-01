@@ -219,7 +219,7 @@ export function MyTeamDashboard() {
           <div className="py-14 text-center text-sm text-[#6E8078]">No team members found.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full table-fixed text-left text-sm">
+            <table className="mobile-card-table w-full table-fixed text-left text-sm">
               <thead>
                 <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[11px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
                   <th className="w-32 px-6 py-4">Code</th>
@@ -229,7 +229,7 @@ export function MyTeamDashboard() {
                   <th className="w-40 px-6 py-4 text-right">Status</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#23302B]/60">
+              <tbody className="divide-y divide-[#23302B]/60 md:divide-y">
                 {teamMembers.map((emp) => {
                   const status = deriveLiveStatus(emp);
                   const style = LIVE_STATUS_STYLES[status];
@@ -240,10 +240,13 @@ export function MyTeamDashboard() {
                       onClick={() => setSelectedMember(emp)}
                       className="cursor-pointer transition-colors hover:bg-[#1A2420]/75"
                     >
-                      <td className="px-6 py-4 font-mono text-xs font-medium text-[#4CAF7D]">
+                      <td
+                        data-label="Code"
+                        className="px-6 py-4 font-mono text-xs font-medium text-[#4CAF7D]"
+                      >
                         {emp.employeeCode}
                       </td>
-                      <td className="px-6 py-4">
+                      <td data-primary="true" className="px-6 py-4">
                         <div className="flex items-center gap-3.5">
                           <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#23302B] bg-[#1A2420] font-heading text-xs font-bold text-[#4CAF7D]">
                             {getInitials(emp.fullName)}
@@ -258,13 +261,19 @@ export function MyTeamDashboard() {
                           </div>
                         </div>
                       </td>
-                      <td className="truncate px-6 py-4 text-xs text-[#A3B3AC]">
+                      <td
+                        data-label="Department"
+                        className="truncate px-6 py-4 text-xs text-[#A3B3AC]"
+                      >
                         {emp.department.name}
                       </td>
-                      <td className="truncate px-6 py-4 text-xs font-medium text-[#F0F5F2]">
+                      <td
+                        data-label="Designation"
+                        className="truncate px-6 py-4 text-xs font-medium text-[#F0F5F2]"
+                      >
                         {emp.designation.title}
                       </td>
-                      <td className="px-6 py-4 text-right">
+                      <td data-label="Status" className="px-6 py-4 text-right">
                         <span
                           className={cn(
                             'inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-medium',
