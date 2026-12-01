@@ -19,6 +19,7 @@ import {
   UserCheck,
   Users,
 } from 'lucide-react';
+import { BangladeshDateInput } from '@/components/ui/bangladesh-date-input';
 import { fetchDepartments } from '@/features/employees/api';
 import type { DepartmentOption, EmployeeItem } from '@/features/employees/types';
 import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
@@ -39,11 +40,13 @@ import {
 } from '../api';
 import type {
   CompanyOverviewMetrics,
+  DeleteOldTasksFilter,
   SubTaskItem,
   SubTaskProgress,
   TaskAssignmentStatus,
   TaskCommentItem,
   TaskItem,
+  TaskOlderThanRange,
   TaskPriority,
 } from '../types';
 import { ConfirmDeleteTaskModal } from './confirm-delete-task-modal';
@@ -140,12 +143,56 @@ function isDateOverdue(dueDate: string | null | undefined, status: TaskAssignmen
   return parsed.getTime() < Date.now();
 }
 
-function isOlderThanTwoMonths(createdAtIso: string): boolean {
+type DeleteOldRangeOption = TaskOlderThanRange | 'custom';
+
+const DELETE_OLD_RANGE_OPTIONS: Array<{
+  id: DeleteOldRangeOption;
+  label: string;
+}> = [
+  { id: '1w', label: '1 Week' },
+  { id: '2w', label: '2 Weeks' },
+  { id: '1m', label: '1 Month' },
+  { id: '2m', label: '2 Months' },
+  { id: 'custom', label: 'Custom Range' },
+];
+
+function getCutoffForRange(range: TaskOlderThanRange): Date {
+  const cutoff = new Date();
+  switch (range) {
+    case '1w':
+      cutoff.setUTCDate(cutoff.getUTCDate() - 7);
+      break;
+    case '2w':
+      cutoff.setUTCDate(cutoff.getUTCDate() - 14);
+      break;
+    case '1m':
+      cutoff.setUTCMonth(cutoff.getUTCMonth() - 1);
+      break;
+    case '2m':
+      cutoff.setUTCMonth(cutoff.getUTCMonth() - 2);
+      break;
+  }
+  return cutoff;
+}
+
+function matchesDeleteOldFilter(
+  createdAtIso: string,
+  preset: DeleteOldRangeOption,
+  customFrom: string,
+  customTo: string,
+): boolean {
   const created = new Date(createdAtIso);
   if (Number.isNaN(created.getTime())) return false;
-  const cutoff = new Date();
-  cutoff.setUTCMonth(cutoff.getUTCMonth() - 2);
-  return created < cutoff;
+
+  if (preset !== 'custom') {
+    return created < getCutoffForRange(preset);
+  }
+
+  if (!customFrom && !customTo) return false;
+  if (customFrom && customTo && customFrom > customTo) return false;
+  if (customFrom && created < new Date(`${customFrom}T00:00:00.000Z`)) return false;
+  if (customTo && created > new Date(`${customTo}T23:59:59.999Z`)) return false;
+  return true;
 }
 
 type TaskViewTab =
@@ -179,6 +226,10 @@ export function TasksDashboard() {
   const [activeTab, setActiveTab] = useState<TaskViewTab>('current');
   const [allTasks, setAllTasks] = useState<TaskItem[]>([]);
   const [oldArchiveTasks, setOldArchiveTasks] = useState<TaskItem[]>([]);
+  const [loadedArchiveKey, setLoadedArchiveKey] = useState<string | null>(null);
+  const [oldRangePreset, setOldRangePreset] = useState<DeleteOldRangeOption>('1w');
+  const [customFromDate, setCustomFromDate] = useState('');
+  const [customToDate, setCustomToDate] = useState('');
   const [myTasks, setMyTasks] = useState<TaskItem[]>([]);
   const [departmentBoardTasks, setDepartmentBoardTasks] = useState<TaskItem[]>([]);
   const [teamBoardTasks, setTeamBoardTasks] = useState<TaskItem[]>([]);
@@ -190,6 +241,38 @@ export function TasksDashboard() {
   const [updatingInlineTaskId, setUpdatingInlineTaskId] = useState<string | null>(null);
   const [purgeOldModalOpen, setPurgeOldModalOpen] = useState(false);
   const [isPurgingOld, setIsPurgingOld] = useState(false);
+
+  const customRangeError =
+    oldRangePreset === 'custom' &&
+    customFromDate &&
+    customToDate &&
+    customFromDate > customToDate
+      ? 'From Date must be on or before To Date.'
+      : null;
+
+  const activeDeleteOldFilter = useMemo<DeleteOldTasksFilter | null>(() => {
+    if (oldRangePreset !== 'custom') {
+      return { olderThan: oldRangePreset };
+    }
+    if ((!customFromDate && !customToDate) || customRangeError) {
+      return null;
+    }
+    return {
+      ...(customFromDate ? { createdFrom: customFromDate } : {}),
+      ...(customToDate ? { createdTo: customToDate } : {}),
+    };
+  }, [oldRangePreset, customFromDate, customToDate, customRangeError]);
+
+  const activeRangeSummaryLabel = useMemo(() => {
+    if (oldRangePreset === 'custom') {
+      if (customFromDate && customToDate) return `${customFromDate} to ${customToDate}`;
+      if (customFromDate) return `From ${customFromDate}`;
+      if (customToDate) return `Up to ${customToDate}`;
+      return 'Custom Date Range';
+    }
+    const found = DELETE_OLD_RANGE_OPTIONS.find((opt) => opt.id === oldRangePreset);
+    return `Older than ${found?.label ?? oldRangePreset}`;
+  }, [oldRangePreset, customFromDate, customToDate]);
 
   const [searchQuery, setSearchQuery] = useState('');
   const [priorityFilter, setPriorityFilter] = useState<TaskPriority | ''>('');
@@ -211,7 +294,6 @@ export function TasksDashboard() {
 
     Promise.all([
       fetchTasks({ limit: 100 }).catch(() => [] as TaskItem[]),
-      fetchTasks({ limit: 100, ageBucket: 'older' }).catch(() => [] as TaskItem[]),
       fetchMyTasks(currentEmployeeId).catch(() => [] as TaskItem[]),
       fetchDepartmentTaskBoard().catch(() => [] as TaskItem[]),
       fetchTeamTaskBoard().catch(() => [] as TaskItem[]),
@@ -221,10 +303,9 @@ export function TasksDashboard() {
         ? fetchCompanyAndSummaryOverview(isSuperAdmin).catch(() => null)
         : Promise.resolve(null),
     ])
-      .then(([tasksList, oldList, myList, deptList, teamList, empList, deptOpts, overview]) => {
+      .then(([tasksList, myList, deptList, teamList, empList, deptOpts, overview]) => {
         if (cancelled) return;
         setAllTasks(tasksList);
-        setOldArchiveTasks(oldList.filter((t) => isOlderThanTwoMonths(t.createdAt)));
         setMyTasks(myList);
         setDepartmentBoardTasks(deptList);
         setTeamBoardTasks(teamList);
@@ -240,6 +321,33 @@ export function TasksDashboard() {
       cancelled = true;
     };
   }, [currentEmployeeId, isSuperAdmin, isHrManager]);
+
+  const archiveFilterKey =
+    activeTab === 'old_data' && isStrictSuperAdmin && activeDeleteOldFilter
+      ? JSON.stringify(activeDeleteOldFilter)
+      : null;
+  const isLoadingOldArchive = archiveFilterKey !== null && loadedArchiveKey !== archiveFilterKey;
+
+  useEffect(() => {
+    if (!archiveFilterKey || !activeDeleteOldFilter) return;
+
+    let cancelled = false;
+
+    fetchTasks({ limit: 100, ...activeDeleteOldFilter })
+      .then((list) => {
+        if (!cancelled) setOldArchiveTasks(list);
+      })
+      .catch(() => {
+        if (!cancelled) setOldArchiveTasks([]);
+      })
+      .finally(() => {
+        if (!cancelled) setLoadedArchiveKey(archiveFilterKey);
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [archiveFilterKey, activeDeleteOldFilter]);
 
   const deriveTaskStatus = useCallback(
     (task: TaskItem): TaskAssignmentStatus => {
@@ -286,45 +394,43 @@ export function TasksDashboard() {
       tabs.push({ id: 'admin_full', label: 'Full Task Dashboard' });
     }
 
-    tabs.push({ id: 'old_data', label: '2 Months Old Data' });
+    if (isStrictSuperAdmin) {
+      tabs.push({ id: 'old_data', label: 'Delete Old Data' });
+    }
 
     return tabs;
-  }, [isDeptHead, isSuperAdmin]);
+  }, [isDeptHead, isSuperAdmin, isStrictSuperAdmin]);
 
-  const recentTasks = useMemo(
-    () => allTasks.filter((t) => !isOlderThanTwoMonths(t.createdAt)),
-    [allTasks],
-  );
-
-  const twoMonthsOldTasks = useMemo(() => {
+  const oldFilteredTasks = useMemo(() => {
     const byId = new Map<string, TaskItem>();
     for (const t of oldArchiveTasks) {
-      if (isOlderThanTwoMonths(t.createdAt)) byId.set(t.id, t);
+      if (matchesDeleteOldFilter(t.createdAt, oldRangePreset, customFromDate, customToDate)) {
+        byId.set(t.id, t);
+      }
     }
     for (const t of allTasks) {
-      if (isOlderThanTwoMonths(t.createdAt)) byId.set(t.id, t);
+      if (matchesDeleteOldFilter(t.createdAt, oldRangePreset, customFromDate, customToDate)) {
+        byId.set(t.id, t);
+      }
     }
     return Array.from(byId.values());
-  }, [allTasks, oldArchiveTasks]);
+  }, [allTasks, oldArchiveTasks, oldRangePreset, customFromDate, customToDate]);
 
   const sourceTasksForTab = useMemo(() => {
     switch (activeTab) {
       case 'old_data':
-        return twoMonthsOldTasks;
+        return oldFilteredTasks;
       case 'me':
         return myTasks.filter((t) => {
-          if (isOlderThanTwoMonths(t.createdAt)) return false;
           if (!currentEmployeeId && !currentUserId) return true;
           if (t.creator?.id === currentUserId) return true;
           if (t.assignments?.some((a) => a.employee.id === currentEmployeeId)) return true;
           return t.assignmentType === 'self';
         });
       case 'team_dept':
-        return departmentBoardTasks.filter(
-          (t) => t.status === 'active' && !isOlderThanTwoMonths(t.createdAt),
-        );
+        return departmentBoardTasks.filter((t) => t.status === 'active');
       case 'dept_assign':
-        return recentTasks.filter((t) => {
+        return allTasks.filter((t) => {
           const hasOverride = Boolean(taskAssigneeOverrideMap[t.id]);
           const unassigned =
             !hasOverride &&
@@ -335,21 +441,21 @@ export function TasksDashboard() {
           return unassigned;
         });
       case 'dept_team':
-        return teamBoardTasks.filter((t) => !isOlderThanTwoMonths(t.createdAt));
+        return teamBoardTasks;
       case 'current':
-        // Current Task Dashboard (default for everyone): active/ongoing tasks from the last 2 months
-        return recentTasks.filter((t) => {
+        // Current Task Dashboard (default for everyone): active/ongoing tasks
+        return allTasks.filter((t) => {
           const st = deriveTaskStatus(t);
           return t.status === 'active' && st !== 'cancelled';
         });
       case 'admin_full':
       default:
-        return recentTasks;
+        return allTasks;
     }
   }, [
     activeTab,
-    recentTasks,
-    twoMonthsOldTasks,
+    allTasks,
+    oldFilteredTasks,
     myTasks,
     departmentBoardTasks,
     teamBoardTasks,
@@ -387,16 +493,16 @@ export function TasksDashboard() {
   ]);
 
   const metrics = useMemo(() => {
-    const total = recentTasks.length;
-    const ongoing = recentTasks.filter((t) => {
+    const total = allTasks.length;
+    const ongoing = allTasks.filter((t) => {
       const st = deriveTaskStatus(t);
       return t.status === 'active' && (st === 'todo' || st === 'in_progress');
     }).length;
-    const inReview = recentTasks.filter((t) => deriveTaskStatus(t) === 'in_review').length;
-    const completed = recentTasks.filter((t) => deriveTaskStatus(t) === 'done').length;
+    const inReview = allTasks.filter((t) => deriveTaskStatus(t) === 'in_review').length;
+    const completed = allTasks.filter((t) => deriveTaskStatus(t) === 'done').length;
 
     return { total, ongoing, inReview, completed };
-  }, [recentTasks, deriveTaskStatus]);
+  }, [allTasks, deriveTaskStatus]);
 
   function handleTaskCreated(created: TaskItem) {
     const enriched: TaskItem = {
@@ -586,27 +692,26 @@ export function TasksDashboard() {
   }
 
   async function handleConfirmPurgeOldTasks() {
-    if (isPurgingOld) return;
+    if (isPurgingOld || !activeDeleteOldFilter || oldFilteredTasks.length === 0) return;
     setIsPurgingOld(true);
     setActionError(null);
     try {
-      await deleteOldTasks();
-      const oldIds = new Set(twoMonthsOldTasks.map((t) => t.id));
-      const keepRecent = (list: TaskItem[]) =>
-        list.filter((t) => !oldIds.has(t.id) && !isOlderThanTwoMonths(t.createdAt));
-      setAllTasks(keepRecent);
+      await deleteOldTasks(activeDeleteOldFilter);
+      const deletedIds = new Set(oldFilteredTasks.map((t) => t.id));
+      const removeDeleted = (list: TaskItem[]) => list.filter((t) => !deletedIds.has(t.id));
+      setAllTasks(removeDeleted);
       setOldArchiveTasks([]);
-      setMyTasks(keepRecent);
-      setDepartmentBoardTasks(keepRecent);
-      setTeamBoardTasks(keepRecent);
-      setSelectedTask((prev) => (prev && oldIds.has(prev.id) ? null : prev));
+      setMyTasks(removeDeleted);
+      setDepartmentBoardTasks(removeDeleted);
+      setTeamBoardTasks(removeDeleted);
+      setSelectedTask((prev) => (prev && deletedIds.has(prev.id) ? null : prev));
       setPurgeOldModalOpen(false);
     } catch (err) {
       setPurgeOldModalOpen(false);
       if (err instanceof ApiError) {
         setActionError(err.message || getErrorMessageForCode(err.code));
       } else {
-        setActionError('Failed to delete 2+ month old tasks.');
+        setActionError('Failed to delete matching old tasks.');
       }
     } finally {
       setIsPurgingOld(false);
@@ -625,7 +730,7 @@ export function TasksDashboard() {
         <div>
           <h1 className="font-heading text-2xl font-bold tracking-[-0.02em] text-[#F0F5F2] md:text-3xl">
             {activeTab === 'old_data'
-              ? '2 Months Old Data'
+              ? 'Delete Old Data'
               : activeTab === 'admin_full'
                 ? 'Full Task Dashboard'
                 : activeTab === 'dept_team'
@@ -792,25 +897,90 @@ export function TasksDashboard() {
         </div>
       </div>
 
-      {activeTab === 'old_data' && (
-        <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-[#23302B] bg-[#131A17] px-4 py-3 text-xs">
-          <div className="flex items-center gap-2 text-[#A3B3AC]">
-            <Archive className="h-4 w-4 text-[#4CAF7D]" />
-            <span>
-              Showing tasks created more than 2 months ago ({twoMonthsOldTasks.length} total).
-              Active dashboard views display the last 2 months by default.
-            </span>
+      {activeTab === 'old_data' && isStrictSuperAdmin && (
+        <div className="space-y-3 rounded-2xl border border-[#23302B] bg-[#131A17] px-4 py-3.5 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="mr-1 inline-flex items-center gap-1.5 font-semibold text-[#F0F5F2]">
+                <Archive className="h-4 w-4 text-[#4CAF7D]" />
+                <span>Filter Range:</span>
+              </span>
+              {DELETE_OLD_RANGE_OPTIONS.map((opt) => {
+                const active = oldRangePreset === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => setOldRangePreset(opt.id)}
+                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                      active
+                        ? 'bg-[#4CAF7D] text-[#0D1210]'
+                        : 'border border-[#23302B] bg-[#0D1210] text-[#A3B3AC] hover:text-[#F0F5F2]'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            {oldFilteredTasks.length > 0 && activeDeleteOldFilter && (
+              <button
+                type="button"
+                onClick={() => setPurgeOldModalOpen(true)}
+                className="inline-flex items-center gap-1.5 rounded-xl border border-[#EF4444]/50 bg-[#EF4444]/15 px-3 py-1.5 text-xs font-semibold text-[#FCA5A5] transition-colors hover:bg-[#EF4444] hover:text-white"
+              >
+                <Trash2 className="h-3.5 w-3.5" />
+                <span>Delete Filtered Tasks ({oldFilteredTasks.length})</span>
+              </button>
+            )}
           </div>
-          {isStrictSuperAdmin && twoMonthsOldTasks.length > 0 && (
-            <button
-              type="button"
-              onClick={() => setPurgeOldModalOpen(true)}
-              className="inline-flex items-center gap-1.5 rounded-xl border border-[#EF4444]/50 bg-[#EF4444]/15 px-3 py-1.5 text-xs font-semibold text-[#FCA5A5] transition-colors hover:bg-[#EF4444] hover:text-white"
-            >
-              <Trash2 className="h-3.5 w-3.5" />
-              <span>Delete All 2+ Month Old Tasks</span>
-            </button>
+
+          {oldRangePreset === 'custom' && (
+            <div className="flex flex-wrap items-end gap-3 border-t border-[#23302B] pt-3">
+              <div>
+                <label
+                  htmlFor="old-data-from-date"
+                  className="mb-1 block text-[11px] font-medium text-[#A3B3AC]"
+                >
+                  From Date
+                </label>
+                <BangladeshDateInput
+                  id="old-data-from-date"
+                  value={customFromDate}
+                  onChange={setCustomFromDate}
+                  max={customToDate || undefined}
+                  className="w-44 rounded-lg border border-[#23302B] bg-[#0D1210] px-2.5 py-1.5 text-xs text-[#F0F5F2] focus:border-[#4CAF7D] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label
+                  htmlFor="old-data-to-date"
+                  className="mb-1 block text-[11px] font-medium text-[#A3B3AC]"
+                >
+                  To Date
+                </label>
+                <BangladeshDateInput
+                  id="old-data-to-date"
+                  value={customToDate}
+                  onChange={setCustomToDate}
+                  min={customFromDate || undefined}
+                  className="w-44 rounded-lg border border-[#23302B] bg-[#0D1210] px-2.5 py-1.5 text-xs text-[#F0F5F2] focus:border-[#4CAF7D] focus:outline-none"
+                />
+              </div>
+              {customRangeError && (
+                <p className="pb-1 text-xs font-medium text-[#FCA5A5]">{customRangeError}</p>
+              )}
+            </div>
           )}
+
+          <p className="text-[#A3B3AC]">
+            {isLoadingOldArchive
+              ? 'Loading matching tasks...'
+              : oldRangePreset === 'custom' && !activeDeleteOldFilter && !customRangeError
+                ? 'Select a From Date and/or To Date to filter tasks for deletion.'
+                : `Showing ${oldFilteredTasks.length} task${oldFilteredTasks.length === 1 ? '' : 's'} matching "${activeRangeSummaryLabel}".`}
+          </p>
         </div>
       )}
 
@@ -1196,21 +1366,21 @@ export function TasksDashboard() {
         onCommentAdded={handleCommentAdded}
       />
 
-      {/* Purge 2+ Month Old Tasks Confirmation Modal (Super Admin only) */}
+      {/* Purge Filtered Old Tasks Confirmation Modal (Super Admin only) */}
       <ConfirmDeleteTaskModal
         open={purgeOldModalOpen}
         titleId="purge-old-tasks-modal-title"
-        title="Delete 2+ Month Old Tasks"
+        title="Delete Old Tasks"
         description={
           <>
             Are you sure you want to permanently delete all{' '}
-            <span className="font-semibold text-[#F0F5F2]">
-              {twoMonthsOldTasks.length}
-            </span>{' '}
-            tasks created more than 2 months ago? This action cannot be undone.
+            <span className="font-semibold text-[#F0F5F2]">{oldFilteredTasks.length}</span>{' '}
+            filtered task{oldFilteredTasks.length === 1 ? '' : 's'} (
+            <span className="font-medium text-[#F0F5F2]">{activeRangeSummaryLabel}</span>)? This
+            action cannot be undone.
           </>
         }
-        confirmationPhrase="yes delete all old tasks"
+        confirmationPhrase="yes delete old tasks"
         confirmButtonLabel="Confirm Delete All"
         isDeleting={isPurgingOld}
         onCancel={() => setPurgeOldModalOpen(false)}

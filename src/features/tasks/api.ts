@@ -7,6 +7,7 @@ import type {
   CompanyOverviewMetrics,
   CreateSubTaskPayload,
   CreateTaskPayload,
+  DeleteOldTasksFilter,
   ListTasksParams,
   SubTaskItem,
   SubTaskProgress,
@@ -242,6 +243,9 @@ export async function fetchTasks(params?: ListTasksParams): Promise<TaskItem[]> 
   if (params?.dueTo) search.set('dueTo', params.dueTo);
   if (params?.overdue) search.set('overdue', params.overdue);
   if (params?.ageBucket && params.ageBucket !== 'all') search.set('ageBucket', params.ageBucket);
+  if (params?.olderThan) search.set('olderThan', params.olderThan);
+  if (params?.createdFrom) search.set('createdFrom', params.createdFrom);
+  if (params?.createdTo) search.set('createdTo', params.createdTo);
   if (params?.sort) search.set('sort', params.sort);
   if (params?.order) search.set('order', params.order);
   search.set('page', String(params?.page ?? 1));
@@ -476,8 +480,16 @@ export async function deleteTask(
   return res.data;
 }
 
-export async function deleteOldTasks(): Promise<{ deletedCount: number }> {
-  const res = await apiRequest('/tasks/old', {
+export async function deleteOldTasks(
+  filter?: DeleteOldTasksFilter,
+): Promise<{ deletedCount: number }> {
+  const search = new URLSearchParams();
+  if (filter?.olderThan) search.set('olderThan', filter.olderThan);
+  if (filter?.createdFrom) search.set('createdFrom', filter.createdFrom);
+  if (filter?.createdTo) search.set('createdTo', filter.createdTo);
+  const qs = search.toString();
+
+  const res = await apiRequest(`/tasks/old${qs ? `?${qs}` : ''}`, {
     method: 'DELETE',
     schema: deleteOldTasksResponseSchema,
   });

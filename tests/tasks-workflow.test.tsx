@@ -1193,23 +1193,41 @@ describe('Tasks workflow & backend persistence', () => {
     });
   });
 
-  it('supports instant Super Admin task delete with confirmation modal and 2 Months Old Data view', async () => {
+  it('supports instant Super Admin task delete with confirmation modal and Delete Old Data range filter', async () => {
     const user = userEvent.setup();
     setupTaskApiHandlers();
 
-    const oldDate = new Date();
+    const nowDate = new Date();
+    const tenDaysAgo = new Date(nowDate);
+    tenDaysAgo.setUTCDate(tenDaysAgo.getUTCDate() - 10);
+    const oldDate = new Date(nowDate);
     oldDate.setUTCMonth(oldDate.getUTCMonth() - 3);
+
+    const oldFromBoundary = new Date(oldDate);
+    oldFromBoundary.setUTCDate(oldFromBoundary.getUTCDate() - 2);
+    const oldToBoundary = new Date(oldDate);
+    oldToBoundary.setUTCDate(oldToBoundary.getUTCDate() + 2);
+
+    const toBdDateInput = (d: Date) => {
+      const dd = String(d.getUTCDate()).padStart(2, '0');
+      const mm = String(d.getUTCMonth() + 1).padStart(2, '0');
+      const yyyy = String(d.getUTCFullYear());
+      return `${dd}${mm}${yyyy}`;
+    };
+    const toIsoDate = (d: Date) => d.toISOString().slice(0, 10);
+
     const oldTaskId = '99999999-9999-4999-8999-999999999998';
+    const tenDaysTaskId = '88888888-8888-4888-8888-888888888887';
     const recentTaskId = TASK_2_ID;
 
     const deletedIds: string[] = [];
-    let purgedOld = false;
+    let purgedOldQuery: string | null = null;
 
     const mockTasks = [
       {
         id: recentTaskId,
         title: 'Audit onboarding flow',
-        description: 'Recent task within 2 months.',
+        description: 'Created today.',
         priority: 'medium',
         dueDate: '2026-12-12',
         assignmentType: 'self',
@@ -1226,12 +1244,34 @@ describe('Tasks workflow & backend persistence', () => {
             employee: { id: EMP_ID, employeeCode: 'BST-10003', fullName: 'Mehedi Alam' },
           },
         ],
-        createdAt: '2026-12-01T07:00:00.000Z',
+        createdAt: nowDate.toISOString(),
+      },
+      {
+        id: tenDaysTaskId,
+        title: 'Follow up weekly sprint',
+        description: 'Created 10 days ago.',
+        priority: 'medium',
+        dueDate: '2026-12-05',
+        assignmentType: 'self',
+        requiresReview: false,
+        status: 'active',
+        department: { id: DEPT_ID, name: 'Engineering' },
+        team: null,
+        creator: { id: 'user-admin', displayName: 'Admin User' },
+        progress: { done: 0, total: 1 },
+        assignments: [
+          {
+            id: 'asg-10d',
+            status: 'todo',
+            employee: { id: EMP_ID, employeeCode: 'BST-10003', fullName: 'Mehedi Alam' },
+          },
+        ],
+        createdAt: tenDaysAgo.toISOString(),
       },
       {
         id: oldTaskId,
         title: 'Legacy Q3 archive task',
-        description: 'More than 2 months old.',
+        description: 'Created 3 months ago.',
         priority: 'low',
         dueDate: '2026-09-01',
         assignmentType: 'self',
@@ -1287,12 +1327,38 @@ describe('Tasks workflow & backend persistence', () => {
       ),
       http.get('/api/v1/tasks', ({ request }) => {
         const url = new URL(request.url);
-        const ageBucket = url.searchParams.get('ageBucket');
+        const olderThan = url.searchParams.get('olderThan');
+        const createdFrom = url.searchParams.get('createdFrom');
+        const createdTo = url.searchParams.get('createdTo');
         const activeList = mockTasks.filter((t) => !deletedIds.includes(t.id));
-        const filtered =
-          ageBucket === 'older'
-            ? activeList.filter((t) => t.id === oldTaskId)
-            : activeList;
+
+        const filtered = activeList.filter((t) => {
+          const created = new Date(t.createdAt);
+          if (olderThan === '1w') {
+            const c = new Date();
+            c.setUTCDate(c.getUTCDate() - 7);
+            return created < c;
+          }
+          if (olderThan === '2w') {
+            const c = new Date();
+            c.setUTCDate(c.getUTCDate() - 14);
+            return created < c;
+          }
+          if (olderThan === '1m') {
+            const c = new Date();
+            c.setUTCMonth(c.getUTCMonth() - 1);
+            return created < c;
+          }
+          if (olderThan === '2m') {
+            const c = new Date();
+            c.setUTCMonth(c.getUTCMonth() - 2);
+            return created < c;
+          }
+          if (createdFrom && created < new Date(`${createdFrom}T00:00:00.000Z`)) return false;
+          if (createdTo && created > new Date(`${createdTo}T23:59:59.999Z`)) return false;
+          return true;
+        });
+
         return HttpResponse.json({
           success: true,
           message: 'OK',
@@ -1300,13 +1366,23 @@ describe('Tasks workflow & backend persistence', () => {
           meta: null,
         });
       }),
-      http.delete('/api/v1/tasks/old', () => {
-        purgedOld = true;
-        deletedIds.push(oldTaskId);
+      http.delete('/api/v1/tasks/old', ({ request }) => {
+        const url = new URL(request.url);
+        purgedOldQuery = url.search;
+        const createdFrom = url.searchParams.get('createdFrom');
+        const createdTo = url.searchParams.get('createdTo');
+        const toDelete = mockTasks.filter((t) => {
+          if (deletedIds.includes(t.id)) return false;
+          const created = new Date(t.createdAt);
+          if (createdFrom && created < new Date(`${createdFrom}T00:00:00.000Z`)) return false;
+          if (createdTo && created > new Date(`${createdTo}T23:59:59.999Z`)) return false;
+          return true;
+        });
+        deletedIds.push(...toDelete.map((t) => t.id));
         return HttpResponse.json({
           success: true,
           message: 'Old tasks deleted successfully',
-          data: { deletedCount: 1 },
+          data: { deletedCount: toDelete.length },
           meta: null,
         });
       }),
@@ -1329,11 +1405,12 @@ describe('Tasks workflow & backend persistence', () => {
       </QueryProvider>,
     );
 
-    // Current Task Dashboard shows recent task, NOT the 3-month-old task
+    // Current Task Dashboard shows ALL active tasks cleanly without hiding older tasks
     await waitFor(() => {
       expect(screen.getByText('Audit onboarding flow')).toBeInTheDocument();
     });
-    expect(screen.queryByText('Legacy Q3 archive task')).not.toBeInTheDocument();
+    expect(screen.getByText('Follow up weekly sprint')).toBeInTheDocument();
+    expect(screen.getByText('Legacy Q3 archive task')).toBeInTheDocument();
 
     // Delete recent task cleanly via drawer Delete Task button + confirmation modal
     await user.click(screen.getByText('Audit onboarding flow'));
@@ -1358,23 +1435,42 @@ describe('Tasks workflow & backend persistence', () => {
       expect(screen.queryByText('Audit onboarding flow')).not.toBeInTheDocument();
     });
 
-    // Switch to 2 Months Old Data tab and bulk purge old tasks
-    await user.click(screen.getByRole('tab', { name: '2 Months Old Data' }));
-    expect(await screen.findByText('Legacy Q3 archive task')).toBeInTheDocument();
+    // Switch to Delete Old Data tab: defaults to 1 Week (shows both 10-day and 3-month tasks)
+    await user.click(screen.getByRole('tab', { name: 'Delete Old Data' }));
+    expect(await screen.findByText('Follow up weekly sprint')).toBeInTheDocument();
+    expect(screen.getByText('Legacy Q3 archive task')).toBeInTheDocument();
 
-    await user.click(screen.getByRole('button', { name: /delete all 2\+ month old tasks/i }));
-    const purgeModal = await screen.findByRole('dialog', { name: /delete 2\+ month old tasks/i });
+    // Switching preset to 2 Weeks filters out the 10-day task and keeps the 3-month task
+    await user.click(screen.getByRole('button', { name: '2 Weeks' }));
+    await waitFor(() => {
+      expect(screen.queryByText('Follow up weekly sprint')).not.toBeInTheDocument();
+      expect(screen.getByText('Legacy Q3 archive task')).toBeInTheDocument();
+    });
+
+    // Switch to Custom Range, fill From Date and To Date covering only the 3-month task
+    await user.click(screen.getByRole('button', { name: 'Custom Range' }));
+    await user.type(screen.getByLabelText('From Date'), toBdDateInput(oldFromBoundary));
+    await user.type(screen.getByLabelText('To Date'), toBdDateInput(oldToBoundary));
+
+    const purgeFilteredBtn = await screen.findByRole('button', {
+      name: /delete filtered tasks \(1\)/i,
+    });
+    await user.click(purgeFilteredBtn);
+
+    const purgeModal = await screen.findByRole('dialog', { name: /delete old tasks/i });
     const confirmPurgeBtn = within(purgeModal).getByRole('button', { name: /confirm delete all/i });
     expect(confirmPurgeBtn).toBeDisabled();
     await user.type(
-      within(purgeModal).getByLabelText(/type yes delete all old tasks to confirm/i),
-      'yes delete all old tasks',
+      within(purgeModal).getByLabelText(/type yes delete old tasks to confirm/i),
+      'yes delete old tasks',
     );
     expect(confirmPurgeBtn).toBeEnabled();
     await user.click(confirmPurgeBtn);
 
     await waitFor(() => {
-      expect(purgedOld).toBe(true);
+      expect(purgedOldQuery).toBe(
+        `?createdFrom=${toIsoDate(oldFromBoundary)}&createdTo=${toIsoDate(oldToBoundary)}`,
+      );
       expect(screen.queryByText('Legacy Q3 archive task')).not.toBeInTheDocument();
     });
   });
