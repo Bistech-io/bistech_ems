@@ -125,6 +125,7 @@ html.light .brand-wordmark {
     color: var(--color-text-primary);
     font-family: var(--font-sans);
     overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
     transition:
       background-color 420ms cubic-bezier(0.22, 1, 0.36, 1),
       color 420ms cubic-bezier(0.22, 1, 0.36, 1);
@@ -496,4 +497,135 @@ html.light .role-perm-row-checked:hover .role-perm-key {
     0 6px 14px -4px rgba(0, 0, 0, 0.28),
     0 1px 3px rgba(0, 0, 0, 0.14);
 }
+
+/* ============================================================================
+ * Mobile App Shell & Instagram Liquid-Glass Floating Notched Bottom Navbar
+ * ============================================================================ */
+.pb-safe-dock {
+  padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  .pb-safe-dock {
+    padding-bottom: 1.75rem;
+  }
+}
+
+.mobile-app-header {
+  background: linear-gradient(
+    180deg,
+    rgba(11, 15, 14, 0.9) 0%,
+    rgba(11, 15, 14, 0.72) 100%
+  );
+  backdrop-filter: blur(20px) saturate(165%);
+  -webkit-backdrop-filter: blur(20px) saturate(165%);
+  border-bottom: 1px solid rgba(35, 48, 43, 0.55);
+}
+
+html.light .mobile-app-header {
+  background: linear-gradient(
+    180deg,
+    rgba(245, 242, 235, 0.92) 0%,
+    rgba(245, 242, 235, 0.76) 100%
+  ) !important;
+  border-bottom-color: rgba(227, 222, 212, 0.85) !important;
+}
+
+.mobile-glass-dock {
+  background: linear-gradient(
+    180deg,
+    rgba(24, 35, 30, 0.82) 0%,
+    rgba(15, 22, 19, 0.9) 100%
+  );
+  backdrop-filter: blur(26px) saturate(185%);
+  -webkit-backdrop-filter: blur(26px) saturate(185%);
+  border: 1px solid rgba(76, 175, 125, 0.24);
+  box-shadow:
+    0 20px 44px -12px rgba(0, 0, 0, 0.78),
+    0 4px 16px -4px rgba(0, 0, 0, 0.45),
+    inset 0 1px 0 rgba(255, 255, 255, 0.14),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+
+html.light .mobile-glass-dock {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.84) 0%,
+    rgba(250, 248, 243, 0.92) 100%
+  ) !important;
+  border-color: rgba(255, 255, 255, 0.95) !important;
+  box-shadow:
+    0 18px 38px -12px rgba(35, 36, 33, 0.22),
+    0 0 0 1px rgba(45, 42, 36, 0.08),
+    inset 0 1px 0 rgba(255, 255, 255, 0.95),
+    inset 0 -1px 0 rgba(145, 138, 126, 0.12) !important;
+}
+
+.mobile-dock-cradle {
+  padding: 5px;
+  background-color: #0b0f0e;
+  box-shadow:
+    0 8px 18px -6px rgba(0, 0, 0, 0.65),
+    0 0 0 1px rgba(76, 175, 125, 0.16);
+}
+
+html.light .mobile-dock-cradle {
+  background-color: #f5f2eb !important;
+  box-shadow:
+    0 8px 18px -6px rgba(35, 36, 33, 0.18),
+    0 0 0 1px rgba(227, 222, 212, 0.9) !important;
+}
+
+.mobile-dock-orb {
+  background: linear-gradient(145deg, #4caf7d 0%, #2e8b57 62%, #1f5c3a 100%);
+  box-shadow:
+    0 10px 22px -6px rgba(46, 139, 87, 0.72),
+    inset 0 1px 1px rgba(255, 255, 255, 0.42);
+}
+
+.mobile-dock-orb svg {
+  color: #faf7f0 !important;
+}
+
+.mobile-dock-item-idle {
+  color: #a3b3ac;
+}
+
+.mobile-dock-item-idle:hover,
+.mobile-dock-item-idle:active {
+  color: #f0f5f2;
+}
+
+.mobile-dock-item-active {
+  color: #4caf7d;
+}
+
+.mobile-dock-active-label {
+  color: #4caf7d;
+}
+
+.mobile-dock-center-hint {
+  background-color: rgba(76, 175, 125, 0.12);
+  color: #d8efe2;
+}
+
+html.light .mobile-dock-item-idle {
+  color: #5b564d !important;
+}
+
+html.light .mobile-dock-item-idle:hover,
+html.light .mobile-dock-item-idle:active {
+  color: #1f2421 !important;
+}
+
+html.light .mobile-dock-item-active,
+html.light .mobile-dock-active-label {
+  color: #1f5c3a !important;
+}
+
+html.light .mobile-dock-center-hint {
+  background-color: rgba(46, 139, 87, 0.11) !important;
+  color: #1f5c3a !important;
+}
+
 

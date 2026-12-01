@@ -1,0 +1,110 @@
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { Sidebar } from '@/components/layout/sidebar';
+import * as authProvider from '@/providers/auth-provider';
+
+let mockPathname = '/board';
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => mockPathname,
+  useRouter: () => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }),
+}));
+
+vi.mock('@/providers/auth-provider', () => ({
+  useAuth: vi.fn(),
+}));
+
+vi.mock('@/providers/theme-provider', () => ({
+  useTheme: () => ({ theme: 'dark', toggleTheme: vi.fn() }),
+}));
+
+vi.mock('@/features/auth/hooks', () => ({
+  useSignOut: () => ({ signOut: vi.fn(), isPending: false }),
+}));
+
+describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
+  beforeEach(() => {
+    mockPathname = '/board';
+    vi.mocked(authProvider.useAuth).mockReturnValue({
+      user: {
+        userId: 'u-emp',
+        name: 'Saad Ferozee',
+        email: 'saad@bistech.io',
+        roles: ['employee'],
+        permissions: {
+          'dashboard.read': 'own',
+          'feedback.read': 'own',
+          'attendance.self': 'own',
+          'task.read': 'own',
+        },
+      },
+      activeRole: 'employee',
+    } as unknown as ReturnType<typeof authProvider.useAuth>);
+  });
+
+  it('renders 5 items in exact order: hamburger, tasks, board, own attendance, profile', () => {
+    render(<Sidebar />);
+
+    const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
+    const controls = Array.from(mobileNav.querySelectorAll('button, a'));
+    expect(controls).toHaveLength(5);
+
+    expect(controls[0]).toHaveAttribute('aria-label', 'Open full navigation menu');
+    expect(controls[1]).toHaveAttribute('href', '/tasks');
+    expect(controls[2]).toHaveAttribute('href', '/board');
+    expect(controls[2]).toHaveAttribute('aria-current', 'page');
+    expect(controls[3]).toHaveAttribute('href', '/attendance');
+    expect(controls[4]).toHaveAttribute('href', '/account/profile');
+  });
+
+  it('expands full side navbar and hides bottom bar on hamburger click, then restores bottom bar when closed', async () => {
+    render(<Sidebar />);
+
+    const hamburger = screen.getByRole('button', { name: /Open full navigation menu/i });
+    fireEvent.click(hamburger);
+
+    // Full mobile side navbar drawer opens
+    expect(await screen.findByLabelText(/Mobile Navigation Drawer/i)).toBeInTheDocument();
+
+    // Bottom navbar hides while drawer is open
+    await waitFor(() => {
+      expect(
+        screen.queryByRole('navigation', { name: /Mobile Quick Navigation/i }),
+      ).not.toBeInTheDocument();
+    });
+
+    // Close drawer -> bottom navbar returns
+    fireEvent.click(screen.getByRole('button', { name: /Close navigation menu/i }));
+
+    expect(
+      await screen.findByRole('navigation', { name: /Mobile Quick Navigation/i }),
+    ).toBeInTheDocument();
+  });
+
+  it('routes Attendance tab to /attendance/employees for Super Admin', () => {
+    mockPathname = '/tasks';
+    vi.mocked(authProvider.useAuth).mockReturnValue({
+      user: {
+        userId: 'u-admin',
+        name: 'BisTech Admin',
+        email: 'admin@bistech.io',
+        roles: ['super_admin'],
+        permissions: {
+          'dashboard.read': 'org',
+          'feedback.read': 'org',
+          'attendance.read': 'org',
+          'task.read': 'org',
+        },
+      },
+      activeRole: 'super_admin',
+    } as unknown as ReturnType<typeof authProvider.useAuth>);
+
+    render(<Sidebar />);
+
+    const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
+    const links = Array.from(mobileNav.querySelectorAll('a'));
+    expect(links[0]).toHaveAttribute('href', '/tasks');
+    expect(links[0]).toHaveAttribute('aria-current', 'page');
+    expect(links[2]).toHaveAttribute('href', '/attendance/employees');
+  });
+});
