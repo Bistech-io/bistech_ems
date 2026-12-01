@@ -53,13 +53,6 @@ import {
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
-const PRIORITY_ACCENT_BAR: Record<TaskPriority, string> = {
-  urgent: 'from-[#EF4444] via-[#F87171] to-[#EF4444]/60',
-  high: 'from-[#F59E0B] via-[#FBBF24] to-[#F59E0B]/60',
-  medium: 'from-[#38BDF8] via-[#60A5FA] to-[#38BDF8]/60',
-  low: 'from-[#2E8B57] via-[#4CAF7D] to-[#2E8B57]/60',
-};
-
 function getLifecycleProgress(
   status: TaskAssignmentStatus,
   progress: { done: number; total: number },
@@ -726,8 +719,55 @@ export function TasksDashboard() {
       {/* Main Tasks Card Grid (Optimized for Desktop & Mobile — All Details Except Description) */}
       <section>
         {isLoading ? (
-          <div className="flex h-64 items-center justify-center rounded-3xl border border-[#23302B] bg-[#131A17]">
-            <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#23302B] border-t-[#4CAF7D]" />
+          <div
+            aria-label="Loading tasks"
+            aria-busy="true"
+            className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
+          >
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div
+                key={`task-skeleton-${idx}`}
+                className="task-skeleton-card flex flex-col justify-between rounded-3xl p-4 sm:p-5"
+              >
+                <div className="space-y-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className="task-skeleton-bone h-5 w-16 rounded-full" />
+                      <span className="task-skeleton-bone h-5 w-14 rounded-full" />
+                    </div>
+                    <span className="task-skeleton-bone h-5 w-20 rounded-full" />
+                  </div>
+
+                  <div className="flex items-start gap-2.5">
+                    <span className="task-skeleton-bone h-8 w-8 shrink-0 rounded-xl" />
+                    <div className="flex-1 space-y-2 pt-0.5">
+                      <div className="task-skeleton-bone h-4 w-4/5 rounded-lg" />
+                      <div className="task-skeleton-bone h-3.5 w-3/5 rounded-lg" />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    {Array.from({ length: 4 }).map((__, cellIdx) => (
+                      <div
+                        key={`meta-skel-${idx}-${cellIdx}`}
+                        className="task-skeleton-well space-y-1.5 rounded-xl px-2.5 py-2"
+                      >
+                        <div className="task-skeleton-bone h-2.5 w-14 rounded" />
+                        <div className="task-skeleton-bone h-3.5 w-20 rounded" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="task-skeleton-well mt-4 space-y-2 rounded-2xl px-3.5 py-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="task-skeleton-bone h-3 w-20 rounded" />
+                    <div className="task-skeleton-bone h-4 w-10 rounded-full" />
+                  </div>
+                  <div className="task-skeleton-bone h-2.5 w-full rounded-full" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : filteredTasks.length === 0 ? (
           <div className="rounded-3xl border border-[#23302B] bg-[#131A17] py-14 text-center text-sm text-[#6E8078]">
@@ -764,16 +804,7 @@ export function TasksDashboard() {
                   onClick={() => setSelectedTask(task)}
                   className="group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-3xl border border-[#23302B] bg-[#131A17] p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2E8B57]/65 hover:shadow-[0_14px_30px_-14px_rgba(46,139,87,0.35)] sm:p-5"
                 >
-                  {/* Top priority color accent strip */}
-                  <span
-                    aria-hidden="true"
-                    className={cn(
-                      'pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r',
-                      PRIORITY_ACCENT_BAR[task.priority],
-                    )}
-                  />
-
-                  <div className="space-y-3.5 pt-0.5">
+                  <div className="space-y-3.5">
                     {/* Row 1: Priority + Assignment Type + Review | Status */}
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">

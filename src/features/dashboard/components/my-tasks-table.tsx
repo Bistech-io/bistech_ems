@@ -59,31 +59,27 @@ const STATUS_META: Record<
 
 const PRIORITY_META: Record<
   TaskPriority,
-  { label: string; dotClass: string; badgeClass: string; accentBar: string }
+  { label: string; dotClass: string; badgeClass: string }
 > = {
   urgent: {
     label: 'Urgent',
     dotClass: 'bg-[#EF4444]',
     badgeClass: 'border-[#EF4444]/35 bg-[#EF4444]/12 text-[#FCA5A5]',
-    accentBar: 'from-[#EF4444] via-[#F87171] to-[#EF4444]/60',
   },
   high: {
     label: 'High',
     dotClass: 'bg-[#F59E0B]',
     badgeClass: 'border-[#F59E0B]/35 bg-[#F59E0B]/12 text-[#F59E0B]',
-    accentBar: 'from-[#F59E0B] via-[#FBBF24] to-[#F59E0B]/60',
   },
   medium: {
     label: 'Medium',
     dotClass: 'bg-[#38BDF8]',
     badgeClass: 'border-[#38BDF8]/35 bg-[#38BDF8]/12 text-[#38BDF8]',
-    accentBar: 'from-[#38BDF8] via-[#60A5FA] to-[#38BDF8]/60',
   },
   low: {
     label: 'Low',
     dotClass: 'bg-[#6E8078]',
     badgeClass: 'border-[#23302B] bg-[#1A2420] text-[#A3B3AC]',
-    accentBar: 'from-[#2E8B57] via-[#4CAF7D] to-[#2E8B57]/60',
   },
 };
 
@@ -217,15 +213,7 @@ export function MyTasksTable({ tasks }: MyTasksTableProps) {
                 onClick={() => openTaskInDrawer(task)}
                 className="group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-[#23302B] bg-[#0B0F0E]/60 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2E8B57]/60"
               >
-                <span
-                  aria-hidden="true"
-                  className={cn(
-                    'pointer-events-none absolute inset-x-0 top-0 h-1 bg-gradient-to-r',
-                    priorityInfo.accentBar,
-                  )}
-                />
-
-                <div className="space-y-3 pt-0.5">
+                <div className="space-y-3">
                   {/* Top Badges */}
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-1.5">

@@ -793,6 +793,57 @@ html.light .task-progress-track {
   box-shadow: inset 0 1px 2px rgba(36, 32, 24, 0.08) !important;
 }
 
+/* Theme-Aware Task Card Skeleton Shimmer (Light + Dark) */
+@keyframes taskSkeletonWave {
+  0% {
+    background-position: 200% 0;
+  }
+  100% {
+    background-position: -200% 0;
+  }
+}
+
+.task-skeleton-card {
+  border: 1px solid rgba(35, 48, 43, 0.9);
+  background-color: #131a17;
+}
+
+.task-skeleton-well {
+  border: 1px solid rgba(35, 48, 43, 0.7);
+  background-color: rgba(11, 15, 14, 0.55);
+}
+
+.task-skeleton-bone {
+  background-image: linear-gradient(
+    90deg,
+    rgba(28, 39, 34, 0.92) 0%,
+    rgba(43, 60, 52, 0.95) 50%,
+    rgba(28, 39, 34, 0.92) 100%
+  );
+  background-size: 200% 100%;
+  animation: taskSkeletonWave 1.6s ease-in-out infinite;
+}
+
+html.light .task-skeleton-card {
+  border-color: #e3ded4 !important;
+  background-color: #fbf9f5 !important;
+  box-shadow: 0 8px 22px -14px rgba(56, 48, 36, 0.12) !important;
+}
+
+html.light .task-skeleton-well {
+  border-color: #e8e3d9 !important;
+  background-color: #f3efe7 !important;
+}
+
+html.light .task-skeleton-bone {
+  background-image: linear-gradient(
+    90deg,
+    #e8e3d8 0%,
+    #f6f3ec 50%,
+    #e8e3d8 100%
+  ) !important;
+}
+
 /* ============================================================================
  * Accessible Mobile Card Tables (< 768px) — Zero Horizontal Scroll Cramping
  * ============================================================================ */

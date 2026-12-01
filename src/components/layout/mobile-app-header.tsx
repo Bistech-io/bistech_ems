@@ -14,7 +14,7 @@ import { useTheme } from '@/providers/theme-provider';
 
 /**
  * Floating Squircle Liquid Glass sticky topbar for both mobile & desktop.
- * - Mobile: <logo> <<designation>>   <theme-icon>
+ * - Mobile: <logo> <<designation>>   <theme-icon> <logout-icon>
  * - Desktop: <logo> bistech (extra bold) <<designation>>   <theme-icon> <logout-icon>
  */
 export function MobileAppHeader() {
@@ -104,8 +104,8 @@ export function MobileAppHeader() {
             )}
           </Link>
 
-          {/* Right: 1 icon on mobile (Theme), 2 icons on desktop (Theme + Logout) */}
-          <div className="relative z-10 flex shrink-0 items-center gap-1.5">
+          {/* Right: Theme + Sign Out icons on both mobile & desktop */}
+          <div className="relative z-10 flex shrink-0 items-center gap-1 md:gap-1.5">
             <motion.button
               type="button"
               whileTap={{ scale: 0.88 }}
@@ -132,7 +132,6 @@ export function MobileAppHeader() {
               </AnimatePresence>
             </motion.button>
 
-            {/* Desktop-only Sign Out icon (hidden on mobile topbar) */}
             <motion.button
               type="button"
               whileTap={{ scale: 0.88 }}
@@ -140,7 +139,7 @@ export function MobileAppHeader() {
               onClick={() => setLogoutConfirmOpen(true)}
               aria-label="Sign Out"
               title="Sign Out"
-              className="mobile-header-icon-btn hidden h-9 w-9 items-center justify-center rounded-[12px] transition-colors hover:text-[#EF4444] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF4444] md:flex"
+              className="mobile-header-icon-btn flex h-8 w-8 items-center justify-center rounded-[11px] transition-colors hover:text-[#EF4444] disabled:opacity-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#EF4444] md:h-9 md:w-9 md:rounded-[12px]"
             >
               <LogOut className="h-[16px] w-[16px]" strokeWidth={2} />
             </motion.button>
