@@ -565,17 +565,6 @@ html.light .role-perm-row-checked:hover .role-perm-key {
     inset 0 1px 0 rgba(255, 255, 255, 0.28);
 }
 
-.mobile-header-shimmer {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(76, 175, 125, 0.42) 24%,
-    rgba(255, 255, 255, 0.22) 50%,
-    rgba(76, 175, 125, 0.32) 76%,
-    transparent 100%
-  );
-}
-
 html.light .mobile-app-header {
   background: linear-gradient(
     180deg,
@@ -628,17 +617,6 @@ html.light .mobile-header-toggle {
     0 6px 14px -6px rgba(24, 28, 25, 0.18),
     0 0 0 1px rgba(24, 28, 25, 0.08),
     inset 0 1px 0 rgba(255, 255, 255, 1) !important;
-}
-
-html.light .mobile-header-shimmer {
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(46, 139, 87, 0.34) 24%,
-    rgba(24, 28, 25, 0.12) 50%,
-    rgba(46, 139, 87, 0.26) 76%,
-    transparent 100%
-  ) !important;
 }
 
 /* Outer floating vessel: true monochrome Liquid Glass with clear refraction */

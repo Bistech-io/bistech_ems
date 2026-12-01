@@ -144,12 +144,6 @@ export function MobileAppHeader() {
           </AnimatePresence>
         </motion.button>
       </div>
-
-      {/* Eye-catching luminous hairline along bottom edge */}
-      <span
-        aria-hidden="true"
-        className="mobile-header-shimmer pointer-events-none block h-[1px] w-full"
-      />
     </header>
   );
 }
