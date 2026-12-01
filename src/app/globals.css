@@ -179,7 +179,9 @@ html.light .bg-\[\#0B0F0E\]\/40 {
 html.light .bg-\[\#131A17\],
 html.light .bg-\[\#131A17\]\/95,
 html.light .bg-\[\#131A17\]\/92,
+html.light .bg-\[\#131A17\]\/90,
 html.light .bg-\[\#131A17\]\/80,
+html.light .bg-\[\#131A17\]\/70,
 html.light .bg-\[\#131A17\]\/60 {
   background-color: #FBF9F5 !important;
   box-shadow: 0 10px 28px -16px rgba(56, 48, 36, 0.11);
@@ -194,7 +196,10 @@ html.light .bg-\[\#1A2420\]\/90,
 html.light .bg-\[\#1A2420\]\/75,
 html.light .bg-\[\#1A2420\]\/70,
 html.light .bg-\[\#1A2420\]\/60,
-html.light .bg-\[\#1A2420\]\/40 {
+html.light .bg-\[\#1A2420\]\/40,
+html.light .bg-\[\#23302B\],
+html.light .bg-\[\#23302B\]\/80,
+html.light .bg-\[\#23302B\]\/70 {
   background-color: #EFECE4 !important;
 }
 
@@ -232,6 +237,11 @@ html.light .border-\[\#23302B\]\/80,
 html.light .border-\[\#23302B\]\/70,
 html.light .border-\[\#23302B\]\/60 {
   border-color: #E3DED4 !important;
+}
+
+/* Keep spinning loader top arc visibly Sea Green in light mode */
+html.light .border-t-\[\#4CAF7D\] {
+  border-top-color: #2E8B57 !important;
 }
 
 html.light .divide-\[\#23302B\]\/70 > :not(:last-child),

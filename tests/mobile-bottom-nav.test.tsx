@@ -37,6 +37,42 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
     mockSignOut.mockReset();
     vi.mocked(authProvider.useAuth).mockReturnValue({
       user: {
+        userId: 'u-head',
+        name: 'Farhan Ahmed',
+        email: 'head@bistech.io',
+        roles: ['dept_head'],
+        permissions: {
+          'dashboard.read': 'department',
+          'feedback.read': 'own',
+          'attendance.self': 'own',
+          'team.read': 'department',
+          'task.read': 'department',
+        },
+      },
+      activeRole: 'dept_head',
+    } as unknown as ReturnType<typeof authProvider.useAuth>);
+  });
+
+  it('renders 6 items in exact order for non-employee roles: hamburger, dashboard, tasks, board, own attendance, profile', () => {
+    render(<Sidebar />);
+
+    const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
+    const controls = Array.from(mobileNav.querySelectorAll('button, a'));
+    expect(controls).toHaveLength(6);
+
+    expect(controls[0]).toHaveAttribute('aria-label', 'Open full navigation menu');
+    expect(controls[1]).toHaveAttribute('href', '/dashboard');
+    expect(controls[2]).toHaveAttribute('href', '/tasks');
+    expect(controls[3]).toHaveAttribute('href', '/board');
+    expect(controls[3]).toHaveAttribute('aria-current', 'page');
+    expect(controls[4]).toHaveAttribute('href', '/attendance');
+    expect(controls[5]).toHaveAttribute('href', '/account/profile');
+  });
+
+  it('removes hamburger from bottom navbar for employee role only (5 items including dashboard)', () => {
+    mockPathname = '/dashboard';
+    vi.mocked(authProvider.useAuth).mockReturnValue({
+      user: {
         userId: 'u-emp',
         name: 'Saad Ferozee',
         email: 'saad@bistech.io',
@@ -50,19 +86,20 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
       },
       activeRole: 'employee',
     } as unknown as ReturnType<typeof authProvider.useAuth>);
-  });
 
-  it('renders 5 items in exact order: hamburger, tasks, board, own attendance, profile', () => {
     render(<Sidebar />);
 
     const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
     const controls = Array.from(mobileNav.querySelectorAll('button, a'));
     expect(controls).toHaveLength(5);
+    expect(
+      screen.queryByRole('button', { name: /Open full navigation menu/i }),
+    ).not.toBeInTheDocument();
 
-    expect(controls[0]).toHaveAttribute('aria-label', 'Open full navigation menu');
+    expect(controls[0]).toHaveAttribute('href', '/dashboard');
+    expect(controls[0]).toHaveAttribute('aria-current', 'page');
     expect(controls[1]).toHaveAttribute('href', '/tasks');
     expect(controls[2]).toHaveAttribute('href', '/board');
-    expect(controls[2]).toHaveAttribute('aria-current', 'page');
     expect(controls[3]).toHaveAttribute('href', '/attendance');
     expect(controls[4]).toHaveAttribute('href', '/account/profile');
   });
@@ -113,10 +150,11 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
 
     const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
     const links = Array.from(mobileNav.querySelectorAll('a'));
-    expect(links[0]).toHaveAttribute('href', '/tasks');
-    expect(links[2]).toHaveAttribute('href', '/attendance/employees');
-    expect(links[2]).toHaveAttribute('aria-label', 'Employee Attendance');
-    expect(links[2]).toHaveAttribute('aria-current', 'page');
+    expect(links[0]).toHaveAttribute('href', '/dashboard');
+    expect(links[1]).toHaveAttribute('href', '/tasks');
+    expect(links[3]).toHaveAttribute('href', '/attendance/employees');
+    expect(links[3]).toHaveAttribute('aria-label', 'Employee Attendance');
+    expect(links[3]).toHaveAttribute('aria-current', 'page');
   });
 
   it('keeps Own Attendance (/attendance) for non-Super-Admin roles like HR Manager', () => {
@@ -142,9 +180,10 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
 
     const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
     const links = Array.from(mobileNav.querySelectorAll('a'));
-    expect(links[2]).toHaveAttribute('href', '/attendance');
-    expect(links[2]).toHaveAttribute('aria-label', 'Own Attendance');
-    expect(links[2]).toHaveAttribute('aria-current', 'page');
+    expect(links[0]).toHaveAttribute('href', '/dashboard');
+    expect(links[3]).toHaveAttribute('href', '/attendance');
+    expect(links[3]).toHaveAttribute('aria-label', 'Own Attendance');
+    expect(links[3]).toHaveAttribute('aria-current', 'page');
   });
 
   it('hides the FloatingFeedbackButton on mobile viewports and shows it on desktop (md+)', () => {
@@ -182,5 +221,37 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
     const confirmDialog = await screen.findByRole('dialog');
     fireEvent.click(within(confirmDialog).getByRole('button', { name: /^Sign Out$/i }));
     expect(mockSignOut).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows only the floating glass capsule without icons before role finishes loading', () => {
+    vi.mocked(authProvider.useAuth).mockReturnValue({
+      user: null,
+      activeRole: null,
+      isLoading: true,
+    } as unknown as ReturnType<typeof authProvider.useAuth>);
+
+    render(<Sidebar />);
+
+    const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
+    expect(mobileNav).toBeInTheDocument();
+    expect(mobileNav.querySelectorAll('button, a')).toHaveLength(0);
+  });
+
+  it('immediately highlights a clicked icon before pathname finishes updating', () => {
+    mockPathname = '/board';
+    render(<Sidebar />);
+
+    const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
+    const tasksLink = within(mobileNav).getByRole('link', { name: /^Tasks$/i });
+    const boardLink = within(mobileNav).getByRole('link', { name: /Public Board/i });
+
+    expect(boardLink).toHaveAttribute('aria-current', 'page');
+    expect(tasksLink).not.toHaveAttribute('aria-current', 'page');
+
+    // Tap Tasks while pathname is still '/board' -> Tasks immediately becomes active
+    fireEvent.click(tasksLink);
+
+    expect(tasksLink).toHaveAttribute('aria-current', 'page');
+    expect(boardLink).not.toHaveAttribute('aria-current', 'page');
   });
 });

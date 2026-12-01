@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, type PointerEvent } from "react";
+import { useCallback, useMemo, useRef, useState, type PointerEvent } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -8,6 +8,7 @@ import {
     CalendarCheck,
     CheckSquare,
     Clock,
+    LayoutGrid,
     Menu,
     Pin,
     UserCircle,
@@ -23,6 +24,7 @@ interface MobileBottomNavProps {
 
 type DockSlotId =
     | "menu"
+    | "dashboard"
     | "tasks"
     | "board"
     | "attendance"
@@ -62,19 +64,34 @@ export function MobileBottomNav({
     onOpenSidebar,
 }: MobileBottomNavProps) {
     const pathname = usePathname();
-    const { user, activeRole } = useAuth();
+    const { user, activeRole, isLoading: isAuthLoading } = useAuth();
     const dockRef = useRef<HTMLDivElement | null>(null);
+    const [pendingNav, setPendingNav] = useState<{
+        slotId: DockSlotId;
+        fromPathname: string;
+    } | null>(null);
+
+    const isRoleReady =
+        !isAuthLoading && Boolean(activeRole || user?.roles?.length);
 
     const isSuperAdmin =
         activeRole === "super_admin" ||
         Boolean(user?.roles?.includes("super_admin"));
 
-    const slots: DockSlot[] = useMemo(
-        () => [
+    const isEmployeeOnly =
+        activeRole === "employee" &&
+        (!user?.roles?.length ||
+            user.roles.every((role) => role === "employee"));
+
+    const slots: DockSlot[] = useMemo(() => {
+        if (!isRoleReady) return [];
+
+        const items: DockSlot[] = [
             {
-                id: "menu",
-                label: "Open full navigation menu",
-                icon: Menu,
+                id: "dashboard",
+                label: "Dashboard",
+                icon: LayoutGrid,
+                href: "/dashboard",
             },
             {
                 id: "tasks",
@@ -107,11 +124,22 @@ export function MobileBottomNav({
                 icon: UserCircle,
                 href: "/account/profile",
             },
-        ],
-        [isSuperAdmin],
-    );
+        ];
 
-    const activeSlotId: DockSlotId = useMemo(() => {
+        if (!isEmployeeOnly) {
+            items.unshift({
+                id: "menu",
+                label: "Open full navigation menu",
+                icon: Menu,
+            });
+        }
+
+        return items;
+    }, [isEmployeeOnly, isRoleReady, isSuperAdmin]);
+
+    const routeActiveSlotId: DockSlotId | null = useMemo(() => {
+        if (!isRoleReady) return null;
+        if (matchesPrefix(pathname, "/dashboard")) return "dashboard";
         if (matchesPrefix(pathname, "/tasks")) return "tasks";
         if (matchesPrefix(pathname, "/board")) return "board";
         if (isSuperAdmin && matchesPrefix(pathname, "/attendance/employees")) {
@@ -121,8 +149,14 @@ export function MobileBottomNav({
             return "attendance";
         }
         if (matchesPrefix(pathname, "/account/profile")) return "profile";
-        return "menu";
-    }, [isSuperAdmin, pathname]);
+        return isEmployeeOnly ? null : "menu";
+    }, [isEmployeeOnly, isRoleReady, isSuperAdmin, pathname]);
+
+    // Optimistic active icon: immediately reflects tapped tab before Next.js route transition finishes
+    const activeSlotId: DockSlotId | null =
+        pendingNav && pendingNav.fromPathname === pathname
+            ? pendingNav.slotId
+            : routeActiveSlotId;
 
     // Subtle touch/pointer-reactive specular caustic on the glass surface (zero re-renders)
     const handlePointerMove = useCallback(
@@ -181,83 +215,112 @@ export function MobileBottomNav({
                             className="liquid-dock-caustic pointer-events-none absolute inset-0 z-0 rounded-full"
                         />
 
-                        {/* Compact 5-column icon dock */}
-                        <div className="relative z-10 grid h-full grid-cols-5 items-center gap-0.5">
-                            {slots.map((slot) => {
-                                const Icon = slot.icon;
-                                const isActive = activeSlotId === slot.id;
+                        {/* Before role arrives: keep floating Liquid Glass capsule empty; fade icons in once role loads */}
+                        {!isRoleReady ? (
+                            <div
+                                aria-busy="true"
+                                className="relative z-10 h-full w-[224px]"
+                            />
+                        ) : (
+                            <motion.div
+                                initial={{ opacity: 0, scale: 0.94 }}
+                                animate={{ opacity: 1, scale: 1 }}
+                                transition={{ duration: 0.22, ease: DOCK_EASE }}
+                                className={cn(
+                                    "relative z-10 grid h-full items-center gap-0.5",
+                                    slots.length === 5
+                                        ? "grid-cols-5"
+                                        : "grid-cols-6",
+                                )}
+                            >
+                                {slots.map((slot) => {
+                                    const Icon = slot.icon;
+                                    const isActive = activeSlotId === slot.id;
 
-                                const innerContent = (
-                                    <div className="relative flex h-full w-full flex-col items-center justify-center">
-                                        <motion.span
-                                            whileTap={{
-                                                scale: isActive ? 1.12 : 0.84,
-                                            }}
-                                            animate={{
-                                                scale: isActive ? 1.28 : 1,
-                                                y: isActive ? -2 : 0,
-                                            }}
-                                            transition={CUTE_SPRING}
-                                            className="flex items-center justify-center"
-                                        >
-                                            <Icon
-                                                className="h-[19px] w-[19px]"
-                                                strokeWidth={
-                                                    isActive ? 2.45 : 1.8
-                                                }
-                                            />
-                                        </motion.span>
-
-                                        {isActive && (
+                                    const innerContent = (
+                                        <div className="relative flex h-full w-full flex-col items-center justify-center">
                                             <motion.span
-                                                layoutId="mobile-cute-dot"
+                                                whileTap={{
+                                                    scale: isActive ? 1.12 : 0.84,
+                                                }}
+                                                animate={{
+                                                    scale: isActive ? 1.28 : 1,
+                                                    y: isActive ? -2 : 0,
+                                                }}
                                                 transition={CUTE_SPRING}
-                                                aria-hidden="true"
-                                                className="liquid-dock-dot pointer-events-none absolute bottom-[2px] h-[3.5px] w-[3.5px] rounded-full"
-                                            />
-                                        )}
-                                    </div>
-                                );
+                                                className="flex items-center justify-center"
+                                            >
+                                                <Icon
+                                                    className="h-[19px] w-[19px]"
+                                                    strokeWidth={
+                                                        isActive ? 2.45 : 1.8
+                                                    }
+                                                />
+                                            </motion.span>
 
-                                const itemClassName = cn(
-                                    "liquid-dock-item relative flex h-10 w-11 items-center justify-center rounded-full select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60",
-                                    isActive
-                                        ? "liquid-dock-item-active"
-                                        : "liquid-dock-item-idle",
-                                );
+                                            {isActive && (
+                                                <motion.span
+                                                    layoutId="mobile-cute-dot"
+                                                    transition={CUTE_SPRING}
+                                                    aria-hidden="true"
+                                                    className="liquid-dock-dot pointer-events-none absolute bottom-[2px] h-[3.5px] w-[3.5px] rounded-full"
+                                                />
+                                            )}
+                                        </div>
+                                    );
 
-                                if (slot.id === "menu") {
+                                    const itemClassName = cn(
+                                        "liquid-dock-item relative flex h-10 items-center justify-center rounded-full select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60",
+                                        slots.length === 6
+                                            ? "w-10 sm:w-11"
+                                            : "w-11",
+                                        isActive
+                                            ? "liquid-dock-item-active"
+                                            : "liquid-dock-item-idle",
+                                    );
+
+                                    if (slot.id === "menu") {
+                                        return (
+                                            <button
+                                                key={slot.id}
+                                                type="button"
+                                                onClick={() => {
+                                                    setPendingNav(null);
+                                                    onOpenSidebar();
+                                                }}
+                                                aria-label={slot.label}
+                                                title={slot.label}
+                                                aria-expanded={isSidebarOpen}
+                                                className={itemClassName}
+                                            >
+                                                {innerContent}
+                                            </button>
+                                        );
+                                    }
+
                                     return (
-                                        <button
+                                        <Link
                                             key={slot.id}
-                                            type="button"
-                                            onClick={onOpenSidebar}
+                                            href={slot.href!}
+                                            onClick={() =>
+                                                setPendingNav({
+                                                    slotId: slot.id,
+                                                    fromPathname: pathname,
+                                                })
+                                            }
                                             aria-label={slot.label}
                                             title={slot.label}
-                                            aria-expanded={isSidebarOpen}
+                                            aria-current={
+                                                isActive ? "page" : undefined
+                                            }
                                             className={itemClassName}
                                         >
                                             {innerContent}
-                                        </button>
+                                        </Link>
                                     );
-                                }
-
-                                return (
-                                    <Link
-                                        key={slot.id}
-                                        href={slot.href!}
-                                        aria-label={slot.label}
-                                        title={slot.label}
-                                        aria-current={
-                                            isActive ? "page" : undefined
-                                        }
-                                        className={itemClassName}
-                                    >
-                                        {innerContent}
-                                    </Link>
-                                );
-                            })}
-                        </div>
+                                })}
+                            </motion.div>
+                        )}
                     </motion.div>
                 </nav>
             )}
