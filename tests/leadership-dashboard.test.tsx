@@ -5,8 +5,8 @@ import * as leadershipApi from '@/features/admin/leadership/api';
 import * as employeesApi from '@/features/employees/api';
 import * as attendanceApi from '@/features/attendance/api';
 
-vi.mock('@/providers/auth-provider', () => ({
-  useAuth: () => ({
+vi.mock('@/providers/auth-provider', () => {
+  const mockAuth = {
     user: {
       userId: 'admin-user-id',
       email: 'admin@bistech.io',
@@ -22,8 +22,12 @@ vi.mock('@/providers/auth-provider', () => ({
       employeeId: 'emp-admin',
     },
     activeRole: 'super_admin',
-  }),
-}));
+  };
+  return {
+    useAuth: () => mockAuth,
+    useOptionalAuth: () => mockAuth,
+  };
+});
 
 describe('LeadershipDashboard Integration', () => {
   const mockDepartments: leadershipApi.LeadershipDepartmentItem[] = [

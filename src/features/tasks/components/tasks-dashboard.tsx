@@ -5,6 +5,7 @@ import { motion } from 'framer-motion';
 import {
   AlertTriangle,
   Building2,
+  Calendar,
   CheckCircle2,
   CheckSquare,
   Clock,
@@ -12,6 +13,7 @@ import {
   Plus,
   Search,
   ShieldCheck,
+  User,
   UserCheck,
   Users,
 } from 'lucide-react';
@@ -50,6 +52,89 @@ import {
 } from './task-detail-drawer';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+
+function getLifecycleProgress(
+  status: TaskAssignmentStatus,
+  progress: { done: number; total: number },
+): {
+  percentage: number;
+  label: string;
+  barClass: string;
+  pillClass: string;
+} {
+  if (status === 'cancelled') {
+    return {
+      percentage: 0,
+      label: 'Cancelled',
+      barClass: 'from-[#6E8078] to-[#6E8078]',
+      pillClass: 'bg-[#EF4444]/15 text-[#FCA5A5]',
+    };
+  }
+  if (progress.total > 1) {
+    const pct = Math.max(0, Math.min(100, Math.round((progress.done / progress.total) * 100)));
+    return {
+      percentage: pct,
+      label: `Assignees ${progress.done}/${progress.total}`,
+      barClass:
+        pct === 100
+          ? 'from-[#2E8B57] via-[#4CAF7D] to-[#6EE7B7] shadow-[0_0_12px_-1px_rgba(76,175,125,0.65)]'
+          : 'from-[#0EA5E9] via-[#38BDF8] to-[#4CAF7D] shadow-[0_0_12px_-1px_rgba(56,189,248,0.55)]',
+      pillClass:
+        pct === 100
+          ? 'bg-[#1F5C3A]/50 text-[#4CAF7D]'
+          : 'bg-[#38BDF8]/15 text-[#38BDF8]',
+    };
+  }
+  switch (status) {
+    case 'done':
+      return {
+        percentage: 100,
+        label: 'Completed',
+        barClass:
+          'from-[#2E8B57] via-[#4CAF7D] to-[#6EE7B7] shadow-[0_0_12px_-1px_rgba(76,175,125,0.65)]',
+        pillClass: 'bg-[#1F5C3A]/50 text-[#4CAF7D]',
+      };
+    case 'in_review':
+      return {
+        percentage: 80,
+        label: 'In Review',
+        barClass:
+          'from-[#2E8B57] via-[#3CA36E] to-[#5EEAD4] shadow-[0_0_12px_-1px_rgba(76,175,125,0.55)]',
+        pillClass: 'bg-[#1F5C3A]/50 text-[#4CAF7D]',
+      };
+    case 'changes_requested':
+      return {
+        percentage: 60,
+        label: 'Changes Requested',
+        barClass:
+          'from-[#D97706] via-[#F59E0B] to-[#FCD34D] shadow-[0_0_12px_-1px_rgba(245,158,11,0.55)]',
+        pillClass: 'bg-[#F59E0B]/15 text-[#F59E0B]',
+      };
+    case 'in_progress':
+      return {
+        percentage: 45,
+        label: 'In Progress',
+        barClass:
+          'from-[#0284C7] via-[#38BDF8] to-[#4CAF7D] shadow-[0_0_12px_-1px_rgba(56,189,248,0.55)]',
+        pillClass: 'bg-[#38BDF8]/15 text-[#38BDF8]',
+      };
+    case 'todo':
+    default:
+      return {
+        percentage: 0,
+        label: 'Not Started',
+        barClass: 'from-[#4CAF7D] to-[#4CAF7D]',
+        pillClass: 'bg-[#1A2420] text-[#A3B3AC]',
+      };
+  }
+}
+
+function isDateOverdue(dueDate: string | null | undefined, status: TaskAssignmentStatus): boolean {
+  if (!dueDate || status === 'done' || status === 'cancelled') return false;
+  const parsed = new Date(`${dueDate}T23:59:59`);
+  if (Number.isNaN(parsed.getTime())) return false;
+  return parsed.getTime() < Date.now();
+}
 
 type TaskViewTab =
   | 'current'
@@ -476,8 +561,8 @@ export function TasksDashboard() {
         </button>
       </header>
 
-      {/* KPI Strip (Includes Company / Summary Overview metrics for Super Admin & HR) */}
-      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      {/* KPI Strip (2x2 compact grid on mobile, 4 across on xl) */}
+      <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
         <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-5">
           <div className="flex items-center justify-between">
             <span className="text-xs font-medium text-[#A3B3AC]">Total Tasks</span>
@@ -631,166 +716,122 @@ export function TasksDashboard() {
         </div>
       )}
 
-      {/* Main Tasks Table */}
-      <section className="overflow-hidden rounded-3xl border border-[#23302B] bg-[#131A17]">
+      {/* Main Tasks Card Grid (Optimized for Desktop & Mobile — All Details Except Description) */}
+      <section>
         {isLoading ? (
-          <div className="flex h-64 items-center justify-center">
-            <div className="h-7 w-7 animate-spin rounded-full border-2 border-[#23302B] border-t-[#4CAF7D]" />
+          <div
+            aria-label="Loading tasks"
+            aria-busy="true"
+            className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
+          >
+            {Array.from({ length: 6 }).map((_, idx) => (
+              <div
+                key={`task-skeleton-${idx}`}
+                className="task-skeleton-card flex flex-col justify-between rounded-3xl p-4 sm:p-5"
+              >
+                <div className="space-y-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <span className="task-skeleton-bone h-5 w-16 rounded-full" />
+                      <span className="task-skeleton-bone h-5 w-14 rounded-full" />
+                    </div>
+                    <span className="task-skeleton-bone h-5 w-20 rounded-full" />
+                  </div>
+
+                  <div className="flex items-start gap-2.5">
+                    <span className="task-skeleton-bone h-8 w-8 shrink-0 rounded-xl" />
+                    <div className="flex-1 space-y-2 pt-0.5">
+                      <div className="task-skeleton-bone h-4 w-4/5 rounded-lg" />
+                      <div className="task-skeleton-bone h-3.5 w-3/5 rounded-lg" />
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    {Array.from({ length: 4 }).map((__, cellIdx) => (
+                      <div
+                        key={`meta-skel-${idx}-${cellIdx}`}
+                        className="task-skeleton-well space-y-1.5 rounded-xl px-2.5 py-2"
+                      >
+                        <div className="task-skeleton-bone h-2.5 w-14 rounded" />
+                        <div className="task-skeleton-bone h-3.5 w-20 rounded" />
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="task-skeleton-well mt-4 space-y-2 rounded-2xl px-3.5 py-2.5">
+                  <div className="flex items-center justify-between">
+                    <div className="task-skeleton-bone h-3 w-20 rounded" />
+                    <div className="task-skeleton-bone h-4 w-10 rounded-full" />
+                  </div>
+                  <div className="task-skeleton-bone h-2.5 w-full rounded-full" />
+                </div>
+              </div>
+            ))}
           </div>
         ) : filteredTasks.length === 0 ? (
-          <div className="py-14 text-center text-sm text-[#6E8078]">
+          <div className="rounded-3xl border border-[#23302B] bg-[#131A17] py-14 text-center text-sm text-[#6E8078]">
             No tasks found in this view. Click &ldquo;Create Task&rdquo; to add one.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full table-fixed text-left text-sm">
-              <thead>
-                <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[11px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
-                  <th className="w-[30%] px-6 py-4">Task</th>
-                  <th className="w-[18%] px-6 py-4">Assigned By</th>
-                  <th className="w-[18%] px-6 py-4">
-                    {activeTab === 'dept_assign' ? 'Assign To' : 'Department / Scope'}
-                  </th>
-                  <th className="w-28 px-6 py-4">Priority</th>
-                  <th className="w-28 px-6 py-4">Due Date</th>
-                  <th className="w-40 px-6 py-4 text-right">Status</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[#23302B]/60">
-                {filteredTasks.map((task) => {
-                  const status = deriveTaskStatus(task);
-                  const statusStyle = ASSIGNMENT_STATUS_STYLES[status];
-                  const priorityStyle = TASK_PRIORITY_STYLES[task.priority];
-                  const assignedOverride = taskAssigneeOverrideMap[task.id];
-                  const assigneeCount =
-                    task.assignments?.filter((a) => a.status !== 'cancelled').length ??
-                    task.assigneeNames?.length ??
-                    0;
-                  const firstAssignee =
-                    assignedOverride?.fullName ??
-                    task.assignments?.[0]?.employee.fullName ??
-                    task.assigneeNames?.[0] ??
-                    null;
+          <div
+            role="list"
+            aria-label="Tasks"
+            className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3"
+          >
+            {filteredTasks.map((task) => {
+              const status = deriveTaskStatus(task);
+              const statusStyle = ASSIGNMENT_STATUS_STYLES[status];
+              const priorityStyle = TASK_PRIORITY_STYLES[task.priority];
+              const assignedOverride = taskAssigneeOverrideMap[task.id];
+              const assigneeCount =
+                task.assignments?.filter((a) => a.status !== 'cancelled').length ??
+                task.assigneeNames?.length ??
+                0;
+              const firstAssignee =
+                assignedOverride?.fullName ??
+                task.assignments?.[0]?.employee.fullName ??
+                task.assigneeNames?.[0] ??
+                null;
+              const overdue = isDateOverdue(task.dueDate, status);
+              const hasSubTasks = Boolean(task.subTaskProgress && task.subTaskProgress.total > 0);
+              const lifecycle = getLifecycleProgress(status, task.progress);
 
-                  return (
-                    <tr
-                      key={task.id}
-                      onClick={() => setSelectedTask(task)}
-                      className="cursor-pointer transition-colors hover:bg-[#1A2420]/75"
-                    >
-                      <td className="px-6 py-4">
-                        <div className="flex items-start gap-3">
-                          <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#23302B] bg-[#1A2420] text-[#4CAF7D]">
-                            <CheckSquare className="h-4 w-4" />
-                          </span>
-                          <div className="min-w-0">
-                            <div className="truncate font-medium text-[#F0F5F2]">
-                              {task.title}
-                            </div>
-                            <div className="mt-0.5 flex items-center gap-2 truncate text-xs text-[#6E8078]">
-                              <span className="capitalize">{task.assignmentType}</span>
-                              {firstAssignee && (
-                                <span>
-                                  · {firstAssignee}
-                                  {assigneeCount > 1 ? ` +${assigneeCount - 1}` : ''}
-                                </span>
-                              )}
-                              {task.requiresReview && (
-                                <span className="inline-flex items-center gap-0.5 text-[#4CAF7D]">
-                                  · <ShieldCheck className="h-3 w-3" /> Review
-                                </span>
-                              )}
-                            </div>
-                            {task.subTaskProgress && task.subTaskProgress.total > 0 && (
-                              <SubTaskProgressBar
-                                progress={task.subTaskProgress}
-                                variant="compact"
-                              />
-                            )}
-                          </div>
-                        </div>
-                      </td>
-
-                      <td className="truncate px-6 py-4 text-xs text-[#A3B3AC]">
-                        {task.creator?.displayName ?? 'Leadership'}
-                      </td>
-
-                      <td
-                        className="px-6 py-4 text-xs text-[#A3B3AC]"
-                        onClick={(e) => {
-                          if (activeTab === 'dept_assign' && canAssignOthers) {
-                            e.stopPropagation();
-                          }
-                        }}
-                      >
-                        {activeTab === 'dept_assign' && canAssignOthers ? (
-                          <div className="flex items-center gap-1.5">
-                            <UserCheck className="h-3.5 w-3.5 shrink-0 text-[#4CAF7D]" />
-                            <select
-                              value={assignedOverride?.id ?? ''}
-                              onChange={async (e) => {
-                                const emp = employees.find((x) => x.id === e.target.value);
-                                if (!emp) return;
-                                try {
-                                  await handleTaskAssignedToEmployee(task.id, emp);
-                                } catch (err) {
-                                  if (err instanceof ApiError) {
-                                    setActionError(err.message || getErrorMessageForCode(err.code));
-                                  } else {
-                                    setActionError('Failed to assign task.');
-                                  }
-                                }
-                              }}
-                              aria-label={`Assign ${task.title}`}
-                              className="h-8 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-2 text-xs text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
-                            >
-                              <option value="">Assign employee...</option>
-                              {employees
-                                .filter((emp) => emp.employmentStatus === 'active')
-                                .map((emp) => (
-                                  <option key={emp.id} value={emp.id}>
-                                    {emp.fullName} ({emp.employeeCode})
-                                  </option>
-                                ))}
-                            </select>
-                          </div>
-                        ) : (
-                          <div className="flex items-center gap-1.5 truncate">
-                            {task.team ? (
-                              <>
-                                <Users className="h-3.5 w-3.5 shrink-0 text-[#4CAF7D]" />
-                                <span className="truncate">{task.team.name}</span>
-                              </>
-                            ) : (
-                              <>
-                                <Building2 className="h-3.5 w-3.5 shrink-0 text-[#4CAF7D]" />
-                                <span className="truncate">
-                                  {task.department?.name ?? 'Organization'}
-                                </span>
-                              </>
-                            )}
-                          </div>
-                        )}
-                      </td>
-
-                      <td className="px-6 py-4">
+              return (
+                <article
+                  key={task.id}
+                  role="listitem"
+                  onClick={() => setSelectedTask(task)}
+                  className="group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-3xl border border-[#23302B] bg-[#131A17] p-4 shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2E8B57]/65 hover:shadow-[0_14px_30px_-14px_rgba(46,139,87,0.35)] sm:p-5"
+                >
+                  <div className="space-y-3.5">
+                    {/* Row 1: Priority + Assignment Type + Review | Status */}
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-1.5">
                         <span
                           className={cn(
-                            'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-medium',
+                            'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
                             priorityStyle.badge,
                           )}
                         >
                           <span className={cn('h-1.5 w-1.5 rounded-full', priorityStyle.dot)} />
                           {priorityStyle.label}
                         </span>
-                      </td>
+                        <span className="rounded-full border border-[#23302B] bg-[#1A2420] px-2 py-0.5 text-[10.5px] font-medium text-[#A3B3AC] capitalize">
+                          {task.assignmentType}
+                        </span>
+                        {task.requiresReview && (
+                          <span
+                            title="Requires review"
+                            className="inline-flex items-center gap-1 rounded-full border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-2 py-0.5 text-[10.5px] font-medium text-[#4CAF7D]"
+                          >
+                            <ShieldCheck className="h-3 w-3" />
+                            Review
+                          </span>
+                        )}
+                      </div>
 
-                      <td className="px-6 py-4 font-mono text-xs text-[#A3B3AC]">
-                        {task.dueDate ?? '—'}
-                      </td>
-
-                      <td
-                        className="px-6 py-4 text-right"
+                      <div
                         onClick={(e) => {
                           if (activeTab === 'admin_full' && isSuperAdmin) {
                             e.stopPropagation();
@@ -809,7 +850,7 @@ export function TasksDashboard() {
                             }
                             aria-label={`Change status for ${task.title}`}
                             className={cn(
-                              'cursor-pointer rounded-full border px-3 py-1 text-[11px] font-semibold outline-none',
+                              'cursor-pointer rounded-full border px-2.5 py-1 text-[11px] font-semibold outline-none',
                               statusStyle.badge,
                             )}
                           >
@@ -835,19 +876,176 @@ export function TasksDashboard() {
                         ) : (
                           <span
                             className={cn(
-                              'inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-semibold',
+                              'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold whitespace-nowrap',
                               statusStyle.badge,
                             )}
                           >
                             {statusStyle.label}
                           </span>
                         )}
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
+                      </div>
+                    </div>
+
+                    {/* Row 2: Task Title (No Description — One-Glance Focus) */}
+                    <div className="flex items-start gap-2.5">
+                      <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#23302B] bg-[#1A2420] text-[#4CAF7D] transition-colors group-hover:border-[#2E8B57]/50">
+                        <CheckSquare className="h-4 w-4" />
+                      </span>
+                      <h3 className="line-clamp-2 font-heading text-[15px] font-bold leading-snug text-[#F0F5F2] transition-colors group-hover:text-[#4CAF7D]">
+                        {task.title}
+                      </h3>
+                    </div>
+
+                    {/* Row 3: All Key Metadata in One Look (2x2 Grid) */}
+                    <div className="grid grid-cols-2 gap-2 text-xs">
+                      {/* Assignee (or inline Assign dropdown on Task Assign tab) */}
+                      <div
+                        className="rounded-xl border border-[#23302B]/70 bg-[#0B0F0E]/50 px-2.5 py-2"
+                        onClick={(e) => {
+                          if (activeTab === 'dept_assign' && canAssignOthers) {
+                            e.stopPropagation();
+                          }
+                        }}
+                      >
+                        <div className="flex items-center gap-1 text-[10px] font-semibold tracking-wide text-[#6E8078] uppercase">
+                          <UserCheck className="h-3 w-3 text-[#4CAF7D]" />
+                          <span>{activeTab === 'dept_assign' ? 'Assign To' : 'Assignee'}</span>
+                        </div>
+                        {activeTab === 'dept_assign' && canAssignOthers ? (
+                          <select
+                            value={assignedOverride?.id ?? ''}
+                            onChange={async (e) => {
+                              const emp = employees.find((x) => x.id === e.target.value);
+                              if (!emp) return;
+                              try {
+                                await handleTaskAssignedToEmployee(task.id, emp);
+                              } catch (err) {
+                                if (err instanceof ApiError) {
+                                  setActionError(err.message || getErrorMessageForCode(err.code));
+                                } else {
+                                  setActionError('Failed to assign task.');
+                                }
+                              }
+                            }}
+                            aria-label={`Assign ${task.title}`}
+                            className="mt-1 h-7 w-full rounded-lg border border-[#23302B] bg-[#131A17] px-1.5 text-[11px] font-medium text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+                          >
+                            <option value="">Assign employee...</option>
+                            {employees
+                              .filter((emp) => emp.employmentStatus === 'active')
+                              .map((emp) => (
+                                <option key={emp.id} value={emp.id}>
+                                  {emp.fullName} ({emp.employeeCode})
+                                </option>
+                              ))}
+                          </select>
+                        ) : (
+                          <div className="mt-0.5 truncate font-medium text-[#F0F5F2]">
+                            {firstAssignee ? (
+                              `${firstAssignee}${assigneeCount > 1 ? ` +${assigneeCount - 1}` : ''}`
+                            ) : (
+                              <span className="text-[#6E8078]">Unassigned</span>
+                            )}
+                          </div>
+                        )}
+                      </div>
+
+                      {/* Assigned By */}
+                      <div className="rounded-xl border border-[#23302B]/70 bg-[#0B0F0E]/50 px-2.5 py-2">
+                        <div className="flex items-center gap-1 text-[10px] font-semibold tracking-wide text-[#6E8078] uppercase">
+                          <User className="h-3 w-3 text-[#4CAF7D]" />
+                          <span>Assigned By</span>
+                        </div>
+                        <div className="mt-0.5 truncate font-medium text-[#A3B3AC]">
+                          {task.creator?.displayName ?? 'Leadership'}
+                        </div>
+                      </div>
+
+                      {/* Department / Team Scope */}
+                      <div className="rounded-xl border border-[#23302B]/70 bg-[#0B0F0E]/50 px-2.5 py-2">
+                        <div className="flex items-center gap-1 text-[10px] font-semibold tracking-wide text-[#6E8078] uppercase">
+                          {task.team ? (
+                            <Users className="h-3 w-3 text-[#4CAF7D]" />
+                          ) : (
+                            <Building2 className="h-3 w-3 text-[#4CAF7D]" />
+                          )}
+                          <span>{task.team ? 'Team' : 'Department'}</span>
+                        </div>
+                        <div className="mt-0.5 truncate font-medium text-[#A3B3AC]">
+                          {task.team?.name ?? task.department?.name ?? 'Organization'}
+                        </div>
+                      </div>
+
+                      {/* Due Date */}
+                      <div className="rounded-xl border border-[#23302B]/70 bg-[#0B0F0E]/50 px-2.5 py-2">
+                        <div className="flex items-center gap-1 text-[10px] font-semibold tracking-wide text-[#6E8078] uppercase">
+                          <Calendar
+                            className={cn(
+                              'h-3 w-3',
+                              overdue ? 'text-[#EF4444]' : 'text-[#4CAF7D]',
+                            )}
+                          />
+                          <span>Due Date</span>
+                        </div>
+                        <div
+                          className={cn(
+                            'mt-0.5 truncate font-mono text-[11.5px] font-semibold',
+                            overdue ? 'text-[#EF4444]' : 'text-[#F0F5F2]',
+                          )}
+                        >
+                          {task.dueDate ?? '—'}
+                          {overdue && <span className="ml-1 font-sans text-[10px]">(Late)</span>}
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Row 4: Eye-Catching Progress Bar (Sub-tasks or Live Task Stage) */}
+                  <div className="mt-4">
+                    {hasSubTasks && task.subTaskProgress ? (
+                      <SubTaskProgressBar progress={task.subTaskProgress} variant="card" />
+                    ) : (
+                      <div className="rounded-2xl border border-[#23302B]/80 bg-[#0B0F0E]/60 px-3.5 py-2.5">
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="font-medium text-[#A3B3AC]">
+                            {task.progress.total > 1 ? lifecycle.label : 'Task Progress'}
+                          </span>
+                          <span
+                            className={cn(
+                              'rounded-full px-2 py-0.5 font-mono text-[11px] font-bold',
+                              lifecycle.pillClass,
+                            )}
+                          >
+                            {lifecycle.percentage}%
+                          </span>
+                        </div>
+                        <div
+                          role="progressbar"
+                          aria-label={`${task.title} progress`}
+                          aria-valuenow={lifecycle.percentage}
+                          aria-valuemin={0}
+                          aria-valuemax={100}
+                          className="task-progress-track mt-2 h-2.5 w-full overflow-hidden rounded-full"
+                        >
+                          {lifecycle.percentage > 0 && (
+                            <motion.div
+                              initial={{ width: 0 }}
+                              animate={{ width: `${lifecycle.percentage}%` }}
+                              transition={{ duration: 0.55, ease: EASE }}
+                              className={cn(
+                                'h-full rounded-full bg-gradient-to-r',
+                                lifecycle.barClass,
+                                lifecycle.percentage < 100 && 'task-progress-shimmer',
+                              )}
+                            />
+                          )}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                </article>
+              );
+            })}
           </div>
         )}
       </section>

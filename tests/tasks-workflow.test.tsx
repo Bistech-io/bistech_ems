@@ -463,9 +463,9 @@ describe('Tasks workflow & backend persistence', () => {
     );
 
     await waitFor(() => {
-      const table = screen.getByRole('table');
-      expect(within(table).getByText('Fix payment webhook')).toBeInTheDocument();
-      expect(within(table).getByText('In Progress')).toBeInTheDocument();
+      const taskList = screen.getByRole('list', { name: /tasks/i });
+      expect(within(taskList).getByText('Fix payment webhook')).toBeInTheDocument();
+      expect(within(taskList).getByText('In Progress')).toBeInTheDocument();
     });
 
     await user.click(screen.getByText('Fix payment webhook'));

@@ -984,7 +984,7 @@ export function LeadershipDashboard() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full table-fixed text-left text-sm">
+                  <table className="mobile-card-table w-full table-fixed text-left text-sm">
                     <thead>
                       <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[11px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
                         <th className="w-28 px-6 py-3.5">Code</th>
@@ -994,7 +994,7 @@ export function LeadershipDashboard() {
                         <th className="w-32 px-6 py-3.5 text-right">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#23302B]/60">
+                    <tbody className="divide-y divide-[#23302B]/60 md:divide-y">
                       {hrUsers.map((hrUser) => {
                         const empId = hrUser.employee?.id;
                         const liveStatus = deriveLiveStatus(
@@ -1010,10 +1010,13 @@ export function LeadershipDashboard() {
                             onClick={() => handleOpenEmployeeProfile(empId, hrUser)}
                             className="cursor-pointer transition-colors hover:bg-[#1A2420]/75"
                           >
-                            <td className="px-6 py-4 font-mono text-xs font-medium text-[#4CAF7D]">
+                            <td
+                              data-label="Code"
+                              className="px-6 py-4 font-mono text-xs font-medium text-[#4CAF7D]"
+                            >
                               {hrUser.employee?.employeeCode ?? '—'}
                             </td>
-                            <td className="px-6 py-4">
+                            <td data-primary="true" className="px-6 py-4">
                               <div className="flex items-center gap-3">
                                 <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#23302B] bg-[#1A2420] font-heading text-xs font-bold text-[#4CAF7D]">
                                   {getInitials(hrUser.displayName)}
@@ -1028,10 +1031,13 @@ export function LeadershipDashboard() {
                                 </div>
                               </div>
                             </td>
-                            <td className="truncate px-6 py-4 text-xs text-[#A3B3AC]">
+                            <td
+                              data-label="Department"
+                              className="truncate px-6 py-4 text-xs text-[#A3B3AC]"
+                            >
                               {hrUser.employee?.department?.name ?? '—'}
                             </td>
-                            <td className="px-6 py-4">
+                            <td data-label="Attendance" className="px-6 py-4">
                               {empId ? (
                                 <span
                                   className={cn(
@@ -1046,6 +1052,8 @@ export function LeadershipDashboard() {
                               )}
                             </td>
                             <td
+                              data-label="Action"
+                              data-action="true"
                               className="px-6 py-4 text-right"
                               onClick={(e) => e.stopPropagation()}
                             >
@@ -1087,7 +1095,7 @@ export function LeadershipDashboard() {
                 </div>
               ) : (
                 <div className="overflow-x-auto">
-                  <table className="w-full table-fixed text-left text-sm">
+                  <table className="mobile-card-table w-full table-fixed text-left text-sm">
                     <thead>
                       <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[11px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
                         <th className="w-[24%] px-6 py-3.5">Department</th>
@@ -1098,7 +1106,7 @@ export function LeadershipDashboard() {
                         <th className="w-36 px-6 py-3.5 text-right">Action</th>
                       </tr>
                     </thead>
-                    <tbody className="divide-y divide-[#23302B]/60">
+                    <tbody className="divide-y divide-[#23302B]/60 md:divide-y">
                       {filteredDepartments.map((dept) => {
                         const headEmpId = dept.headEmployeeId ?? dept.headEmployee?.id ?? null;
                         const fullHeadEmp = headEmpId ? employeeById.get(headEmpId) : null;
@@ -1147,21 +1155,24 @@ export function LeadershipDashboard() {
                                 : 'hover:bg-[#1A2420]/40',
                             )}
                           >
-                            <td className="px-6 py-4">
+                            <td data-primary="true" className="px-6 py-4">
                               <div className="flex items-center gap-2.5 font-medium text-[#F0F5F2]">
                                 <Building2 className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
                                 <span className="truncate">{dept.name}</span>
                               </div>
                             </td>
 
-                            <td className="px-6 py-4 font-mono text-xs font-medium text-[#4CAF7D]">
+                            <td
+                              data-label="Code"
+                              className="px-6 py-4 font-mono text-xs font-medium text-[#4CAF7D]"
+                            >
                               {headCode ?? '—'}
                             </td>
 
-                            <td className="px-6 py-4">
+                            <td data-label="Department Head" className="px-6 py-4">
                               {headName ? (
-                                <div className="flex items-center gap-3">
-                                  <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#23302B] bg-[#1A2420] font-heading text-xs font-bold text-[#4CAF7D]">
+                                <div className="flex items-center gap-2.5 text-left">
+                                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#23302B] bg-[#1A2420] font-heading text-xs font-bold text-[#4CAF7D] md:h-9 md:w-9">
                                     {getInitials(headName)}
                                   </div>
                                   <div className="min-w-0">
@@ -1180,7 +1191,7 @@ export function LeadershipDashboard() {
                               )}
                             </td>
 
-                            <td className="px-6 py-4">
+                            <td data-label="Attendance" className="px-6 py-4">
                               {statusStyle ? (
                                 <span
                                   className={cn(
@@ -1195,11 +1206,13 @@ export function LeadershipDashboard() {
                               )}
                             </td>
 
-                            <td className="px-6 py-4 text-xs text-[#A3B3AC]">
+                            <td data-label="Members" className="px-6 py-4 text-xs text-[#A3B3AC]">
                               {dept.activeEmployeeCount ?? 0} staff
                             </td>
 
                             <td
+                              data-label="Action"
+                              data-action="true"
                               className="px-6 py-4 text-right"
                               onClick={(e) => e.stopPropagation()}
                             >
