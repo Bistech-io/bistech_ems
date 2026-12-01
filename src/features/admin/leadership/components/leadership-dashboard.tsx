@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
@@ -14,7 +15,6 @@ import {
   Search,
   ShieldCheck,
   UserCheck,
-  UserMinus,
   X,
 } from 'lucide-react';
 import {
@@ -120,6 +120,7 @@ function buildFallbackEmployeeProfile(
 }
 
 export function LeadershipDashboard() {
+  const router = useRouter();
   const { user, session, activeRole } = useAuth();
   const currentUserId = session?.user.id ?? user?.userId ?? '';
   const currentEmployeeId = session?.employeeId ?? null;
@@ -144,15 +145,13 @@ export function LeadershipDashboard() {
   const [activeTab, setActiveTab] = useState<LeadershipTab>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
-  // Create or Change on Departments Modal & Bottom Slide State
+  // Create Departments Modal & Assign Head State
   const [deptManagerModalOpen, setDeptManagerModalOpen] = useState(false);
-  const [showNewDeptForm, setShowNewDeptForm] = useState(false);
   const [newDeptName, setNewDeptName] = useState('');
   const [newDeptDescription, setNewDeptDescription] = useState('');
   const [isCreatingDept, setIsCreatingDept] = useState(false);
 
   const [activeSlideDeptId, setActiveSlideDeptId] = useState<string | null>(null);
-  const [isChangingManager, setIsChangingManager] = useState(false);
   const [managerSearchInput, setManagerSearchInput] = useState('');
   const [selectedCandidateEmployeeId, setSelectedCandidateEmployeeId] = useState<string>('');
   const [isConfirmingManager, setIsConfirmingManager] = useState(false);
@@ -478,13 +477,12 @@ export function LeadershipDashboard() {
 
   function openDepartmentManagerModal(initialDept?: LeadershipDepartmentItem) {
     setActionError(null);
-    setShowNewDeptForm(false);
     setNewDeptName('');
     setNewDeptDescription('');
 
     if (initialDept) {
+      setDeptManagerModalOpen(false);
       setActiveSlideDeptId(initialDept.id);
-      setIsChangingManager(true);
       const currentHeadId = initialDept.headEmployeeId ?? initialDept.headEmployee?.id ?? '';
       const currentHeadName =
         (currentHeadId ? employeeById.get(currentHeadId)?.fullName : undefined) ??
@@ -494,24 +492,10 @@ export function LeadershipDashboard() {
       setManagerSearchInput(currentHeadName);
     } else {
       setActiveSlideDeptId(null);
-      setIsChangingManager(false);
       setSelectedCandidateEmployeeId('');
       setManagerSearchInput('');
+      setDeptManagerModalOpen(true);
     }
-
-    setDeptManagerModalOpen(true);
-  }
-
-  function handleSelectDeptInModal(dept: LeadershipDepartmentItem) {
-    setActiveSlideDeptId(dept.id);
-    setIsChangingManager(false);
-    const currentHeadId = dept.headEmployeeId ?? dept.headEmployee?.id ?? '';
-    const currentHeadName =
-      (currentHeadId ? employeeById.get(currentHeadId)?.fullName : undefined) ??
-      dept.headEmployee?.name ??
-      '';
-    setSelectedCandidateEmployeeId(currentHeadId);
-    setManagerSearchInput(currentHeadName);
   }
 
   async function handleCreateNewDepartment(e: React.FormEvent) {
@@ -527,29 +511,21 @@ export function LeadershipDashboard() {
         name: trimmedName,
         description: newDeptDescription.trim() || undefined,
       });
-      setDepartments((prev) =>
-        [...prev, created].sort((a, b) => a.name.localeCompare(b.name)),
-      );
-      setShowNewDeptForm(false);
+      if (selectedCandidateEmployeeId) {
+        await putDepartmentHead(created.id, selectedCandidateEmployeeId);
+      }
+      await loadAll();
       setNewDeptName('');
       setNewDeptDescription('');
-      handleSelectDeptInModal(created);
-    } catch {
-      const localCreated: LeadershipDepartmentItem = {
-        id: `dept-${Date.now()}`,
-        name: trimmedName,
-        description: newDeptDescription.trim() || null,
-        headEmployeeId: null,
-        headEmployee: null,
-        activeEmployeeCount: 0,
-      };
-      setDepartments((prev) =>
-        [...prev, localCreated].sort((a, b) => a.name.localeCompare(b.name)),
-      );
-      setShowNewDeptForm(false);
-      setNewDeptName('');
-      setNewDeptDescription('');
-      handleSelectDeptInModal(localCreated);
+      setSelectedCandidateEmployeeId('');
+      setManagerSearchInput('');
+      setDeptManagerModalOpen(false);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setActionError(err.message || getErrorMessageForCode(err.code));
+      } else {
+        setActionError('Failed to create department.');
+      }
     } finally {
       setIsCreatingDept(false);
     }
@@ -565,7 +541,7 @@ export function LeadershipDashboard() {
     try {
       await putDepartmentHead(activeSlideDept.id, nextHeadEmployeeId);
       await loadAll();
-      setIsChangingManager(false);
+      setActiveSlideDeptId(null);
     } catch (err) {
       if (err instanceof ApiError) {
         setActionError(err.message || getErrorMessageForCode(err.code));
@@ -790,7 +766,7 @@ export function LeadershipDashboard() {
       transition={{ duration: 0.22, ease: EASE }}
       className="space-y-6"
     >
-      {/* Header: Title + Create or Change on Departments Button (HR & Super Admin only) */}
+      {/* Header: Title + Create Departments Button (HR & Super Admin only) */}
       <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#23302B] pb-5">
         <h1 className="font-heading text-2xl font-bold tracking-[-0.02em] text-[#F0F5F2] md:text-3xl">
           Manage HR &amp; Department Heads
@@ -814,7 +790,7 @@ export function LeadershipDashboard() {
               className="inline-flex h-10 items-center gap-2 rounded-2xl bg-[#2E8B57] px-4 text-xs font-semibold text-[#F0F5F2] shadow-[0_6px_20px_-6px_rgba(46,139,87,0.55)] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E]"
             >
               <Building2 className="h-4 w-4" />
-              <span>Create or Change on Departments</span>
+              <span>Create Departments</span>
             </button>
           )}
         </div>
@@ -986,12 +962,11 @@ export function LeadershipDashboard() {
                 <div className="overflow-x-auto">
                   <table className="mobile-card-table w-full table-fixed text-left text-sm">
                     <thead>
-                      <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[12.5px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
+                      <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[11px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
                         <th className="w-28 px-6 py-3.5">Code</th>
-                        <th className="w-[34%] px-6 py-3.5">HR Manager</th>
-                        <th className="w-[20%] px-6 py-3.5">Department</th>
+                        <th className="w-[38%] px-6 py-3.5">HR Manager</th>
+                        <th className="w-[24%] px-6 py-3.5">Department</th>
                         <th className="w-36 px-6 py-3.5">Attendance</th>
-                        <th className="w-32 px-6 py-3.5 text-right">Action</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#23302B]/60 md:divide-y">
@@ -1002,12 +977,17 @@ export function LeadershipDashboard() {
                           hrUser.employee?.employmentStatus ?? 'active',
                         );
                         const statusStyle = LIVE_STATUS_STYLES[liveStatus];
-                        const isSelf = hrUser.id === currentUserId;
 
                         return (
                           <tr
                             key={hrUser.id}
-                            onClick={() => handleOpenEmployeeProfile(empId, hrUser)}
+                            onClick={() => {
+                              if (empId) {
+                                router.push(`/employees/${empId}?from=leadership`);
+                              } else {
+                                handleOpenEmployeeProfile(empId, hrUser);
+                              }
+                            }}
                             className="cursor-pointer transition-colors hover:bg-[#1A2420]/75"
                           >
                             <td
@@ -1041,7 +1021,7 @@ export function LeadershipDashboard() {
                               {empId ? (
                                 <span
                                   className={cn(
-                                    'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium',
+                                    'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium',
                                     statusStyle.badge,
                                   )}
                                 >
@@ -1050,25 +1030,6 @@ export function LeadershipDashboard() {
                               ) : (
                                 <span className="text-xs text-[#6E8078]">—</span>
                               )}
-                            </td>
-                            <td
-                              data-label="Action"
-                              data-action="true"
-                              className="px-6 py-4 text-right"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <button
-                                type="button"
-                                disabled={isSelf}
-                                onClick={() => {
-                                  setActionError(null);
-                                  setRevokeHrTarget(hrUser);
-                                }}
-                                className="inline-flex items-center gap-1.5 rounded-xl border border-[#23302B] px-3 py-1.5 text-xs font-medium text-[#A3B3AC] transition-colors hover:border-[#EF4444]/40 hover:bg-[#EF4444]/10 hover:text-[#EF4444] disabled:cursor-not-allowed disabled:opacity-40"
-                              >
-                                <UserMinus className="h-3.5 w-3.5" />
-                                <span>Revoke</span>
-                              </button>
                             </td>
                           </tr>
                         );
@@ -1097,13 +1058,12 @@ export function LeadershipDashboard() {
                 <div className="overflow-x-auto">
                   <table className="mobile-card-table w-full table-fixed text-left text-sm">
                     <thead>
-                      <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[12.5px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
-                        <th className="w-[24%] px-6 py-3.5">Department</th>
+                      <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[11px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
+                        <th className="w-[28%] px-6 py-3.5">Department</th>
                         <th className="w-28 px-6 py-3.5">Code</th>
-                        <th className="w-[28%] px-6 py-3.5">Department Head</th>
+                        <th className="w-[32%] px-6 py-3.5">Department Head</th>
                         <th className="w-40 px-6 py-3.5">Attendance Status</th>
-                        <th className="w-24 px-6 py-3.5">Members</th>
-                        <th className="w-36 px-6 py-3.5 text-right">Action</th>
+                        <th className="w-28 px-6 py-3.5 text-right">Members</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#23302B]/60 md:divide-y">
@@ -1140,20 +1100,10 @@ export function LeadershipDashboard() {
                         return (
                           <tr
                             key={dept.id}
-                            onClick={() => {
-                              if (headEmpId) {
-                                handleOpenEmployeeProfile(headEmpId, linkedHeadUser, {
-                                  id: dept.id,
-                                  name: dept.name,
-                                });
-                              }
-                            }}
-                            className={cn(
-                              'transition-colors',
-                              headEmpId
-                                ? 'cursor-pointer hover:bg-[#1A2420]/75'
-                                : 'hover:bg-[#1A2420]/40',
-                            )}
+                            onClick={() =>
+                              router.push(`/admin/leadership/departments/${dept.id}`)
+                            }
+                            className="cursor-pointer transition-colors hover:bg-[#1A2420]/75"
                           >
                             <td data-primary="true" className="px-6 py-4">
                               <div className="flex items-center gap-2.5 font-medium text-[#F0F5F2]">
@@ -1185,7 +1135,7 @@ export function LeadershipDashboard() {
                                   </div>
                                 </div>
                               ) : (
-                                <span className="inline-flex items-center rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2.5 py-0.5 text-[12.5px] font-medium text-[#F59E0B]">
+                                <span className="inline-flex items-center rounded-full border border-[#F59E0B]/40 bg-[#F59E0B]/10 px-2.5 py-0.5 text-[11px] font-medium text-[#F59E0B]">
                                   Unassigned
                                 </span>
                               )}
@@ -1195,7 +1145,7 @@ export function LeadershipDashboard() {
                               {statusStyle ? (
                                 <span
                                   className={cn(
-                                    'inline-flex items-center rounded-full border px-3 py-1 text-[12.5px] font-medium',
+                                    'inline-flex items-center rounded-full border px-3 py-1 text-[11px] font-medium',
                                     statusStyle.badge,
                                   )}
                                 >
@@ -1206,23 +1156,8 @@ export function LeadershipDashboard() {
                               )}
                             </td>
 
-                            <td data-label="Members" className="px-6 py-4 text-xs text-[#A3B3AC]">
+                            <td data-label="Members" className="px-6 py-4 text-right text-xs text-[#A3B3AC]">
                               {dept.activeEmployeeCount ?? 0} staff
-                            </td>
-
-                            <td
-                              data-label="Action"
-                              data-action="true"
-                              className="px-6 py-4 text-right"
-                              onClick={(e) => e.stopPropagation()}
-                            >
-                              <button
-                                type="button"
-                                onClick={() => openDepartmentManagerModal(dept)}
-                                className="rounded-xl border border-[#23302B] bg-[#1A2420] px-3 py-1.5 text-xs font-medium text-[#F0F5F2] transition-colors hover:border-[#2E8B57] hover:text-[#4CAF7D]"
-                              >
-                                {headName ? 'Change Head' : 'Assign Head'}
-                              </button>
                             </td>
                           </tr>
                         );
@@ -1236,7 +1171,7 @@ export function LeadershipDashboard() {
         </div>
       )}
 
-      {/* Create or Change on Departments Modal (with Bottom Slide Panel on Clicking a Department) */}
+      {/* Create Departments Modal (Create New Department & Assign Head/Manager) */}
       <AnimatePresence>
         {deptManagerModalOpen && (
           <motion.div
@@ -1251,308 +1186,267 @@ export function LeadershipDashboard() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.97, y: 8 }}
               transition={{ duration: 0.2, ease: EASE }}
-              className="relative flex max-h-[85vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[#23302B] bg-[#131A17] shadow-2xl"
+              className="relative flex max-h-[85vh] w-full max-w-xl flex-col overflow-hidden rounded-3xl border border-[#23302B] bg-[#131A17] shadow-2xl"
             >
               {/* Modal Top Bar */}
-              <div className="flex items-center justify-between border-b border-[#23302B] px-6 py-4">
+              <div className="flex shrink-0 items-center justify-between border-b border-[#23302B] px-6 py-4">
                 <div className="flex items-center gap-2.5">
                   <Building2 className="h-5 w-5 text-[#4CAF7D]" />
                   <h2 className="font-heading text-lg font-bold text-[#F0F5F2]">
-                    Create or Change on Departments
+                    Create Departments
                   </h2>
                 </div>
 
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setShowNewDeptForm((prev) => !prev)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#23302B] bg-[#1A2420] px-3 py-1.5 text-xs font-medium text-[#4CAF7D] transition-colors hover:border-[#2E8B57]"
-                  >
-                    <Plus className="h-3.5 w-3.5" />
-                    <span>New Department</span>
-                  </button>
+                <button
+                  type="button"
+                  onClick={() => setDeptManagerModalOpen(false)}
+                  aria-label="Close modal"
+                  className="rounded-xl p-1.5 text-[#A3B3AC] hover:bg-[#1A2420] hover:text-[#F0F5F2]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <form onSubmit={handleCreateNewDepartment} className="flex min-h-0 flex-1 flex-col">
+                <div className="min-h-0 flex-1 space-y-5 overflow-y-auto p-6">
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <div>
+                      <label
+                        htmlFor="new-dept-name"
+                        className="mb-1 block text-xs font-medium text-[#A3B3AC]"
+                      >
+                        Department Name *
+                      </label>
+                      <input
+                        id="new-dept-name"
+                        type="text"
+                        value={newDeptName}
+                        onChange={(e) => setNewDeptName(e.target.value)}
+                        placeholder="e.g. Quality Assurance"
+                        required
+                        className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
+                      />
+                    </div>
+                    <div>
+                      <label
+                        htmlFor="new-dept-desc"
+                        className="mb-1 block text-xs font-medium text-[#A3B3AC]"
+                      >
+                        Description (Optional)
+                      </label>
+                      <input
+                        id="new-dept-desc"
+                        type="text"
+                        value={newDeptDescription}
+                        onChange={(e) => setNewDeptDescription(e.target.value)}
+                        placeholder="Department focus"
+                        className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
+                      />
+                    </div>
+                  </div>
+
+                  {/* Assign Department Head / Manager */}
+                  <div className="space-y-2.5 border-t border-[#23302B] pt-4">
+                    <div className="flex items-center justify-between gap-2">
+                      <label
+                        htmlFor="new-dept-manager-search"
+                        className="text-xs font-semibold tracking-[0.04em] text-[#4CAF7D] uppercase"
+                      >
+                        Assign Department Head / Manager (Optional)
+                      </label>
+                      {selectedCandidateEmployeeId && (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setSelectedCandidateEmployeeId('');
+                            setManagerSearchInput('');
+                          }}
+                          className="text-[11px] font-medium text-[#A3B3AC] hover:text-[#F0F5F2]"
+                        >
+                          Clear selection
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="relative">
+                      <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#6E8078]" />
+                      <input
+                        id="new-dept-manager-search"
+                        type="text"
+                        value={managerSearchInput}
+                        onChange={(e) => {
+                          setManagerSearchInput(e.target.value);
+                          setSelectedCandidateEmployeeId('');
+                        }}
+                        placeholder="Type employee name or BST code..."
+                        className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] pr-3 pl-9 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
+                      />
+                    </div>
+
+                    <div className="max-h-44 divide-y divide-[#23302B]/60 overflow-y-auto rounded-xl border border-[#23302B] bg-[#0B0F0E]/75">
+                      {suggestedCandidates.length === 0 ? (
+                        <div className="px-3.5 py-2.5 text-xs text-[#6E8078]">
+                          No matching employees found.
+                        </div>
+                      ) : (
+                        suggestedCandidates.map((cand) => {
+                          const isPicked = selectedCandidateEmployeeId === cand.employeeId;
+                          return (
+                            <button
+                              key={cand.employeeId}
+                              type="button"
+                              onClick={() => {
+                                setSelectedCandidateEmployeeId(cand.employeeId);
+                                setManagerSearchInput(`${cand.name} (${cand.code})`);
+                              }}
+                              className={cn(
+                                'flex w-full items-center justify-between px-3.5 py-2.5 text-left text-xs transition-colors',
+                                isPicked
+                                  ? 'bg-[#1F5C3A]/45 text-[#4CAF7D]'
+                                  : 'text-[#F0F5F2] hover:bg-[#1A2420]',
+                              )}
+                            >
+                              <div>
+                                <span className="font-medium">{cand.name}</span>{' '}
+                                <span className="font-mono text-[#4CAF7D]">({cand.code})</span>
+                              </div>
+                              <span className="text-[#A3B3AC]">{cand.departmentName}</span>
+                            </button>
+                          );
+                        })
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                <div className="flex shrink-0 items-center justify-end gap-2.5 border-t border-[#23302B] bg-[#131A17] px-6 py-4">
                   <button
                     type="button"
                     onClick={() => setDeptManagerModalOpen(false)}
-                    aria-label="Close modal"
-                    className="rounded-xl p-1.5 text-[#A3B3AC] hover:bg-[#1A2420] hover:text-[#F0F5F2]"
+                    disabled={isCreatingDept}
+                    className="rounded-xl border border-[#23302B] px-4 py-2 text-xs font-medium text-[#A3B3AC] hover:text-[#F0F5F2] disabled:opacity-50"
                   >
-                    <X className="h-4 w-4" />
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={!newDeptName.trim() || isCreatingDept}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E8B57] px-4 py-2 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:opacity-50"
+                  >
+                    {isCreatingDept && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    <span>Create Department</span>
+                  </button>
+                </div>
+              </form>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Assign / Change Department Head Modal (from row action) */}
+      <AnimatePresence>
+        {activeSlideDept && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.16 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+          >
+            <motion.div
+              initial={{ opacity: 0, scale: 0.97, y: 6 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={{ opacity: 0, scale: 0.97, y: 6 }}
+              transition={{ duration: 0.18, ease: EASE }}
+              className="w-full max-w-lg rounded-3xl border border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
+            >
+              <div className="flex items-center justify-between border-b border-[#23302B] pb-4">
+                <div>
+                  <span className="text-[11px] font-semibold tracking-[0.06em] text-[#4CAF7D] uppercase">
+                    {activeSlideDept.name}
+                  </span>
+                  <h3 className="font-heading text-base font-bold text-[#F0F5F2]">
+                    Assign Department Head / Manager
+                  </h3>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActiveSlideDeptId(null)}
+                  aria-label="Close modal"
+                  className="rounded-xl p-1.5 text-[#A3B3AC] hover:bg-[#1A2420] hover:text-[#F0F5F2]"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+
+              <div className="mt-4 space-y-3">
+                <div className="relative">
+                  <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#6E8078]" />
+                  <input
+                    type="text"
+                    value={managerSearchInput}
+                    onChange={(e) => {
+                      setManagerSearchInput(e.target.value);
+                      setSelectedCandidateEmployeeId('');
+                    }}
+                    placeholder="Type employee name or BST code..."
+                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] pr-3 pl-9 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
+                  />
+                </div>
+
+                <div className="max-h-44 divide-y divide-[#23302B]/60 overflow-y-auto rounded-xl border border-[#23302B] bg-[#0B0F0E]/75">
+                  {suggestedCandidates.length === 0 ? (
+                    <div className="px-3.5 py-2.5 text-xs text-[#6E8078]">
+                      No matching employees found.
+                    </div>
+                  ) : (
+                    suggestedCandidates.map((cand) => {
+                      const isPicked = selectedCandidateEmployeeId === cand.employeeId;
+                      return (
+                        <button
+                          key={cand.employeeId}
+                          type="button"
+                          onClick={() => {
+                            setSelectedCandidateEmployeeId(cand.employeeId);
+                            setManagerSearchInput(`${cand.name} (${cand.code})`);
+                          }}
+                          className={cn(
+                            'flex w-full items-center justify-between px-3.5 py-2 text-left text-xs transition-colors',
+                            isPicked
+                              ? 'bg-[#1F5C3A]/45 text-[#4CAF7D]'
+                              : 'text-[#F0F5F2] hover:bg-[#1A2420]',
+                          )}
+                        >
+                          <div>
+                            <span className="font-medium">{cand.name}</span>{' '}
+                            <span className="font-mono text-[#4CAF7D]">({cand.code})</span>
+                          </div>
+                          <span className="text-[#A3B3AC]">{cand.departmentName}</span>
+                        </button>
+                      );
+                    })
+                  )}
+                </div>
+
+                <div className="flex justify-end gap-2 pt-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveSlideDeptId(null)}
+                    className="rounded-xl border border-[#23302B] px-3.5 py-1.5 text-xs font-medium text-[#A3B3AC] hover:text-[#F0F5F2]"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="button"
+                    disabled={!selectedCandidateEmployeeId || isConfirmingManager}
+                    onClick={handleConfirmDepartmentManager}
+                    className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E8B57] px-4 py-1.5 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:cursor-not-allowed disabled:opacity-50"
+                  >
+                    {isConfirmingManager && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                    <span>Confirm</span>
                   </button>
                 </div>
               </div>
-
-              {/* New Department Collapsible Form */}
-              <AnimatePresence>
-                {showNewDeptForm && (
-                  <motion.form
-                    initial={{ height: 0, opacity: 0 }}
-                    animate={{ height: 'auto', opacity: 1 }}
-                    exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.18 }}
-                    onSubmit={handleCreateNewDepartment}
-                    className="overflow-hidden border-b border-[#23302B] bg-[#0B0F0E]/70 px-6 py-4"
-                  >
-                    <div className="grid gap-3 sm:grid-cols-2">
-                      <div>
-                        <label
-                          htmlFor="new-dept-name"
-                          className="mb-1 block text-xs font-medium text-[#A3B3AC]"
-                        >
-                          Department Name
-                        </label>
-                        <input
-                          id="new-dept-name"
-                          type="text"
-                          value={newDeptName}
-                          onChange={(e) => setNewDeptName(e.target.value)}
-                          placeholder="e.g. Quality Assurance"
-                          required
-                          className="h-10 w-full rounded-xl border border-[#23302B] bg-[#131A17] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
-                        />
-                      </div>
-                      <div>
-                        <label
-                          htmlFor="new-dept-desc"
-                          className="mb-1 block text-xs font-medium text-[#A3B3AC]"
-                        >
-                          Description (Optional)
-                        </label>
-                        <input
-                          id="new-dept-desc"
-                          type="text"
-                          value={newDeptDescription}
-                          onChange={(e) => setNewDeptDescription(e.target.value)}
-                          placeholder="Department focus"
-                          className="h-10 w-full rounded-xl border border-[#23302B] bg-[#131A17] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
-                        />
-                      </div>
-                    </div>
-                    <div className="mt-3 flex justify-end gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setShowNewDeptForm(false)}
-                        className="rounded-xl border border-[#23302B] px-3 py-1.5 text-xs font-medium text-[#A3B3AC] hover:text-[#F0F5F2]"
-                      >
-                        Cancel
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={!newDeptName.trim() || isCreatingDept}
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E8B57] px-3.5 py-1.5 text-xs font-semibold text-[#F0F5F2] hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:opacity-50"
-                      >
-                        {isCreatingDept && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                        <span>Create Department</span>
-                      </button>
-                    </div>
-                  </motion.form>
-                )}
-              </AnimatePresence>
-
-              {/* All Company Departments List */}
-              <div className="flex-1 overflow-y-auto p-6">
-                {departments.length === 0 ? (
-                  <p className="py-10 text-center text-sm text-[#6E8078]">
-                    No departments created yet.
-                  </p>
-                ) : (
-                  <div className="grid gap-3 sm:grid-cols-2">
-                    {departments.map((dept) => {
-                      const isSelected = activeSlideDeptId === dept.id;
-                      const headEmpId = dept.headEmployeeId ?? dept.headEmployee?.id ?? null;
-                      const headName =
-                        (headEmpId ? employeeById.get(headEmpId)?.fullName : undefined) ??
-                        dept.headEmployee?.name ??
-                        null;
-                      const headCode =
-                        (headEmpId ? employeeById.get(headEmpId)?.employeeCode : undefined) ??
-                        dept.headEmployee?.employeeCode ??
-                        null;
-
-                      return (
-                        <button
-                          key={dept.id}
-                          type="button"
-                          onClick={() => handleSelectDeptInModal(dept)}
-                          className={cn(
-                            'flex flex-col justify-between rounded-2xl border p-4 text-left transition-all',
-                            isSelected
-                              ? 'border-[#2E8B57] bg-[#1F5C3A]/30 shadow-md'
-                              : 'border-[#23302B] bg-[#0B0F0E]/65 hover:border-[#2E8B57]/60 hover:bg-[#1A2420]/60',
-                          )}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <span className="font-heading text-sm font-semibold text-[#F0F5F2]">
-                              {dept.name}
-                            </span>
-                            <span className="rounded-lg border border-[#23302B] bg-[#131A17] px-2 py-0.5 text-[12.5px] text-[#A3B3AC]">
-                              {dept.activeEmployeeCount ?? 0} staff
-                            </span>
-                          </div>
-
-                          <div className="mt-3 flex items-center justify-between text-xs">
-                            <span className="text-[#6E8078]">Manager:</span>
-                            {headName ? (
-                              <span className="font-medium text-[#4CAF7D]">
-                                {headName} {headCode ? `(${headCode})` : ''}
-                              </span>
-                            ) : (
-                              <span className="text-[#F59E0B]">Unassigned</span>
-                            )}
-                          </div>
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-
-              {/* Bottom Slide Panel when a Department is Clicked */}
-              <AnimatePresence>
-                {activeSlideDept && (
-                  <motion.div
-                    initial={{ y: '100%' }}
-                    animate={{ y: 0 }}
-                    exit={{ y: '100%' }}
-                    transition={{ duration: 0.24, ease: EASE }}
-                    className="border-t border-[#2E8B57]/50 bg-[#0B0F0E] p-5 shadow-[0_-12px_32px_rgba(0,0,0,0.6)]"
-                  >
-                    <div className="flex items-center justify-between gap-3">
-                      <div>
-                        <span className="text-[12.5px] font-semibold tracking-[0.06em] text-[#4CAF7D] uppercase">
-                          {activeSlideDept.name}
-                        </span>
-                        <div className="mt-0.5 flex items-center gap-2 text-sm text-[#F0F5F2]">
-                          <span className="text-[#A3B3AC]">Assigned Manager:</span>
-                          {(() => {
-                            const hId =
-                              activeSlideDept.headEmployeeId ??
-                              activeSlideDept.headEmployee?.id ??
-                              null;
-                            const hName =
-                              (hId ? employeeById.get(hId)?.fullName : undefined) ??
-                              activeSlideDept.headEmployee?.name ??
-                              null;
-                            const hCode =
-                              (hId ? employeeById.get(hId)?.employeeCode : undefined) ??
-                              activeSlideDept.headEmployee?.employeeCode ??
-                              null;
-                            return hName ? (
-                              <strong className="text-[#F0F5F2]">
-                                {hName} {hCode ? `(${hCode})` : ''}
-                              </strong>
-                            ) : (
-                              <span className="font-medium text-[#F59E0B]">Unassigned</span>
-                            );
-                          })()}
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2">
-                        {!isChangingManager && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setIsChangingManager(true);
-                              setManagerSearchInput('');
-                            }}
-                            className="rounded-xl border border-[#2E8B57]/60 bg-[#1F5C3A]/35 px-3 py-1.5 text-xs font-semibold text-[#4CAF7D] transition-colors hover:bg-[#2E8B57] hover:text-[#F0F5F2]"
-                          >
-                            Change
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={() => setActiveSlideDeptId(null)}
-                          aria-label="Close department slide"
-                          className="rounded-xl p-1 text-[#A3B3AC] hover:bg-[#1A2420] hover:text-[#F0F5F2]"
-                        >
-                          <X className="h-4 w-4" />
-                        </button>
-                      </div>
-                    </div>
-
-                    {isChangingManager && (
-                      <div className="mt-4 space-y-3">
-                        <div className="relative">
-                          <Search className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#6E8078]" />
-                          <input
-                            type="text"
-                            value={managerSearchInput}
-                            onChange={(e) => {
-                              setManagerSearchInput(e.target.value);
-                              setSelectedCandidateEmployeeId('');
-                            }}
-                            placeholder="Type employee name or BST code..."
-                            className="h-10 w-full rounded-xl border border-[#23302B] bg-[#131A17] pr-3 pl-9 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
-                          />
-                        </div>
-
-                        {/* Autocomplete Suggestions */}
-                        <div className="max-h-36 overflow-y-auto rounded-xl border border-[#23302B] bg-[#131A17] divide-y divide-[#23302B]/60">
-                          {suggestedCandidates.length === 0 ? (
-                            <div className="px-3.5 py-2.5 text-xs text-[#6E8078]">
-                              No matching employees found.
-                            </div>
-                          ) : (
-                            suggestedCandidates.map((cand) => {
-                              const isPicked =
-                                selectedCandidateEmployeeId === cand.employeeId;
-                              return (
-                                <button
-                                  key={cand.employeeId}
-                                  type="button"
-                                  onClick={() => {
-                                    setSelectedCandidateEmployeeId(cand.employeeId);
-                                    setManagerSearchInput(`${cand.name} (${cand.code})`);
-                                  }}
-                                  className={cn(
-                                    'flex w-full items-center justify-between px-3.5 py-2 text-left text-xs transition-colors',
-                                    isPicked
-                                      ? 'bg-[#1F5C3A]/45 text-[#4CAF7D]'
-                                      : 'text-[#F0F5F2] hover:bg-[#1A2420]',
-                                  )}
-                                >
-                                  <div>
-                                    <span className="font-medium">{cand.name}</span>{' '}
-                                    <span className="font-mono text-[#4CAF7D]">
-                                      ({cand.code})
-                                    </span>
-                                  </div>
-                                  <span className="text-[#A3B3AC]">
-                                    {cand.departmentName}
-                                  </span>
-                                </button>
-                              );
-                            })
-                          )}
-                        </div>
-
-                        <div className="flex justify-end gap-2">
-                          <button
-                            type="button"
-                            onClick={() => setIsChangingManager(false)}
-                            className="rounded-xl border border-[#23302B] px-3.5 py-1.5 text-xs font-medium text-[#A3B3AC] hover:text-[#F0F5F2]"
-                          >
-                            Cancel
-                          </button>
-                          <button
-                            type="button"
-                            disabled={!selectedCandidateEmployeeId || isConfirmingManager}
-                            onClick={handleConfirmDepartmentManager}
-                            className="inline-flex items-center gap-1.5 rounded-xl bg-[#2E8B57] px-4 py-1.5 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:cursor-not-allowed disabled:opacity-50"
-                          >
-                            {isConfirmingManager && (
-                              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                            )}
-                            <span>Confirm</span>
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </motion.div>
-                )}
-              </AnimatePresence>
             </motion.div>
           </motion.div>
         )}
