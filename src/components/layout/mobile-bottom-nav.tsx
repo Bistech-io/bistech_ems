@@ -123,16 +123,18 @@ export function MobileBottomNav({
   return (
     <AnimatePresence>
       {!isSidebarOpen && (
-        <motion.nav
+        <nav
           key="mobile-bottom-nav"
           aria-label="Mobile Quick Navigation"
-          initial={{ y: 88, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          exit={{ y: 88, opacity: 0 }}
-          transition={{ duration: 0.26, ease: DOCK_EASE }}
           className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3.5 pb-[calc(0.85rem+env(safe-area-inset-bottom,0px))] pt-6 md:hidden"
         >
-          <div className="mobile-glass-dock pointer-events-auto relative grid w-full max-w-[430px] grid-cols-5 items-center rounded-[2rem] px-1.5 py-1.5">
+          <motion.div
+            initial={{ y: 88, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 88, opacity: 0 }}
+            transition={{ duration: 0.26, ease: DOCK_EASE }}
+            className="mobile-glass-dock pointer-events-auto relative grid w-full max-w-[430px] grid-cols-5 items-center rounded-[2rem] px-1.5 py-1.5"
+          >
             {slots.map((slot) => {
               const Icon = slot.icon;
               const isActive = activeSlotId === slot.id;
@@ -212,8 +214,8 @@ export function MobileBottomNav({
                 </Link>
               );
             })}
-          </div>
-        </motion.nav>
+          </motion.div>
+        </nav>
       )}
     </AnimatePresence>
   );

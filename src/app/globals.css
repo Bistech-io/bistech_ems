@@ -532,55 +532,86 @@ html.light .mobile-app-header {
 }
 
 .mobile-glass-dock {
+  position: relative;
+  isolation: isolate;
+  background: linear-gradient(
+    135deg,
+    rgba(46, 72, 60, 0.52) 0%,
+    rgba(24, 38, 32, 0.42) 52%,
+    rgba(32, 54, 44, 0.56) 100%
+  );
+  backdrop-filter: blur(22px) saturate(210%) brightness(1.16);
+  -webkit-backdrop-filter: blur(22px) saturate(210%) brightness(1.16);
+  border: 1.5px solid rgba(255, 255, 255, 0.22);
+  box-shadow:
+    0 22px 46px -10px rgba(0, 0, 0, 0.85),
+    0 8px 20px -6px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(76, 175, 125, 0.26),
+    inset 0 1.5px 0 rgba(255, 255, 255, 0.32),
+    inset 0 -1px 0 rgba(76, 175, 125, 0.22);
+}
+
+.mobile-glass-dock::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   background: linear-gradient(
     180deg,
-    rgba(24, 35, 30, 0.82) 0%,
-    rgba(15, 22, 19, 0.9) 100%
+    rgba(255, 255, 255, 0.16) 0%,
+    rgba(255, 255, 255, 0.03) 44%,
+    transparent 62%
   );
-  backdrop-filter: blur(26px) saturate(185%);
-  -webkit-backdrop-filter: blur(26px) saturate(185%);
-  border: 1px solid rgba(76, 175, 125, 0.24);
-  box-shadow:
-    0 20px 44px -12px rgba(0, 0, 0, 0.78),
-    0 4px 16px -4px rgba(0, 0, 0, 0.45),
-    inset 0 1px 0 rgba(255, 255, 255, 0.14),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+  pointer-events: none;
 }
 
 html.light .mobile-glass-dock {
   background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.84) 0%,
-    rgba(250, 248, 243, 0.92) 100%
+    135deg,
+    rgba(255, 255, 255, 0.68) 0%,
+    rgba(255, 255, 255, 0.44) 52%,
+    rgba(242, 248, 244, 0.62) 100%
   ) !important;
-  border-color: rgba(255, 255, 255, 0.95) !important;
+  backdrop-filter: blur(22px) saturate(220%) contrast(1.04) !important;
+  -webkit-backdrop-filter: blur(22px) saturate(220%) contrast(1.04) !important;
+  border: 1.5px solid rgba(255, 255, 255, 0.96) !important;
   box-shadow:
-    0 18px 38px -12px rgba(35, 36, 33, 0.22),
-    0 0 0 1px rgba(45, 42, 36, 0.08),
-    inset 0 1px 0 rgba(255, 255, 255, 0.95),
-    inset 0 -1px 0 rgba(145, 138, 126, 0.12) !important;
+    0 20px 42px -10px rgba(24, 32, 27, 0.28),
+    0 6px 16px -4px rgba(24, 32, 27, 0.14),
+    0 0 0 1px rgba(31, 48, 39, 0.14),
+    inset 0 1.5px 0 rgba(255, 255, 255, 1),
+    inset 0 -1px 0 rgba(46, 139, 87, 0.14) !important;
+}
+
+html.light .mobile-glass-dock::before {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.55) 0%,
+    rgba(255, 255, 255, 0.08) 46%,
+    transparent 64%
+  );
 }
 
 .mobile-dock-cradle {
   padding: 5px;
   background-color: #0b0f0e;
   box-shadow:
-    0 8px 18px -6px rgba(0, 0, 0, 0.65),
-    0 0 0 1px rgba(76, 175, 125, 0.16);
+    0 10px 22px -6px rgba(0, 0, 0, 0.8),
+    0 0 0 1.5px rgba(255, 255, 255, 0.2);
 }
 
 html.light .mobile-dock-cradle {
   background-color: #f5f2eb !important;
   box-shadow:
-    0 8px 18px -6px rgba(35, 36, 33, 0.18),
-    0 0 0 1px rgba(227, 222, 212, 0.9) !important;
+    0 10px 22px -6px rgba(24, 32, 27, 0.24),
+    0 0 0 1.5px rgba(31, 48, 39, 0.14) !important;
 }
 
 .mobile-dock-orb {
-  background: linear-gradient(145deg, #4caf7d 0%, #2e8b57 62%, #1f5c3a 100%);
+  background: linear-gradient(145deg, #52c088 0%, #2e8b57 58%, #1f5c3a 100%);
   box-shadow:
-    0 10px 22px -6px rgba(46, 139, 87, 0.72),
-    inset 0 1px 1px rgba(255, 255, 255, 0.42);
+    0 12px 24px -6px rgba(46, 139, 87, 0.78),
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.5);
 }
 
 .mobile-dock-orb svg {
@@ -588,12 +619,12 @@ html.light .mobile-dock-cradle {
 }
 
 .mobile-dock-item-idle {
-  color: #a3b3ac;
+  color: #d6e4dd;
 }
 
 .mobile-dock-item-idle:hover,
 .mobile-dock-item-idle:active {
-  color: #f0f5f2;
+  color: #ffffff;
 }
 
 .mobile-dock-item-active {
