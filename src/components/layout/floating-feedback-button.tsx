@@ -43,10 +43,10 @@ export function FloatingFeedbackButton() {
       }}
       transition={{ duration: 0.26, ease: EASE }}
       style={{ pointerEvents: isCoveredByDrawer ? 'none' : 'auto' }}
-      className="sidebar-nav-active group fixed right-4 bottom-[calc(6.25rem+env(safe-area-inset-bottom,0px))] z-[35] inline-flex h-11 items-center gap-2.5 rounded-2xl bg-[#2E8B57] px-3.5 text-sm font-medium text-[#F0F5F2] shadow-[0_6px_20px_-4px_rgba(46,139,87,0.5)] transition-[background-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:bg-[#349960] hover:shadow-[0_10px_24px_-4px_rgba(46,139,87,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0F0E] sm:px-4 md:right-8 md:bottom-8 md:z-[55]"
+      className="sidebar-nav-active group fixed right-8 bottom-8 z-[55] hidden h-11 items-center gap-2.5 rounded-2xl bg-[#2E8B57] px-4 text-sm font-medium text-[#F0F5F2] shadow-[0_6px_20px_-4px_rgba(46,139,87,0.5)] transition-[background-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 hover:bg-[#349960] hover:shadow-[0_10px_24px_-4px_rgba(46,139,87,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D] focus-visible:ring-offset-2 focus-visible:ring-offset-[#0B0F0E] md:inline-flex"
     >
       <MessageSquareHeart className="h-[18px] w-[18px] shrink-0" strokeWidth={1.9} />
-      <span className="hidden whitespace-nowrap sm:inline">Share Thoughts</span>
+      <span className="whitespace-nowrap">Share Thoughts</span>
     </motion.a>
   );
 }

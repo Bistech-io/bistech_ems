@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useCallback, useMemo, useRef, type PointerEvent } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -32,11 +32,11 @@ interface DockSlot {
   isCenter?: boolean;
 }
 
-const SPRING_ORB = {
+const LIQUID_LENS_SPRING = {
   type: 'spring' as const,
-  stiffness: 420,
-  damping: 30,
-  mass: 0.78,
+  stiffness: 390,
+  damping: 28,
+  mass: 0.72,
 };
 
 const DOCK_EASE = [0.22, 1, 0.36, 1] as const;
@@ -59,6 +59,7 @@ export function MobileBottomNav({
 }: MobileBottomNavProps) {
   const pathname = usePathname();
   const { user } = useAuth();
+  const dockRef = useRef<HTMLDivElement | null>(null);
 
   // Route the Attendance tab to Own Attendance (/attendance), or /attendance/employees
   // if the user (e.g. Super Admin) only has org Employee Attendance in their nav.
@@ -120,103 +121,167 @@ export function MobileBottomNav({
     return 'menu';
   }, [pathname]);
 
-  return (
-    <AnimatePresence>
-      {!isSidebarOpen && (
-        <nav
-          key="mobile-bottom-nav"
-          aria-label="Mobile Quick Navigation"
-          className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-3.5 pb-[calc(0.85rem+env(safe-area-inset-bottom,0px))] pt-6 md:hidden"
-        >
-          <motion.div
-            initial={{ y: 88, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            exit={{ y: 88, opacity: 0 }}
-            transition={{ duration: 0.26, ease: DOCK_EASE }}
-            className="mobile-glass-dock pointer-events-auto relative grid w-full max-w-[430px] grid-cols-5 items-center rounded-[2rem] px-1.5 py-1.5"
-          >
-            {slots.map((slot) => {
-              const Icon = slot.icon;
-              const isActive = activeSlotId === slot.id;
+  // Subtle touch/pointer-reactive specular caustic on the glass surface (zero re-renders)
+  const handlePointerMove = useCallback((event: PointerEvent<HTMLDivElement>) => {
+    const el = dockRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    const x = ((event.clientX - rect.left) / rect.width) * 100;
+    const y = ((event.clientY - rect.top) / rect.height) * 100;
+    el.style.setProperty('--lg-x', `${x.toFixed(1)}%`);
+    el.style.setProperty('--lg-y', `${y.toFixed(1)}%`);
+    el.style.setProperty('--lg-caustic', '1');
+  }, []);
 
-              const innerContent = (
-                <div className="relative flex h-[54px] w-full flex-col items-center justify-center">
-                  {isActive ? (
-                    <>
-                      {/* Elevated Pop-Out Floating Orb with Curved Cradle Cutout */}
-                      <motion.div
-                        layoutId="mobile-dock-active-orb"
-                        transition={SPRING_ORB}
-                        className="mobile-dock-cradle absolute -top-[22px] flex h-[52px] w-[52px] items-center justify-center rounded-full"
-                      >
-                        <span className="mobile-dock-orb flex h-full w-full items-center justify-center rounded-full text-[#FAF7F0]">
-                          <Icon className="h-[21px] w-[21px]" strokeWidth={2.25} />
-                        </span>
-                      </motion.div>
-                      <span className="mobile-dock-active-label mt-6 text-[10px] font-semibold tracking-[0.02em]">
-                        {slot.shortLabel}
-                      </span>
-                    </>
-                  ) : (
-                    <motion.div
+  const handlePointerLeave = useCallback(() => {
+    const el = dockRef.current;
+    if (!el) return;
+    el.style.setProperty('--lg-caustic', '0');
+  }, []);
+
+  return (
+    <>
+      {/* Hidden SVG refraction filter used on Chromium browsers for true Liquid Glass warping */}
+      <svg
+        aria-hidden="true"
+        className="pointer-events-none fixed h-0 w-0 opacity-0 md:hidden"
+        focusable="false"
+      >
+        <defs>
+          <filter
+            id="bistech-liquid-glass-refract"
+            x="-12%"
+            y="-12%"
+            width="124%"
+            height="124%"
+            colorInterpolationFilters="sRGB"
+          >
+            <feTurbulence
+              type="fractalNoise"
+              baseFrequency="0.012 0.028"
+              numOctaves="2"
+              seed="9"
+              result="liquidNoise"
+            />
+            <feGaussianBlur in="liquidNoise" stdDeviation="2.2" result="smoothNoise" />
+            <feDisplacementMap
+              in="SourceGraphic"
+              in2="smoothNoise"
+              scale="9"
+              xChannelSelector="R"
+              yChannelSelector="G"
+            />
+          </filter>
+        </defs>
+      </svg>
+
+      <AnimatePresence>
+        {!isSidebarOpen && (
+          <nav
+            key="mobile-bottom-nav"
+            aria-label="Mobile Quick Navigation"
+            className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[calc(0.9rem+env(safe-area-inset-bottom,0px))] pt-3 md:hidden"
+          >
+            <motion.div
+              ref={dockRef}
+              onPointerMove={handlePointerMove}
+              onPointerLeave={handlePointerLeave}
+              initial={{ y: 76, opacity: 0, scale: 0.94 }}
+              animate={{ y: 0, opacity: 1, scale: 1 }}
+              exit={{ y: 76, opacity: 0, scale: 0.94 }}
+              transition={{ duration: 0.28, ease: DOCK_EASE }}
+              className="liquid-dock-shell pointer-events-auto relative grid h-[64px] w-full max-w-[396px] grid-cols-5 items-center rounded-full p-1.5"
+            >
+              {/* Optical refractive backdrop layer (isolated so icons stay razor-sharp) */}
+              <div aria-hidden="true" className="liquid-dock-backdrop rounded-full" />
+
+              {/* Specular Fresnel curved glass rim & overhead highlight */}
+              <div aria-hidden="true" className="liquid-dock-rim rounded-full" />
+              <div aria-hidden="true" className="liquid-dock-caustic rounded-full" />
+
+              {slots.map((slot) => {
+                const Icon = slot.icon;
+                const isActive = activeSlotId === slot.id;
+
+                const innerContent = (
+                  <>
+                    {isActive && (
+                      <motion.span
+                        layoutId="mobile-liquid-lens"
+                        transition={LIQUID_LENS_SPRING}
+                        aria-hidden="true"
+                        className="liquid-dock-lens absolute inset-0 rounded-full"
+                      />
+                    )}
+
+                    <motion.span
                       whileTap={{ scale: 0.88 }}
-                      className="flex flex-col items-center justify-center gap-0.5"
+                      animate={{
+                        scale: isActive ? 1.05 : 1,
+                        y: isActive ? -0.5 : 0,
+                      }}
+                      transition={LIQUID_LENS_SPRING}
+                      className="relative z-10 flex flex-col items-center justify-center gap-[2px]"
                     >
                       <span
                         className={cn(
-                          'flex h-8 w-8 items-center justify-center rounded-full transition-colors duration-200',
-                          slot.isCenter && 'mobile-dock-center-hint',
+                          'flex h-7 w-7 items-center justify-center rounded-full transition-colors duration-200',
+                          !isActive && slot.isCenter && 'liquid-dock-center-ring',
                         )}
                       >
                         <Icon
-                          className="h-[20px] w-[20px]"
-                          strokeWidth={slot.isCenter ? 2.05 : 1.85}
+                          className="h-[19px] w-[19px]"
+                          strokeWidth={isActive ? 2.25 : slot.isCenter ? 1.95 : 1.75}
                         />
                       </span>
-                      <span className="text-[10px] font-medium tracking-[0.01em] opacity-80">
+                      <span
+                        className={cn(
+                          'text-[9.5px] leading-none tracking-[0.02em] transition-opacity duration-200',
+                          isActive ? 'font-semibold opacity-100' : 'font-medium opacity-75',
+                        )}
+                      >
                         {slot.shortLabel}
                       </span>
-                    </motion.div>
-                  )}
-                </div>
-              );
+                    </motion.span>
+                  </>
+                );
 
-              if (slot.id === 'menu') {
+                const itemClassName = cn(
+                  'liquid-dock-item relative z-10 flex h-full w-full items-center justify-center rounded-full select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60',
+                  isActive ? 'liquid-dock-item-active' : 'liquid-dock-item-idle',
+                );
+
+                if (slot.id === 'menu') {
+                  return (
+                    <button
+                      key={slot.id}
+                      type="button"
+                      onClick={onOpenSidebar}
+                      aria-label={slot.label}
+                      aria-expanded={isSidebarOpen}
+                      className={itemClassName}
+                    >
+                      {innerContent}
+                    </button>
+                  );
+                }
+
                 return (
-                  <button
+                  <Link
                     key={slot.id}
-                    type="button"
-                    onClick={onOpenSidebar}
+                    href={slot.href!}
                     aria-label={slot.label}
-                    aria-expanded={isSidebarOpen}
-                    className={cn(
-                      'mobile-dock-item relative flex items-center justify-center rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]',
-                      isActive ? 'mobile-dock-item-active' : 'mobile-dock-item-idle',
-                    )}
+                    aria-current={isActive ? 'page' : undefined}
+                    className={itemClassName}
                   >
                     {innerContent}
-                  </button>
+                  </Link>
                 );
-              }
-
-              return (
-                <Link
-                  key={slot.id}
-                  href={slot.href!}
-                  aria-label={slot.label}
-                  aria-current={isActive ? 'page' : undefined}
-                  className={cn(
-                    'mobile-dock-item relative flex items-center justify-center rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]',
-                    isActive ? 'mobile-dock-item-active' : 'mobile-dock-item-idle',
-                  )}
-                >
-                  {innerContent}
-                </Link>
-              );
-            })}
-          </motion.div>
-        </nav>
-      )}
-    </AnimatePresence>
+              })}
+            </motion.div>
+          </nav>
+        )}
+      </AnimatePresence>
+    </>
   );
 }

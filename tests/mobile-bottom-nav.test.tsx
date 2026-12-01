@@ -1,7 +1,14 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { FloatingFeedbackButton } from '@/components/layout/floating-feedback-button';
 import { Sidebar } from '@/components/layout/sidebar';
 import * as authProvider from '@/providers/auth-provider';
+
+vi.mock('@/lib/env', () => ({
+  publicEnv: {
+    NEXT_PUBLIC_FEEDBACK_FORM_URL: 'https://forms.example.com/bistech-feedback',
+  },
+}));
 
 let mockPathname = '/board';
 
@@ -106,5 +113,15 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
     expect(links[0]).toHaveAttribute('href', '/tasks');
     expect(links[0]).toHaveAttribute('aria-current', 'page');
     expect(links[2]).toHaveAttribute('href', '/attendance/employees');
+  });
+
+  it('hides the FloatingFeedbackButton on mobile viewports and shows it on desktop (md+)', () => {
+    render(<FloatingFeedbackButton />);
+
+    const feedbackLink = screen.getByRole('link', {
+      name: /Share your thoughts about BisTech EMS/i,
+    });
+    expect(feedbackLink.className).toContain('hidden');
+    expect(feedbackLink.className).toContain('md:inline-flex');
   });
 });

@@ -499,10 +499,10 @@ html.light .role-perm-row-checked:hover .role-perm-key {
 }
 
 /* ============================================================================
- * Mobile App Shell & Instagram Liquid-Glass Floating Notched Bottom Navbar
+ * Mobile App Shell & Monochrome Liquid Glass Floating Dock
  * ============================================================================ */
 .pb-safe-dock {
-  padding-bottom: calc(6.75rem + env(safe-area-inset-bottom, 0px));
+  padding-bottom: calc(6.25rem + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 768px) {
@@ -514,149 +514,257 @@ html.light .role-perm-row-checked:hover .role-perm-key {
 .mobile-app-header {
   background: linear-gradient(
     180deg,
-    rgba(11, 15, 14, 0.9) 0%,
-    rgba(11, 15, 14, 0.72) 100%
+    rgba(11, 15, 14, 0.88) 0%,
+    rgba(11, 15, 14, 0.68) 100%
   );
-  backdrop-filter: blur(20px) saturate(165%);
-  -webkit-backdrop-filter: blur(20px) saturate(165%);
-  border-bottom: 1px solid rgba(35, 48, 43, 0.55);
+  backdrop-filter: blur(20px) saturate(170%);
+  -webkit-backdrop-filter: blur(20px) saturate(170%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 html.light .mobile-app-header {
   background: linear-gradient(
     180deg,
-    rgba(245, 242, 235, 0.92) 0%,
-    rgba(245, 242, 235, 0.76) 100%
+    rgba(245, 242, 235, 0.9) 0%,
+    rgba(245, 242, 235, 0.72) 100%
   ) !important;
-  border-bottom-color: rgba(227, 222, 212, 0.85) !important;
+  border-bottom-color: rgba(20, 22, 19, 0.08) !important;
 }
 
-.mobile-glass-dock {
-  position: relative;
+/* Outer floating vessel: ambient floor elevation & isolation */
+.liquid-dock-shell {
   isolation: isolate;
-  background: linear-gradient(
-    135deg,
-    rgba(46, 72, 60, 0.52) 0%,
-    rgba(24, 38, 32, 0.42) 52%,
-    rgba(32, 54, 44, 0.56) 100%
-  );
-  backdrop-filter: blur(22px) saturate(210%) brightness(1.16);
-  -webkit-backdrop-filter: blur(22px) saturate(210%) brightness(1.16);
-  border: 1.5px solid rgba(255, 255, 255, 0.22);
   box-shadow:
-    0 22px 46px -10px rgba(0, 0, 0, 0.85),
-    0 8px 20px -6px rgba(0, 0, 0, 0.55),
-    0 0 0 1px rgba(76, 175, 125, 0.26),
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.32),
-    inset 0 -1px 0 rgba(76, 175, 125, 0.22);
+    0 24px 48px -12px rgba(0, 0, 0, 0.88),
+    0 10px 22px -6px rgba(0, 0, 0, 0.62),
+    0 0 0 0.75px rgba(255, 255, 255, 0.22);
 }
 
-.mobile-glass-dock::before {
-  content: '';
+html.light .liquid-dock-shell {
+  box-shadow:
+    0 22px 44px -12px rgba(20, 22, 19, 0.26),
+    0 8px 18px -6px rgba(20, 22, 19, 0.14),
+    0 0 0 0.75px rgba(20, 22, 19, 0.12) !important;
+}
+
+/* Layer B: Dedicated refractive crystal backdrop (keeps foreground icons crisp) */
+.liquid-dock-backdrop {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
+  z-index: 0;
+  overflow: hidden;
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.16) 0%,
-    rgba(255, 255, 255, 0.03) 44%,
-    transparent 62%
+    rgba(255, 255, 255, 0.18) 0%,
+    rgba(255, 255, 255, 0.07) 48%,
+    rgba(255, 255, 255, 0.13) 100%
+  );
+  backdrop-filter: blur(24px) saturate(210%) brightness(1.12);
+  -webkit-backdrop-filter: blur(24px) saturate(210%) brightness(1.12);
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.45),
+    inset 0 -1.5px 2px rgba(0, 0, 0, 0.35),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.14);
+}
+
+/* True SVG optical refraction on Chromium browsers */
+@supports (backdrop-filter: url(#bistech-liquid-glass-refract)) {
+  .liquid-dock-backdrop {
+    backdrop-filter: url(#bistech-liquid-glass-refract) blur(14px) saturate(210%) brightness(1.12);
+  }
+}
+
+/* Overhead convex glass glint along upper third of cylinder */
+.liquid-dock-backdrop::after {
+  content: '';
+  position: absolute;
+  inset: 1px 10px auto 10px;
+  height: 44%;
+  border-radius: 9999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.26) 0%,
+    rgba(255, 255, 255, 0.05) 65%,
+    transparent 100%
   );
   pointer-events: none;
 }
 
-html.light .mobile-glass-dock {
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.68) 0%,
-    rgba(255, 255, 255, 0.44) 52%,
-    rgba(242, 248, 244, 0.62) 100%
-  ) !important;
-  backdrop-filter: blur(22px) saturate(220%) contrast(1.04) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(220%) contrast(1.04) !important;
-  border: 1.5px solid rgba(255, 255, 255, 0.96) !important;
-  box-shadow:
-    0 20px 42px -10px rgba(24, 32, 27, 0.28),
-    0 6px 16px -4px rgba(24, 32, 27, 0.14),
-    0 0 0 1px rgba(31, 48, 39, 0.14),
-    inset 0 1.5px 0 rgba(255, 255, 255, 1),
-    inset 0 -1px 0 rgba(46, 139, 87, 0.14) !important;
-}
-
-html.light .mobile-glass-dock::before {
+html.light .liquid-dock-backdrop {
   background: linear-gradient(
     180deg,
-    rgba(255, 255, 255, 0.55) 0%,
-    rgba(255, 255, 255, 0.08) 46%,
-    transparent 64%
+    rgba(255, 255, 255, 0.76) 0%,
+    rgba(255, 255, 255, 0.46) 54%,
+    rgba(255, 255, 255, 0.66) 100%
+  ) !important;
+  backdrop-filter: blur(24px) saturate(200%) contrast(1.03) !important;
+  -webkit-backdrop-filter: blur(24px) saturate(200%) contrast(1.03) !important;
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 1),
+    inset 0 -1.5px 2px rgba(20, 22, 19, 0.08),
+    inset 0 -1px 0 rgba(255, 255, 255, 0.85) !important;
+}
+
+@supports (backdrop-filter: url(#bistech-liquid-glass-refract)) {
+  html.light .liquid-dock-backdrop {
+    backdrop-filter: url(#bistech-liquid-glass-refract) blur(14px) saturate(200%) contrast(1.03) !important;
+  }
+}
+
+html.light .liquid-dock-backdrop::after {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.82) 0%,
+    rgba(255, 255, 255, 0.16) 68%,
+    transparent 100%
   );
 }
 
-.mobile-dock-cradle {
-  padding: 5px;
-  background-color: #0b0f0e;
+/* Layer C: Directional Fresnel Specular Rim (masked 1.5px curved bevel) */
+.liquid-dock-rim {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 1.5px;
+  pointer-events: none;
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 0.78) 0%,
+    rgba(255, 255, 255, 0.2) 30%,
+    rgba(255, 255, 255, 0.08) 58%,
+    rgba(255, 255, 255, 0.44) 100%
+  );
+  -webkit-mask:
+    linear-gradient(#ffffff 0 0) content-box,
+    linear-gradient(#ffffff 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#ffffff 0 0) content-box,
+    linear-gradient(#ffffff 0 0);
+  mask-composite: exclude;
+}
+
+html.light .liquid-dock-rim {
+  background: linear-gradient(
+    155deg,
+    rgba(255, 255, 255, 1) 0%,
+    rgba(255, 255, 255, 0.55) 36%,
+    rgba(20, 22, 19, 0.1) 66%,
+    rgba(255, 255, 255, 0.9) 100%
+  ) !important;
+}
+
+/* Pointer/touch-reactive monochrome caustic reflection */
+.liquid-dock-caustic {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  opacity: var(--lg-caustic, 0);
+  transition: opacity 280ms ease;
+  background: radial-gradient(
+    115px circle at var(--lg-x, 50%) var(--lg-y, 24%),
+    rgba(255, 255, 255, 0.22) 0%,
+    rgba(255, 255, 255, 0.04) 50%,
+    transparent 74%
+  );
+}
+
+html.light .liquid-dock-caustic {
+  background: radial-gradient(
+    115px circle at var(--lg-x, 50%) var(--lg-y, 24%),
+    rgba(255, 255, 255, 0.65) 0%,
+    rgba(255, 255, 255, 0.15) 50%,
+    transparent 74%
+  ) !important;
+}
+
+/* Layer D: Colorless Convex Liquid Glass Active Lens (Zero Hue Fill) */
+.liquid-dock-lens {
+  z-index: 0;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.3) 0%,
+    rgba(255, 255, 255, 0.11) 56%,
+    rgba(255, 255, 255, 0.2) 100%
+  );
   box-shadow:
-    0 10px 22px -6px rgba(0, 0, 0, 0.8),
-    0 0 0 1.5px rgba(255, 255, 255, 0.2);
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.76),
+    inset 0 -1.5px 2.5px rgba(0, 0, 0, 0.34),
+    0 6px 16px -4px rgba(0, 0, 0, 0.55),
+    0 0 0 1px rgba(255, 255, 255, 0.26);
 }
 
-html.light .mobile-dock-cradle {
-  background-color: #f5f2eb !important;
+.liquid-dock-lens::before {
+  content: '';
+  position: absolute;
+  inset: 2px 12% auto 12%;
+  height: 36%;
+  border-radius: 9999px;
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.42) 0%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+html.light .liquid-dock-lens {
+  background: linear-gradient(
+    180deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(244, 243, 239, 0.78) 60%,
+    rgba(255, 255, 255, 0.92) 100%
+  ) !important;
   box-shadow:
-    0 10px 22px -6px rgba(24, 32, 27, 0.24),
-    0 0 0 1.5px rgba(31, 48, 39, 0.14) !important;
+    inset 0 1.5px 1px rgba(255, 255, 255, 1),
+    inset 0 -1.5px 2px rgba(20, 22, 19, 0.08),
+    0 4px 14px -2px rgba(20, 22, 19, 0.16),
+    0 0 0 1px rgba(20, 22, 19, 0.09) !important;
 }
 
-.mobile-dock-orb {
-  background: linear-gradient(145deg, #52c088 0%, #2e8b57 58%, #1f5c3a 100%);
-  box-shadow:
-    0 12px 24px -6px rgba(46, 139, 87, 0.78),
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.5);
+/* Monochrome Icon & Label States */
+.liquid-dock-item-idle {
+  color: rgba(255, 255, 255, 0.64);
 }
 
-.mobile-dock-orb svg {
-  color: #faf7f0 !important;
+.liquid-dock-item-idle:hover,
+.liquid-dock-item-idle:active {
+  color: rgba(255, 255, 255, 0.92);
 }
 
-.mobile-dock-item-idle {
-  color: #d6e4dd;
-}
-
-.mobile-dock-item-idle:hover,
-.mobile-dock-item-idle:active {
+.liquid-dock-item-active {
   color: #ffffff;
+  text-shadow: 0 1px 10px rgba(255, 255, 255, 0.25);
 }
 
-.mobile-dock-item-active {
-  color: #4caf7d;
+.liquid-dock-center-ring {
+  background-color: rgba(255, 255, 255, 0.07);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.12);
 }
 
-.mobile-dock-active-label {
-  color: #4caf7d;
+html.light .liquid-dock-item-idle {
+  color: rgba(24, 25, 23, 0.56) !important;
 }
 
-.mobile-dock-center-hint {
-  background-color: rgba(76, 175, 125, 0.12);
-  color: #d8efe2;
+html.light .liquid-dock-item-idle:hover,
+html.light .liquid-dock-item-idle:active {
+  color: #141513 !important;
 }
 
-html.light .mobile-dock-item-idle {
-  color: #5b564d !important;
+html.light .liquid-dock-item-active {
+  color: #141513 !important;
+  text-shadow: none !important;
 }
 
-html.light .mobile-dock-item-idle:hover,
-html.light .mobile-dock-item-idle:active {
-  color: #1f2421 !important;
+html.light .liquid-dock-center-ring {
+  background-color: rgba(20, 22, 19, 0.05) !important;
+  box-shadow: inset 0 0 0 1px rgba(20, 22, 19, 0.09) !important;
 }
 
-html.light .mobile-dock-item-active,
-html.light .mobile-dock-active-label {
-  color: #1f5c3a !important;
-}
-
-html.light .mobile-dock-center-hint {
-  background-color: rgba(46, 139, 87, 0.11) !important;
-  color: #1f5c3a !important;
+html.light .liquid-dock-item:focus-visible {
+  --tw-ring-color: rgba(20, 22, 19, 0.35);
 }
 
 
