@@ -159,3 +159,10 @@ export async function createLeadershipDepartment(payload: {
   return res.data;
 }
 
+export async function deleteLeadershipDepartment(departmentId: string): Promise<void> {
+  await apiRequest(`/departments/${departmentId}`, {
+    method: 'DELETE',
+    schema: assignDepartmentHeadResponseSchema,
+  });
+}
+
