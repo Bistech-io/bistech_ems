@@ -19,6 +19,11 @@ import {
   putUserRoles,
   type OrgRoleItem,
 } from '@/features/admin/leadership/api';
+import { EmployeeAvatar } from '@/components/ui/employee-avatar';
+import {
+  resolveEmployeeAvatarUrl,
+  useEmployeeAvatars,
+} from '@/features/account/lib/use-employee-avatars';
 import { can, getRoleLabel, isCustomRoleName } from '@/lib/auth/permissions';
 import { ApiError } from '@/lib/api/errors';
 import { useRegisterRightDrawer } from '@/lib/ui/right-drawer';
@@ -72,13 +77,6 @@ const EMPLOYMENT_TYPE_LABELS: Record<EmployeeItem['employmentType'], string> = {
   intern: 'Intern',
 };
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'BT';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
 function resolveInitialRoleAssignment(roles: string[]): TeamRoleAssignment {
   if (roles.includes('hr_manager')) return 'hr_manager';
   if (roles.includes('department_head') || roles.includes('dept_head')) {
@@ -101,6 +99,7 @@ export function EmployeeProfileModal({
   onLiveStatusChange,
 }: EmployeeProfileModalProps) {
   useRegisterRightDrawer(Boolean(employee), 512);
+  const avatars = useEmployeeAvatars();
   const auth = useOptionalAuth();
   const canManageRoles = can(auth?.user ?? null, 'role.manage', 'org');
 
@@ -330,9 +329,12 @@ export function EmployeeProfileModal({
             {/* Header */}
             <div className="flex items-start justify-between gap-4 border-b border-[#23302B] pb-5">
               <div className="flex items-center gap-3.5">
-                <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#2E8B57]/50 bg-[#1A2420] font-heading text-base font-bold text-[#4CAF7D]">
-                  {getInitials(employee.fullName)}
-                </div>
+                <EmployeeAvatar
+                  name={employee.fullName}
+                  avatarUrl={resolveEmployeeAvatarUrl(avatars, employee.user.id, employee.id)}
+                  size="lg"
+                  className="border-[#2E8B57]/50"
+                />
                 <div>
                   <div className="flex flex-wrap items-center gap-2">
                     <h2 className="font-heading text-lg font-bold text-[#F0F5F2]">

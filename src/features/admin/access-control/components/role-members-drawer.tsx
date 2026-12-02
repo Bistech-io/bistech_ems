@@ -18,6 +18,11 @@ import {
   X,
 } from 'lucide-react';
 import { putUserRoles, type OrgUserItem } from '@/features/admin/leadership/api';
+import { EmployeeAvatar } from '@/components/ui/employee-avatar';
+import {
+  resolveEmployeeAvatarUrl,
+  useEmployeeAvatars,
+} from '@/features/account/lib/use-employee-avatars';
 import { ApiError } from '@/lib/api/errors';
 import { useRegisterRightDrawer } from '@/lib/ui/right-drawer';
 import { cn } from '@/lib/utils';
@@ -46,13 +51,6 @@ interface RoleMembersDrawerProps {
   onUserRolesUpdated?: (userId: string, nextRoles: string[]) => void;
 }
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'BT';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
 export function RoleMembersDrawer({
   role,
   members,
@@ -63,6 +61,7 @@ export function RoleMembersDrawer({
   onRoleDeleted,
   onUserRolesUpdated,
 }: RoleMembersDrawerProps) {
+  const avatars = useEmployeeAvatars();
   useRegisterRightDrawer(Boolean(role), 576);
 
   const [activeTab, setActiveTab] = useState<'members' | 'permissions'>('members');
@@ -459,9 +458,12 @@ export function RoleMembersDrawer({
                           className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-4 transition-colors hover:border-[#2E8B57]/50"
                         >
                           <div className="flex items-start gap-3">
-                            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-[#2E8B57]/40 bg-[#1A2420] font-heading text-xs font-bold text-[#4CAF7D]">
-                              {getInitials(user.displayName)}
-                            </div>
+                            <EmployeeAvatar
+                              name={user.displayName}
+                              avatarUrl={resolveEmployeeAvatarUrl(avatars, user.id, user.employee?.id)}
+                              size="md"
+                              className="h-10 w-10 border-[#2E8B57]/40"
+                            />
 
                             <div className="min-w-0 flex-1">
                               <div className="flex flex-wrap items-center justify-between gap-2">

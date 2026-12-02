@@ -4,6 +4,11 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
 import { Clock, Plus, Search } from 'lucide-react';
+import { EmployeeAvatar } from '@/components/ui/employee-avatar';
+import {
+  resolveEmployeeAvatarUrl,
+  useEmployeeAvatars,
+} from '@/features/account/lib/use-employee-avatars';
 import {
   fetchMyAttendanceBoard,
   fetchOrganizationSettings,
@@ -65,13 +70,6 @@ export const LIVE_STATUS_STYLES: Record<
   },
 };
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'BT';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
 function parseHhMmToMinutes(hhmm: string, fallback: number): number {
   const [hStr, mStr] = hhmm.split(':');
   const h = Number(hStr);
@@ -118,6 +116,7 @@ function getEmployeeHierarchyRank(emp: EmployeeItem): number {
 
 export function EmployeesDashboard() {
   const router = useRouter();
+  const avatars = useEmployeeAvatars();
   const { user, activeRole } = useAuth();
   const canCreate =
     activeRole === 'super_admin' ||
@@ -426,17 +425,17 @@ export function EmployeesDashboard() {
             <table className="mobile-card-table w-full table-fixed text-left text-sm">
               <thead>
                 <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[12.5px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
-                  <th className="w-32 px-6 py-4">Code</th>
-                  <th className="w-[34%] px-6 py-4">Employee</th>
+                  <th className="w-[40%] px-6 py-4">Employee</th>
                   <th className="w-[22%] px-6 py-4">Department</th>
                   <th className="w-[22%] px-6 py-4">Designation</th>
-                  <th className="w-48 px-6 py-4 text-right">Status</th>
+                  <th className="w-44 px-6 py-4 text-right">Status</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#23302B]/60 md:divide-y">
                 {filteredEmployees.map((emp) => {
                   const liveStatus = deriveLiveStatus(emp);
                   const style = LIVE_STATUS_STYLES[liveStatus];
+                  const avatarUrl = resolveEmployeeAvatarUrl(avatars, emp.user.id, emp.id);
 
                   return (
                     <tr
@@ -444,17 +443,9 @@ export function EmployeesDashboard() {
                       onClick={() => router.push(`/employees/${emp.id}`)}
                       className="cursor-pointer transition-colors hover:bg-[#1A2420]/75"
                     >
-                      <td
-                        data-label="Code"
-                        className="px-6 py-4 font-mono text-xs font-medium text-[#4CAF7D]"
-                      >
-                        {emp.employeeCode}
-                      </td>
                       <td data-primary="true" className="px-6 py-4">
                         <div className="flex items-center gap-3.5">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#23302B] bg-[#1A2420] font-heading text-xs font-bold text-[#4CAF7D]">
-                            {getInitials(emp.fullName)}
-                          </div>
+                          <EmployeeAvatar name={emp.fullName} avatarUrl={avatarUrl} size="md" />
                           <div className="min-w-0">
                             <div className="truncate font-medium text-[#F0F5F2]">
                               {emp.fullName}

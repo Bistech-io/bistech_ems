@@ -118,11 +118,13 @@ describe('EmployeeAttendanceDashboard 2/3-Screen Detailed Calendar', () => {
     });
   });
 
-  it('opens a 2/3-screen drawer showing check-in, check-out, and working time inside each day cell when clicking employee ID', async () => {
+  it('opens a 2/3-screen drawer showing check-in, check-out, and working time inside each day cell when clicking an employee row (without BST code column)', async () => {
     render(<EmployeeAttendanceDashboard />);
 
-    const empCodeCell = await screen.findByText('BST-1001');
-    fireEvent.click(empCodeCell);
+    const empNameCell = await screen.findByText('Nadia Rahman');
+    expect(screen.queryByRole('columnheader', { name: /^Code$/i })).not.toBeInTheDocument();
+    expect(screen.queryByText('BST-1001')).not.toBeInTheDocument();
+    fireEvent.click(empNameCell);
 
     const dialog = await screen.findByRole('dialog', {
       name: /Nadia Rahman monthly attendance/i,
