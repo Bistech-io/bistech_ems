@@ -674,7 +674,7 @@ export function TaskDetailDrawer({
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ duration: 0.26, ease: EASE }}
-            className="relative z-10 flex h-full w-full max-w-xl flex-col overflow-y-auto border-l border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
+            className="relative z-10 flex h-full w-full max-w-xl flex-col overflow-x-hidden overflow-y-auto border-l border-[#23302B] bg-[#131A17] p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:p-6"
           >
             {/* Top Header */}
             <div className="flex items-start justify-between gap-4 border-b border-[#23302B] pb-4">
@@ -895,7 +895,10 @@ export function TaskDetailDrawer({
               </div>
 
               {activeTask.status !== 'cancelled' && (
-                <form onSubmit={handleCreateSubTask} className="mt-3 flex items-center gap-2">
+                <form
+                  onSubmit={handleCreateSubTask}
+                  className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center"
+                >
                   <input
                     type="text"
                     value={newSubTaskTitle}
@@ -903,12 +906,12 @@ export function TaskDetailDrawer({
                     placeholder="Add a sub-task..."
                     aria-label="New sub-task title"
                     maxLength={200}
-                    className="h-9 flex-1 rounded-xl border border-[#23302B] bg-[#131A17] px-3 text-xs text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
+                    className="h-10 w-full min-w-0 rounded-xl border border-[#23302B] bg-[#131A17] px-3 text-xs text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D] sm:h-9 sm:flex-1"
                   />
                   <button
                     type="submit"
                     disabled={!newSubTaskTitle.trim() || isCreatingSubTask}
-                    className="inline-flex h-9 items-center gap-1 rounded-xl bg-[#2E8B57] px-3 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:opacity-50"
+                    className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#2E8B57] px-3.5 text-xs font-semibold whitespace-nowrap text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:opacity-50 sm:h-9 sm:w-auto"
                   >
                     {isCreatingSubTask ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -999,7 +1002,7 @@ export function TaskDetailDrawer({
 
             {/* Assignees List & Task Assignment */}
             {(Boolean(activeTask.assignments?.length) || canAssignEmployees) && (
-              <div className="mt-5 rounded-2xl border border-[#23302B] bg-[#0B0F0E]/65 p-4">
+              <div className="mt-5 overflow-hidden rounded-2xl border border-[#23302B] bg-[#0B0F0E]/65 p-4">
                 <h3 className="text-xs font-semibold tracking-[0.06em] text-[#4CAF7D] uppercase">
                   Assigned Members
                 </h3>
@@ -1009,9 +1012,9 @@ export function TaskDetailDrawer({
                     {activeTask.assignments.map((asg) => (
                       <div
                         key={asg.id}
-                        className="flex items-center justify-between rounded-xl border border-[#23302B] bg-[#131A17] px-3 py-2 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#23302B] bg-[#131A17] px-3 py-2 text-xs"
                       >
-                        <div>
+                        <div className="min-w-0 flex-1 truncate">
                           <span className="font-medium text-[#F0F5F2]">
                             {asg.employee.fullName}
                           </span>{' '}
@@ -1021,7 +1024,7 @@ export function TaskDetailDrawer({
                         </div>
                         <span
                           className={cn(
-                            'rounded-full border px-2 py-0.5 text-[11.5px] font-semibold',
+                            'shrink-0 rounded-full border px-2 py-0.5 text-[11.5px] font-semibold whitespace-nowrap',
                             ASSIGNMENT_STATUS_STYLES[asg.status].badge,
                           )}
                         >
@@ -1037,16 +1040,23 @@ export function TaskDetailDrawer({
                 )}
 
                 {canAssignEmployees && (
-                  <form onSubmit={handleAssignToEmployee} className="mt-3 pt-2 border-t border-[#23302B]">
-                    <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[#A3B3AC]">
-                      <UserCheck className="h-3.5 w-3.5 text-[#4CAF7D]" />
+                  <form
+                    onSubmit={handleAssignToEmployee}
+                    className="mt-3 border-t border-[#23302B] pt-3"
+                  >
+                    <label
+                      htmlFor="task-drawer-assign-employee"
+                      className="mb-2 flex items-center gap-1.5 text-xs font-medium text-[#A3B3AC]"
+                    >
+                      <UserCheck className="h-3.5 w-3.5 shrink-0 text-[#4CAF7D]" />
                       <span>Assign / Reassign Task to Employee</span>
                     </label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                       <select
+                        id="task-drawer-assign-employee"
                         value={assignEmployeeId}
                         onChange={(e) => setAssignEmployeeId(e.target.value)}
-                        className="h-9 flex-1 rounded-xl border border-[#23302B] bg-[#131A17] px-2.5 text-xs text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+                        className="h-10 w-full min-w-0 max-w-full truncate rounded-xl border border-[#23302B] bg-[#131A17] px-3 text-xs text-[#F0F5F2] outline-none focus:border-[#4CAF7D] sm:h-9 sm:flex-1"
                       >
                         <option value="">— Select employee —</option>
                         {employees
@@ -1060,7 +1070,7 @@ export function TaskDetailDrawer({
                       <button
                         type="submit"
                         disabled={!assignEmployeeId || isAssigning}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2E8B57] px-3.5 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:opacity-50"
+                        className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#2E8B57] px-4 text-xs font-semibold whitespace-nowrap text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:opacity-50 sm:h-9 sm:w-auto sm:px-3.5"
                       >
                         {isAssigning && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                         <span>Assign</span>
@@ -1162,18 +1172,18 @@ export function TaskDetailDrawer({
                   </button>
                 </div>
 
-                <div className="mt-2.5 flex items-center gap-2">
+                <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-center">
                   <input
                     type="text"
                     value={reviewNote}
                     onChange={(e) => setReviewNote(e.target.value)}
                     placeholder="Add review note or completion link..."
-                    className="h-9 flex-1 rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-xs text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
+                    className="h-10 w-full min-w-0 rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-xs text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D] sm:h-9 sm:flex-1"
                   />
                   <button
                     type="submit"
                     disabled={isSendingReview}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2E8B57] px-3.5 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:opacity-50"
+                    className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#2E8B57] px-3.5 text-xs font-semibold whitespace-nowrap text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:opacity-50 sm:h-9 sm:w-auto"
                   >
                     {isSendingReview ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -1282,12 +1292,12 @@ export function TaskDetailDrawer({
                         ? 'Write a suggestion for this task...'
                         : 'Write a comment...'
                     }
-                    className="h-9 flex-1 rounded-xl border border-[#23302B] bg-[#131A17] px-3 text-xs text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
+                    className="h-10 min-w-0 flex-1 rounded-xl border border-[#23302B] bg-[#131A17] px-3 text-xs text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D] sm:h-9"
                   />
                   <button
                     type="submit"
                     disabled={!entryBody.trim() || isPostingComment}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2E8B57] px-3.5 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:opacity-50"
+                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#2E8B57] px-3.5 text-xs font-semibold whitespace-nowrap text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:opacity-50 sm:h-9"
                   >
                     <Send className="h-3.5 w-3.5" />
                     <span>Post</span>
@@ -1304,30 +1314,32 @@ export function TaskDetailDrawer({
                     <label className="block text-xs font-medium text-[#FCA5A5]">
                       Reason for cancellation
                     </label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                       <input
                         type="text"
                         value={cancelReason}
                         onChange={(e) => setCancelReason(e.target.value)}
                         placeholder="Provide reason to cancel task..."
                         required
-                        className="h-9 flex-1 rounded-xl border border-[#EF4444]/40 bg-[#0B0F0E] px-3 text-xs text-[#F0F5F2] outline-none"
+                        className="h-10 w-full min-w-0 rounded-xl border border-[#EF4444]/40 bg-[#0B0F0E] px-3 text-xs text-[#F0F5F2] outline-none sm:h-9 sm:flex-1"
                       />
-                      <button
-                        type="button"
-                        onClick={() => setShowCancelBox(false)}
-                        className="h-9 rounded-xl border border-[#23302B] px-3 text-xs text-[#A3B3AC]"
-                      >
-                        Back
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={!cancelReason.trim() || isCancelling}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#EF4444] px-3.5 text-xs font-semibold text-white disabled:opacity-50"
-                      >
-                        {isCancelling && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                        <span>Confirm Cancel</span>
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowCancelBox(false)}
+                          className="h-10 flex-1 rounded-xl border border-[#23302B] px-3 text-xs whitespace-nowrap text-[#A3B3AC] sm:h-9 sm:flex-none"
+                        >
+                          Back
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={!cancelReason.trim() || isCancelling}
+                          className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#EF4444] px-3.5 text-xs font-semibold whitespace-nowrap text-white disabled:opacity-50 sm:h-9 sm:flex-none"
+                        >
+                          {isCancelling && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                          <span>Confirm Cancel</span>
+                        </button>
+                      </div>
                     </div>
                   </form>
                 ) : (

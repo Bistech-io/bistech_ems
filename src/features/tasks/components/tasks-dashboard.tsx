@@ -1177,7 +1177,10 @@ export function TasksDashboard() {
                     <div className="grid grid-cols-2 gap-2 text-xs">
                       {/* Assignee (or inline Assign dropdown on Task Assign tab) */}
                       <div
-                        className="rounded-xl border border-[#23302B]/70 bg-[#0B0F0E]/50 px-2.5 py-2"
+                        className={cn(
+                          'min-w-0 rounded-xl border border-[#23302B]/70 bg-[#0B0F0E]/50 px-2.5 py-2',
+                          activeTab === 'dept_assign' && canAssignOthers && 'col-span-2 sm:col-span-1',
+                        )}
                         onClick={(e) => {
                           if (activeTab === 'dept_assign' && canAssignOthers) {
                             e.stopPropagation();
@@ -1205,7 +1208,7 @@ export function TasksDashboard() {
                               }
                             }}
                             aria-label={`Assign ${task.title}`}
-                            className="mt-1 h-7 w-full rounded-lg border border-[#23302B] bg-[#131A17] px-1.5 text-[12.5px] font-medium text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+                            className="mt-1.5 h-9 w-full min-w-0 max-w-full truncate rounded-lg border border-[#23302B] bg-[#131A17] px-2 text-[12.5px] font-medium text-[#F0F5F2] outline-none focus:border-[#4CAF7D] sm:mt-1 sm:h-7 sm:px-1.5"
                           >
                             <option value="">Assign employee...</option>
                             {employees
