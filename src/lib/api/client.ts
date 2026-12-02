@@ -137,11 +137,27 @@ export async function apiRequest<TDataSchema extends z.ZodTypeAny>(
   if (!response.ok) {
     const parsedError = errorEnvelopeSchema.safeParse(raw);
     if (!parsedError.success) {
+      const rawObj =
+        typeof raw === 'object' && raw !== null
+          ? (raw as {
+              error?: { code?: string; message?: string; details?: Array<{ field?: string; message: string }> };
+              message?: string;
+              requestId?: string;
+            })
+          : null;
+      const rawMessage = rawObj?.error?.message || rawObj?.message;
+      const rawDetails = Array.isArray(rawObj?.error?.details)
+        ? rawObj.error.details.map((d) => ({
+            field: d.field && d.field.trim().length > 0 ? d.field : 'body',
+            message: d.message,
+          }))
+        : [];
       throw new ApiError(
         response.status >= 500 ? 'INTERNAL_ERROR' : 'BAD_REQUEST',
         response.status,
-        [],
-        'invalid-error-envelope',
+        rawDetails,
+        rawObj?.requestId || 'invalid-error-envelope',
+        rawMessage,
       );
     }
 

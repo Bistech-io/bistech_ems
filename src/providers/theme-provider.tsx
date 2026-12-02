@@ -22,10 +22,30 @@ const THEME_STORAGE_KEY = 'bistech_ems_theme';
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
 
-function applyDocumentTheme(mode: ThemeMode) {
+const THEME_BAR_COLORS: Record<ThemeMode, string> = {
+  dark: '#0B0F0E',
+  light: '#F5F2EB',
+};
+
+function syncStatusBarThemeColor(mode: ThemeMode) {
+  const color = THEME_BAR_COLORS[mode];
+  const metas = document.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]');
+  if (metas.length > 0) {
+    metas.forEach((meta) => meta.setAttribute('content', color));
+  } else {
+    const meta = document.createElement('meta');
+    meta.name = 'theme-color';
+    meta.content = color;
+    document.head.appendChild(meta);
+  }
+}
+
+function applyDocumentTheme(mode: ThemeMode, animate = true) {
   if (typeof document === 'undefined') return;
   const root = document.documentElement;
-  root.classList.add('theme-transitioning');
+  if (animate) {
+    root.classList.add('theme-transitioning');
+  }
 
   if (mode === 'light') {
     root.classList.remove('dark');
@@ -36,10 +56,14 @@ function applyDocumentTheme(mode: ThemeMode) {
   }
 
   root.dataset.theme = mode;
+  root.style.colorScheme = mode;
+  syncStatusBarThemeColor(mode);
 
-  window.setTimeout(() => {
-    root.classList.remove('theme-transitioning');
-  }, 450);
+  if (animate) {
+    window.setTimeout(() => {
+      root.classList.remove('theme-transitioning');
+    }, 450);
+  }
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -58,7 +82,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
     const timer = window.setTimeout(() => {
       setThemeState(initial);
-      applyDocumentTheme(initial);
+      applyDocumentTheme(initial, false);
     }, 0);
 
     return () => window.clearTimeout(timer);

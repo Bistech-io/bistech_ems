@@ -112,8 +112,18 @@ describe('LoginForm', () => {
     });
   });
 
-  it('does not render quick demo sign-in buttons', () => {
+  it('renders Forgot password link forwarding typed username and omits demo buttons', async () => {
+    const user = userEvent.setup();
     renderLoginForm();
+    const forgotLink = screen.getByRole('link', { name: /forgot password\?/i });
+    expect(forgotLink).toHaveAttribute('href', '/forgot-password');
+
+    await user.type(screen.getByLabelText(/username/i), 'siam');
+    expect(screen.getByRole('link', { name: /forgot password\?/i })).toHaveAttribute(
+      'href',
+      '/forgot-password?username=siam',
+    );
+
     expect(screen.queryByText(/quick demo sign-in/i)).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /super admin/i })).not.toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /hr manager/i })).not.toBeInTheDocument();

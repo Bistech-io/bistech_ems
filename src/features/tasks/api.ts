@@ -1,15 +1,51 @@
 import { z } from 'zod';
 import { successEnvelopeSchema } from '@ems/contracts';
+import { fetchEmployees } from '@/features/employees/api';
+import type { EmployeeItem } from '@/features/employees/types';
 import { apiRequest } from '@/lib/api/client';
 import type {
   CompanyOverviewMetrics,
+  CreateSubTaskPayload,
   CreateTaskPayload,
+  DeleteOldTasksFilter,
   ListTasksParams,
+  SubTaskItem,
+  SubTaskProgress,
   TaskAssignmentStatus,
   TaskCommentItem,
   TaskItem,
+  UpdateSubTaskPayload,
   UpdateTaskPayload,
 } from './types';
+
+export const subTaskStatusSchema = z.enum(['PENDING', 'IN_PROGRESS', 'COMPLETED']);
+
+export const subTaskProgressSchema = z.object({
+  total: z.number(),
+  completed: z.number(),
+  inProgress: z.number(),
+  pending: z.number(),
+  completionPercentage: z.number(),
+});
+
+export const subTaskItemSchema = z.object({
+  id: z.string(),
+  taskId: z.string(),
+  title: z.string(),
+  description: z.string().nullable().optional().default(null),
+  status: subTaskStatusSchema,
+  creator: z
+    .object({
+      id: z.string(),
+      displayName: z.string(),
+      email: z.string().optional(),
+    })
+    .nullable()
+    .optional(),
+  completedAt: z.string().nullable().optional().default(null),
+  createdAt: z.string().default(() => '2026-11-23T00:00:00.000Z'),
+  updatedAt: z.string().default(() => '2026-11-23T00:00:00.000Z'),
+});
 
 export const taskAssignmentItemSchema = z.object({
   id: z.string(),
@@ -68,6 +104,8 @@ export const taskItemSchema = z.object({
     })
     .optional()
     .default({ done: 0, total: 1 }),
+  subTaskProgress: subTaskProgressSchema.optional(),
+  subTasks: z.array(subTaskItemSchema).optional(),
   assignments: z.array(taskAssignmentItemSchema).optional(),
   createdAt: z.string().default(() => '2026-11-23T00:00:00.000Z'),
   updatedAt: z.string().optional(),
@@ -84,7 +122,114 @@ const cancelTaskResponseSchema = successEnvelopeSchema(
     cancelledAssignmentsCount: z.number().optional(),
   }),
 );
-const genericActionResponseSchema = successEnvelopeSchema(z.unknown());
+const deleteTaskResponseSchema = successEnvelopeSchema(
+  z.object({
+    id: z.string(),
+    deleted: z.boolean().default(true),
+  }),
+);
+const deleteOldTasksResponseSchema = successEnvelopeSchema(
+  z.object({
+    deletedCount: z.number(),
+  }),
+);
+const assignmentStatusUpdateResponseSchema = successEnvelopeSchema(
+  z.object({
+    id: z.string(),
+    status: z.enum([
+      'todo',
+      'in_progress',
+      'in_review',
+      'changes_requested',
+      'done',
+      'cancelled',
+    ]),
+    startedAt: z.string().nullable().optional(),
+    completedAt: z.string().nullable().optional(),
+    updatedAt: z.string().optional(),
+  }),
+);
+const reviewRequestResponseSchema = successEnvelopeSchema(
+  z.object({
+    taskId: z.string(),
+    targetRole: z.enum(['assignee', 'dept_head']),
+    notifiedCount: z.number(),
+    assignmentStatus: z
+      .enum(['todo', 'in_progress', 'in_review', 'changes_requested', 'done', 'cancelled'])
+      .optional(),
+  }),
+);
+const createdCommentResponseSchema = successEnvelopeSchema(
+  z.object({
+    id: z.string(),
+    taskId: z.string(),
+    body: z.string(),
+    author: z
+      .object({
+        id: z.string().optional(),
+        displayName: z.string().optional(),
+        email: z.string().optional(),
+      })
+      .optional(),
+    createdAt: z.string(),
+  }),
+);
+
+const taskAssigneeOptionSchema = z
+  .object({
+    id: z.string(),
+    employeeCode: z.string(),
+    firstName: z.string(),
+    lastName: z.string(),
+    fullName: z.string().optional(),
+    employmentStatus: z.enum(['active', 'inactive', 'suspended']).default('active'),
+    department: z.object({
+      id: z.string(),
+      name: z.string(),
+    }),
+    designation: z.object({
+      id: z.string(),
+      title: z.string(),
+    }),
+  })
+  .transform(
+    (val): EmployeeItem => ({
+      id: val.id,
+      employeeCode: val.employeeCode,
+      firstName: val.firstName,
+      lastName: val.lastName,
+      fullName: val.fullName ?? `${val.firstName} ${val.lastName}`.trim(),
+      workEmail: '',
+      phone: null,
+      department: val.department,
+      designation: val.designation,
+      employmentType: 'full_time',
+      employmentStatus: val.employmentStatus,
+      joiningDate: '',
+      user: {
+        id: val.id,
+        username: val.employeeCode,
+        displayName: val.fullName ?? `${val.firstName} ${val.lastName}`.trim(),
+        email: '',
+        accountStatus: 'active',
+        roles: [],
+      },
+    }),
+  );
+
+const taskAssigneesResponseSchema = successEnvelopeSchema(z.array(taskAssigneeOptionSchema));
+
+export async function fetchTaskAssignees(): Promise<EmployeeItem[]> {
+  try {
+    const res = await apiRequest('/tasks/assignees', {
+      method: 'GET',
+      schema: taskAssigneesResponseSchema,
+    });
+    return res.data;
+  } catch {
+    return fetchEmployees({ status: 'active' });
+  }
+}
 
 export async function fetchTasks(params?: ListTasksParams): Promise<TaskItem[]> {
   const search = new URLSearchParams();
@@ -97,6 +242,10 @@ export async function fetchTasks(params?: ListTasksParams): Promise<TaskItem[]> 
   if (params?.dueFrom) search.set('dueFrom', params.dueFrom);
   if (params?.dueTo) search.set('dueTo', params.dueTo);
   if (params?.overdue) search.set('overdue', params.overdue);
+  if (params?.ageBucket && params.ageBucket !== 'all') search.set('ageBucket', params.ageBucket);
+  if (params?.olderThan) search.set('olderThan', params.olderThan);
+  if (params?.createdFrom) search.set('createdFrom', params.createdFrom);
+  if (params?.createdTo) search.set('createdTo', params.createdTo);
   if (params?.sort) search.set('sort', params.sort);
   if (params?.order) search.set('order', params.order);
   search.set('page', String(params?.page ?? 1));
@@ -222,16 +371,9 @@ export async function fetchDepartmentTaskBoard(
       assignmentType: 'individual',
       requiresReview: false,
       status: 'active',
-      progress: { done: card.status === 'done' ? 1 : 0, total: 1 },
-      assignments: card.assignees.map((name, idx) => ({
-        id: `${card.id}-asg-${idx}`,
-        status: card.status,
-        employee: {
-          id: `${card.id}-emp-${idx}`,
-          employeeCode: '',
-          fullName: name,
-        },
-      })),
+      progress: { done: card.status === 'done' ? 1 : 0, total: Math.max(1, card.assignees.length) },
+      boardStatus: card.status,
+      assigneeNames: card.assignees,
       createdAt: card.dueDate ?? '2026-11-23T00:00:00.000Z',
     }));
   } catch {
@@ -255,16 +397,9 @@ export async function fetchTeamTaskBoard(teamId?: string | null): Promise<TaskIt
       assignmentType: 'team',
       requiresReview: false,
       status: 'active',
-      progress: { done: card.status === 'done' ? 1 : 0, total: 1 },
-      assignments: card.assignees.map((name, idx) => ({
-        id: `${card.id}-asg-${idx}`,
-        status: card.status,
-        employee: {
-          id: `${card.id}-emp-${idx}`,
-          employeeCode: '',
-          fullName: name,
-        },
-      })),
+      progress: { done: card.status === 'done' ? 1 : 0, total: Math.max(1, card.assignees.length) },
+      boardStatus: card.status,
+      assigneeNames: card.assignees,
       createdAt: card.dueDate ?? '2026-11-23T00:00:00.000Z',
     }));
   } catch {
@@ -335,24 +470,56 @@ export async function cancelTask(
   return res.data;
 }
 
+export async function deleteTask(
+  taskId: string,
+): Promise<{ id: string; deleted: boolean }> {
+  const res = await apiRequest(`/tasks/${taskId}`, {
+    method: 'DELETE',
+    schema: deleteTaskResponseSchema,
+  });
+  return res.data;
+}
+
+export async function deleteOldTasks(
+  filter?: DeleteOldTasksFilter,
+): Promise<{ deletedCount: number }> {
+  const search = new URLSearchParams();
+  if (filter?.olderThan) search.set('olderThan', filter.olderThan);
+  if (filter?.createdFrom) search.set('createdFrom', filter.createdFrom);
+  if (filter?.createdTo) search.set('createdTo', filter.createdTo);
+  const qs = search.toString();
+
+  const res = await apiRequest(`/tasks/old${qs ? `?${qs}` : ''}`, {
+    method: 'DELETE',
+    schema: deleteOldTasksResponseSchema,
+  });
+  return res.data;
+}
+
+export async function assignTaskEmployee(
+  taskId: string,
+  assigneeId: string,
+): Promise<TaskItem> {
+  const res = await apiRequest(`/tasks/${taskId}/assign`, {
+    method: 'POST',
+    body: { assigneeId },
+    schema: taskSingleResponseSchema,
+  });
+  return res.data;
+}
+
 export async function updateTaskAssignmentStatus(
   taskId: string,
-  assignmentId: string | undefined,
+  assignmentId: string,
   status: TaskAssignmentStatus,
   note?: string,
-): Promise<void> {
-  if (assignmentId) {
-    try {
-      await apiRequest(`/tasks/${taskId}/assignments/${assignmentId}/status`, {
-        method: 'PATCH',
-        body: { status, note },
-        schema: genericActionResponseSchema,
-      });
-      return;
-    } catch {
-      // Fallback if assignment status sub-endpoint is not deployed yet
-    }
-  }
+) {
+  const res = await apiRequest(`/tasks/${taskId}/assignments/${assignmentId}/status`, {
+    method: 'PATCH',
+    body: { status, ...(note ? { note } : {}) },
+    schema: assignmentStatusUpdateResponseSchema,
+  });
+  return res.data;
 }
 
 export async function submitTaskReviewRequest(
@@ -362,16 +529,78 @@ export async function submitTaskReviewRequest(
     targetEmployeeId?: string;
     note?: string;
   },
-): Promise<void> {
-  try {
-    await apiRequest(`/tasks/${taskId}/review`, {
-      method: 'POST',
-      body: payload,
-      schema: genericActionResponseSchema,
-    });
-  } catch {
-    // Fallback if review request sub-endpoint is not deployed yet
-  }
+) {
+  const res = await apiRequest(`/tasks/${taskId}/review`, {
+    method: 'POST',
+    body: payload,
+    schema: reviewRequestResponseSchema,
+  });
+  return res.data;
+}
+
+const subTasksListResponseSchema = successEnvelopeSchema(
+  z.object({
+    items: z.array(subTaskItemSchema),
+    progress: subTaskProgressSchema,
+  }),
+);
+const subTaskMutationResponseSchema = successEnvelopeSchema(
+  subTaskItemSchema.extend({
+    progress: subTaskProgressSchema,
+  }),
+);
+const subTaskDeleteResponseSchema = successEnvelopeSchema(
+  z.object({
+    id: z.string(),
+    taskId: z.string(),
+    progress: subTaskProgressSchema,
+  }),
+);
+
+export async function fetchTaskSubTasks(
+  taskId: string,
+): Promise<{ items: SubTaskItem[]; progress: SubTaskProgress }> {
+  const res = await apiRequest(`/tasks/${taskId}/sub-tasks`, {
+    method: 'GET',
+    schema: subTasksListResponseSchema,
+  });
+  return res.data;
+}
+
+export async function createTaskSubTask(
+  taskId: string,
+  payload: CreateSubTaskPayload,
+): Promise<SubTaskItem & { progress: SubTaskProgress }> {
+  const res = await apiRequest(`/tasks/${taskId}/sub-tasks`, {
+    method: 'POST',
+    body: payload,
+    schema: subTaskMutationResponseSchema,
+  });
+  return res.data;
+}
+
+export async function updateTaskSubTask(
+  taskId: string,
+  subTaskId: string,
+  payload: UpdateSubTaskPayload,
+): Promise<SubTaskItem & { progress: SubTaskProgress }> {
+  const res = await apiRequest(`/tasks/${taskId}/sub-tasks/${subTaskId}`, {
+    method: 'PATCH',
+    body: payload,
+    schema: subTaskMutationResponseSchema,
+  });
+  return res.data;
+}
+
+export async function deleteTaskSubTask(
+  taskId: string,
+  subTaskId: string,
+): Promise<{ id: string; taskId: string; progress: SubTaskProgress }> {
+  const res = await apiRequest(`/tasks/${taskId}/sub-tasks/${subTaskId}`, {
+    method: 'DELETE',
+    schema: subTaskDeleteResponseSchema,
+  });
+  return res.data;
 }
 
 export async function postTaskComment(
@@ -380,16 +609,13 @@ export async function postTaskComment(
     kind: 'comment' | 'suggestion';
     body: string;
   },
-): Promise<void> {
-  try {
-    await apiRequest(`/tasks/${taskId}/comments`, {
-      method: 'POST',
-      body: payload,
-      schema: genericActionResponseSchema,
-    });
-  } catch {
-    // Fallback if task comments sub-endpoint is not deployed yet
-  }
+) {
+  const res = await apiRequest(`/tasks/${taskId}/comments`, {
+    method: 'POST',
+    body: payload,
+    schema: createdCommentResponseSchema,
+  });
+  return res.data;
 }
 
 const companyDashboardMetricsSchema = z.object({

@@ -268,10 +268,10 @@ export function CreateRoleModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 12 }}
             transition={{ duration: 0.24, ease: EASE }}
-            className="relative z-10 flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[#23302B] bg-[#131A17] shadow-2xl"
+            className="relative z-10 flex h-[min(90vh,760px)] w-full max-w-2xl flex-col overflow-hidden rounded-3xl border border-[#23302B] bg-[#131A17] shadow-2xl"
           >
             {/* Header */}
-            <div className="flex items-start justify-between gap-4 border-b border-[#23302B] px-6 py-5">
+            <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#23302B] px-6 py-5">
               <div className="flex items-center gap-3">
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 text-[#4CAF7D]">
                   <ShieldPlus className="h-5 w-5" />
@@ -300,7 +300,7 @@ export function CreateRoleModal({
 
             {/* Form Body */}
             <form onSubmit={handleSubmit} className="flex min-h-0 flex-1 flex-col">
-              <div className="flex-1 space-y-5 overflow-y-auto px-6 py-5">
+              <div className="min-h-0 flex-1 space-y-5 overflow-y-auto px-6 py-5">
                 {errorMessage && (
                   <div
                     role="alert"
@@ -330,7 +330,7 @@ export function CreateRoleModal({
                       className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3.5 text-sm text-[#F0F5F2] placeholder-[#6E8078] focus:border-[#4CAF7D] focus:outline-none disabled:cursor-not-allowed disabled:opacity-60"
                     />
                     {normalizedSlug && (
-                      <p className="mt-1.5 text-[11px] text-[#6E8078]">
+                      <p className="mt-1.5 text-[12.5px] text-[#6E8078]">
                         Role key:{' '}
                         <code className="rounded bg-[#1A2420] px-1.5 py-0.5 font-mono text-[#4CAF7D]">
                           {normalizedSlug}
@@ -364,7 +364,7 @@ export function CreateRoleModal({
                       <h3 className="text-xs font-semibold uppercase tracking-[0.12em] text-[#A3B3AC]">
                         Permissions Checklist
                       </h3>
-                      <p className="mt-0.5 text-[11px] text-[#6E8078]">
+                      <p className="mt-0.5 text-[12.5px] text-[#6E8078]">
                         Selected permissions are granted to this role ({selectedCount} of{' '}
                         {permissionCatalog.length} selected)
                       </p>
@@ -374,7 +374,7 @@ export function CreateRoleModal({
                       <button
                         type="button"
                         onClick={handleSelectAll}
-                        className="rounded-lg border border-[#23302B] bg-[#1A2420] px-2.5 py-1 text-[11px] font-medium text-[#A3B3AC] hover:border-[#2E8B57]/60 hover:text-[#F0F5F2]"
+                        className="rounded-lg border border-[#23302B] bg-[#1A2420] px-2.5 py-1 text-[12.5px] font-medium text-[#A3B3AC] hover:border-[#2E8B57]/60 hover:text-[#F0F5F2]"
                       >
                         Select All
                       </button>
@@ -382,7 +382,7 @@ export function CreateRoleModal({
                         type="button"
                         onClick={handleClearAll}
                         disabled={selectedCount === 0}
-                        className="rounded-lg border border-[#23302B] bg-[#0B0F0E] px-2.5 py-1 text-[11px] font-medium text-[#6E8078] hover:text-[#F0F5F2] disabled:opacity-40"
+                        className="rounded-lg border border-[#23302B] bg-[#0B0F0E] px-2.5 py-1 text-[12.5px] font-medium text-[#6E8078] hover:text-[#F0F5F2] disabled:opacity-40"
                       >
                         Clear
                       </button>
@@ -426,14 +426,14 @@ export function CreateRoleModal({
                                 <span className="text-xs font-semibold text-[#F0F5F2]">
                                   {category}
                                 </span>
-                                <span className="rounded-full bg-[#131A17] px-2 py-0.5 text-[10px] font-medium text-[#A3B3AC]">
+                                <span className="rounded-full bg-[#131A17] px-2 py-0.5 text-[11.5px] font-medium text-[#A3B3AC]">
                                   {categorySelectedCount}/{items.length}
                                 </span>
                               </div>
                               <button
                                 type="button"
                                 onClick={() => toggleCategory(items)}
-                                className="text-[11px] font-medium text-[#4CAF7D] hover:underline"
+                                className="text-[12.5px] font-medium text-[#4CAF7D] hover:underline"
                               >
                                 {allCategorySelected ? 'Unselect group' : 'Select group'}
                               </button>
@@ -452,12 +452,12 @@ export function CreateRoleModal({
                                       isChecked && 'role-perm-row-checked',
                                     )}
                                   >
-                                    <label className="flex min-w-0 flex-1 cursor-pointer items-start gap-3">
+                                    <label className="relative flex min-w-0 flex-1 cursor-pointer items-start gap-3">
                                       <input
                                         type="checkbox"
                                         checked={isChecked}
                                         onChange={() => togglePermission(item)}
-                                        className="sr-only"
+                                        className="sr-only left-2 top-2"
                                       />
                                       <span
                                         aria-hidden="true"
@@ -475,11 +475,11 @@ export function CreateRoleModal({
                                           <span className="role-perm-title text-xs font-medium text-[#F0F5F2]">
                                             {item.label}
                                           </span>
-                                          <code className="role-perm-key rounded bg-[#131A17] px-1.5 py-0.5 font-mono text-[10px] text-[#4CAF7D]">
+                                          <code className="role-perm-key rounded bg-[#131A17] px-1.5 py-0.5 font-mono text-[11.5px] text-[#4CAF7D]">
                                             {item.key}
                                           </code>
                                         </div>
-                                        <p className="role-perm-desc mt-0.5 text-[11px] text-[#6E8078]">
+                                        <p className="role-perm-desc mt-0.5 text-[12.5px] text-[#6E8078]">
                                           {item.description}
                                         </p>
                                       </div>
@@ -495,7 +495,7 @@ export function CreateRoleModal({
                                             e.target.value as ScopeLevel,
                                           )
                                         }
-                                        className="h-7 shrink-0 rounded-lg border border-[#2E8B57]/40 bg-[#131A17] px-2 text-[11px] font-medium text-[#4CAF7D] focus:border-[#4CAF7D] focus:outline-none"
+                                        className="h-7 shrink-0 rounded-lg border border-[#2E8B57]/40 bg-[#131A17] px-2 text-[12.5px] font-medium text-[#4CAF7D] focus:border-[#4CAF7D] focus:outline-none"
                                       >
                                         {SCOPE_LEVELS.map((level) => (
                                           <option key={level} value={level}>
@@ -517,7 +517,7 @@ export function CreateRoleModal({
               </div>
 
               {/* Footer */}
-              <div className="flex items-center justify-between gap-3 border-t border-[#23302B] bg-[#131A17] px-6 py-4">
+              <div className="flex shrink-0 items-center justify-between gap-3 border-t border-[#23302B] bg-[#131A17] px-6 py-4">
                 <span className="text-xs text-[#A3B3AC]">
                   <strong className="text-[#F0F5F2]">{selectedCount}</strong>{' '}
                   {selectedCount === 1 ? 'permission' : 'permissions'} selected

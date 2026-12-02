@@ -106,13 +106,58 @@ export const loginResponseSchema = successEnvelopeSchema(authMeDataSchema);
 export const refreshResponseSchema = successEnvelopeSchema(authMeDataSchema);
 export const logoutResponseSchema = successEnvelopeSchema(z.null());
 
+export const strongPasswordSchema = z
+  .string()
+  .min(8, 'Password must be at least 8 characters')
+  .max(128, 'Password must be 128 characters or fewer')
+  .regex(/[a-z]/, 'Password must include at least one lowercase letter')
+  .regex(/[A-Z]/, 'Password must include at least one uppercase letter')
+  .regex(/[0-9]/, 'Password must include at least one number')
+  .regex(/[^A-Za-z0-9]/, 'Password must include at least one special character');
+
+export const forgotPasswordRequestSchema = z
+  .object({
+    username: z
+      .string()
+      .trim()
+      .min(1, 'Username is required')
+      .max(64, 'Username must be 64 characters or fewer'),
+    email: z.string().trim().email('Valid email is required').max(254),
+    organizationSlug: z.string().trim().min(1).optional(),
+  })
+  .strict();
+
+export type ForgotPasswordRequest = z.infer<typeof forgotPasswordRequestSchema>;
+export const forgotPasswordResponseSchema = successEnvelopeSchema(z.null());
+
+export const verifyOtpRequestSchema = z
+  .object({
+    username: z
+      .string()
+      .trim()
+      .min(1, 'Username is required')
+      .max(64, 'Username must be 64 characters or fewer')
+      .optional(),
+    email: z.string().trim().email('Valid email is required').max(254),
+    otp: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, 'Enter the 6-digit verification code'),
+    organizationSlug: z.string().trim().min(1).optional(),
+  })
+  .strict();
+
+export type VerifyOtpRequest = z.infer<typeof verifyOtpRequestSchema>;
+export const verifyOtpDataSchema = z.object({
+  resetToken: z.string().min(1),
+});
+export const verifyOtpResponseSchema = successEnvelopeSchema(verifyOtpDataSchema);
+
 export const resetPasswordRequestSchema = z
   .object({
+    token: z.string().trim().min(1, 'Reset token is required').max(256).optional(),
     currentPassword: z.string().min(1, 'Current password is required').max(128).optional(),
-    newPassword: z
-      .string()
-      .min(8, 'Password must be at least 8 characters')
-      .max(128, 'Password must be 128 characters or fewer'),
+    newPassword: strongPasswordSchema,
   })
   .strict();
 

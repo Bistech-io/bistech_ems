@@ -7,33 +7,48 @@ import {
   Ban,
   Calendar,
   CheckCircle2,
+  ListTodo,
   Loader2,
   MessageSquare,
+  Plus,
   Send,
   ShieldCheck,
   Sparkles,
+  Trash2,
   UserCheck,
   X,
 } from 'lucide-react';
 import type { EmployeeItem } from '@/features/employees/types';
-import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
+import { BangladeshDateInput } from '@/components/ui/bangladesh-date-input';
+import { formatApiErrorMessage } from '@/lib/api/errors';
 import { useRegisterRightDrawer } from '@/lib/ui/right-drawer';
 import { cn } from '@/lib/utils';
 import {
+  assignTaskEmployee,
   cancelTask,
+  createTaskSubTask,
+  deleteTask,
+  deleteTaskSubTask,
   fetchTaskById,
   fetchTaskComments,
+  fetchTaskSubTasks,
   postTaskComment,
   submitTaskReviewRequest,
   updateTask,
   updateTaskAssignmentStatus,
+  updateTaskSubTask,
 } from '../api';
 import type {
+  SubTaskItem,
+  SubTaskProgress,
+  SubTaskStatus,
   TaskAssignmentStatus,
   TaskCommentItem,
   TaskItem,
   TaskPriority,
 } from '../types';
+import { ConfirmDeleteTaskModal } from './confirm-delete-task-modal';
+import { SubTaskProgressBar } from './sub-task-progress-bar';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -93,19 +108,53 @@ export const TASK_PRIORITY_STYLES: Record<
   },
 };
 
+const EMPTY_SUB_TASK_PROGRESS: SubTaskProgress = {
+  total: 0,
+  completed: 0,
+  inProgress: 0,
+  pending: 0,
+  completionPercentage: 0,
+};
+
+function computeLocalSubTaskProgress(items: SubTaskItem[]): SubTaskProgress {
+  const total = items.length;
+  const completed = items.filter((item) => item.status === 'COMPLETED').length;
+  const inProgress = items.filter((item) => item.status === 'IN_PROGRESS').length;
+  const pending = items.filter((item) => item.status === 'PENDING').length;
+  return {
+    total,
+    completed,
+    inProgress,
+    pending,
+    completionPercentage: total === 0 ? 0 : Math.round((completed / total) * 100),
+  };
+}
+
 interface TaskDetailDrawerProps {
   task: TaskItem | null;
   currentStatus: TaskAssignmentStatus;
   canManageTask: boolean;
+  canDeleteTask?: boolean;
   canAssignEmployees: boolean;
   currentUserName: string;
+  currentEmployeeId?: string | null;
   employees: EmployeeItem[];
   comments: TaskCommentItem[];
   onClose: () => void;
-  onStatusChanged: (taskId: string, nextStatus: TaskAssignmentStatus) => void;
+  onStatusChanged: (
+    taskId: string,
+    nextStatus: TaskAssignmentStatus,
+    assignmentId?: string,
+  ) => void;
   onTaskUpdated: (updated: TaskItem) => void;
+  onSubTaskProgressChanged?: (
+    taskId: string,
+    progress: SubTaskProgress,
+    subTasks: SubTaskItem[],
+  ) => void;
   onTaskCancelled: (taskId: string, reason: string) => void;
-  onTaskAssignedToEmployee: (taskId: string, employee: EmployeeItem) => void;
+  onTaskDeleted?: (taskId: string) => void;
+  onTaskAssignedToEmployee: (taskId: string, employee: EmployeeItem) => Promise<void> | void;
   onCommentAdded: (taskId: string, item: TaskCommentItem) => void;
 }
 
@@ -113,14 +162,18 @@ export function TaskDetailDrawer({
   task,
   currentStatus,
   canManageTask,
+  canDeleteTask = false,
   canAssignEmployees,
   currentUserName,
+  currentEmployeeId,
   employees,
   comments,
   onClose,
   onStatusChanged,
   onTaskUpdated,
+  onSubTaskProgressChanged,
   onTaskCancelled,
+  onTaskDeleted,
   onTaskAssignedToEmployee,
   onCommentAdded,
 }: TaskDetailDrawerProps) {
@@ -145,6 +198,7 @@ export function TaskDetailDrawer({
 
   // Dept Head / Super Admin Assign Employee state
   const [assignEmployeeId, setAssignEmployeeId] = useState('');
+  const [isAssigning, setIsAssigning] = useState(false);
   const [assignNotice, setAssignNotice] = useState<string | null>(null);
 
   // Edit Task fields (Super Admin / Dept Head / Creator)
@@ -156,19 +210,36 @@ export function TaskDetailDrawer({
   const [draftRequiresReview, setDraftRequiresReview] = useState(false);
   const [isSavingEdit, setIsSavingEdit] = useState(false);
 
-  // Cancel Task state
+  // Cancel & Delete Task state
   const [showCancelBox, setShowCancelBox] = useState(false);
   const [cancelReason, setCancelReason] = useState('');
   const [isCancelling, setIsCancelling] = useState(false);
+  const [deleteModalOpen, setDeleteModalOpen] = useState(false);
+  const [isDeleting, setIsDeleting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  // Sub-tasks state
+  const [subTasks, setSubTasks] = useState<SubTaskItem[]>([]);
+  const [subTaskProgress, setSubTaskProgress] =
+    useState<SubTaskProgress>(EMPTY_SUB_TASK_PROGRESS);
+  const [isLoadingSubTasks, setIsLoadingSubTasks] = useState(false);
+  const [newSubTaskTitle, setNewSubTaskTitle] = useState('');
+  const [isCreatingSubTask, setIsCreatingSubTask] = useState(false);
+  const [updatingSubTaskId, setUpdatingSubTaskId] = useState<string | null>(null);
 
   useEffect(() => {
     if (!task) {
       const clearTimer = setTimeout(() => {
         setDetailedTask(null);
+        setSubTasks([]);
+        setSubTaskProgress(EMPTY_SUB_TASK_PROGRESS);
       }, 0);
       return () => clearTimeout(clearTimer);
     }
+
+    const initialSubs = task.subTasks ?? [];
+    const initialProgress =
+      task.subTaskProgress ?? computeLocalSubTaskProgress(initialSubs);
 
     const initTimer = setTimeout(() => {
       setDetailedTask(task);
@@ -181,7 +252,13 @@ export function TaskDetailDrawer({
       setEditMode(false);
       setShowCancelBox(false);
       setCancelReason('');
+      setDeleteModalOpen(false);
+      setIsDeleting(false);
       setErrorMessage(null);
+      setNewSubTaskTitle('');
+      setSubTasks(initialSubs);
+      setSubTaskProgress(initialProgress);
+      setIsLoadingSubTasks(true);
       setDraftTitle(task.title);
       setDraftDescription(task.description ?? '');
       setDraftPriority(task.priority);
@@ -199,10 +276,42 @@ export function TaskDetailDrawer({
           setDraftPriority(full.priority);
           setDraftDueDate(full.dueDate ?? '');
           setDraftRequiresReview(full.requiresReview);
+          if (full.subTasks) {
+            setSubTasks(full.subTasks);
+          }
+          if (full.subTaskProgress) {
+            setSubTaskProgress(full.subTaskProgress);
+          }
+          const ownAsg = currentEmployeeId
+            ? full.assignments?.find((a) => a.employee.id === currentEmployeeId)
+            : undefined;
+          const authoritativeStatus =
+            full.status === 'cancelled'
+              ? 'cancelled'
+              : (ownAsg?.status ?? full.assignments?.[0]?.status);
+          if (authoritativeStatus) {
+            setSelectedStatus(authoritativeStatus);
+          }
         }
       })
       .catch(() => {
         // Use summary task object if detail fetch fails
+      });
+
+    fetchTaskSubTasks(task.id)
+      .then((res) => {
+        if (!cancelled) {
+          setSubTasks(res.items);
+          setSubTaskProgress(res.progress);
+        }
+      })
+      .catch(() => {
+        // Keep initial sub-tasks from task payload if endpoint fails
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsLoadingSubTasks(false);
+        }
       });
 
     fetchTaskComments(task.id)
@@ -221,7 +330,7 @@ export function TaskDetailDrawer({
       clearTimeout(initTimer);
       cancelled = true;
     };
-  }, [task, currentStatus]);
+  }, [task, currentStatus, currentEmployeeId]);
 
   useEffect(() => {
     if (!task) return;
@@ -239,16 +348,60 @@ export function TaskDetailDrawer({
 
   async function handleUpdateStatus(nextStatus: TaskAssignmentStatus) {
     if (!activeTask || isUpdatingStatus) return;
+
+    const prevStatus = selectedStatus;
     setSelectedStatus(nextStatus);
     setIsUpdatingStatus(true);
     setStatusFeedback(null);
-
-    const firstAssignmentId = activeTask.assignments?.[0]?.id;
+    setErrorMessage(null);
 
     try {
-      await updateTaskAssignmentStatus(activeTask.id, firstAssignmentId, nextStatus);
-      onStatusChanged(activeTask.id, nextStatus);
-      setStatusFeedback(`Task status updated to ${ASSIGNMENT_STATUS_STYLES[nextStatus].label}.`);
+      let resolvedTask = activeTask;
+      let targetAssignmentId =
+        (currentEmployeeId
+          ? resolvedTask.assignments?.find((a) => a.employee.id === currentEmployeeId)?.id
+          : undefined) ?? resolvedTask.assignments?.[0]?.id;
+
+      if (!targetAssignmentId) {
+        resolvedTask = await fetchTaskById(activeTask.id);
+        setDetailedTask(resolvedTask);
+        targetAssignmentId =
+          (currentEmployeeId
+            ? resolvedTask.assignments?.find((a) => a.employee.id === currentEmployeeId)?.id
+            : undefined) ?? resolvedTask.assignments?.[0]?.id;
+      }
+
+      if (!targetAssignmentId) {
+        throw new Error('Assign this task to an employee before changing assignment status.');
+      }
+
+      const updatedResult = await updateTaskAssignmentStatus(
+        activeTask.id,
+        targetAssignmentId,
+        nextStatus,
+      );
+
+      const persistedStatus = updatedResult.status ?? nextStatus;
+      setSelectedStatus(persistedStatus);
+      setDetailedTask((prev) =>
+        prev
+          ? {
+              ...prev,
+              assignments: prev.assignments?.map((a) =>
+                a.id === targetAssignmentId ? { ...a, status: persistedStatus } : a,
+              ),
+            }
+          : prev,
+      );
+      onStatusChanged(activeTask.id, persistedStatus, targetAssignmentId);
+      setStatusFeedback(
+        `Task status updated to ${ASSIGNMENT_STATUS_STYLES[persistedStatus].label}.`,
+      );
+    } catch (err) {
+      setSelectedStatus(prevStatus);
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to update task status. Please try again.'),
+      );
     } finally {
       setIsUpdatingStatus(false);
     }
@@ -260,15 +413,19 @@ export function TaskDetailDrawer({
 
     setIsSendingReview(true);
     setReviewSentNotice(null);
+    setErrorMessage(null);
 
     try {
-      await submitTaskReviewRequest(activeTask.id, {
+      const res = await submitTaskReviewRequest(activeTask.id, {
         targetRole: reviewTarget,
         note: reviewNote.trim() || undefined,
       });
 
-      onStatusChanged(activeTask.id, 'in_review');
-      setSelectedStatus('in_review');
+      if (res.assignmentStatus === 'in_review' || reviewTarget === 'dept_head') {
+        const nextSt = res.assignmentStatus ?? 'in_review';
+        onStatusChanged(activeTask.id, nextSt);
+        setSelectedStatus(nextSt);
+      }
 
       const targetLabel =
         reviewTarget === 'dept_head' ? 'Department Head' : 'Assignee';
@@ -285,6 +442,10 @@ export function TaskDetailDrawer({
 
       setReviewNote('');
       setReviewSentNotice(`Review request sent to ${targetLabel}.`);
+    } catch (err) {
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to send review request. Please try again.'),
+      );
     } finally {
       setIsSendingReview(false);
     }
@@ -296,54 +457,122 @@ export function TaskDetailDrawer({
     if (!activeTask || !trimmed || isPostingComment) return;
 
     setIsPostingComment(true);
+    setErrorMessage(null);
 
     try {
-      await postTaskComment(activeTask.id, {
+      const created = await postTaskComment(activeTask.id, {
         kind: entryKind,
         body: trimmed,
       });
 
       onCommentAdded(activeTask.id, {
-        id: `cmt-${Date.now()}`,
-        authorName: currentUserName,
+        id: created.id,
+        authorName: created.author?.displayName ?? currentUserName,
         kind: entryKind,
-        body: trimmed,
-        createdAt: 'Just now',
+        body: created.body,
+        createdAt: created.createdAt.slice(0, 10),
       });
       setEntryBody('');
+    } catch (err) {
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to post comment. Please try again.'),
+      );
     } finally {
       setIsPostingComment(false);
     }
   }
 
-  function handleAssignToEmployee(e: FormEvent) {
+  async function handleCreateSubTask(e: FormEvent) {
     e.preventDefault();
-    if (!activeTask || !assignEmployeeId) return;
+    const cleanTitle = newSubTaskTitle.trim();
+    if (!activeTask || !cleanTitle || isCreatingSubTask) return;
+
+    setIsCreatingSubTask(true);
+    setErrorMessage(null);
+    try {
+      const created = await createTaskSubTask(activeTask.id, {
+        title: cleanTitle,
+        status: 'PENDING',
+      });
+      const nextList = [...subTasks, created];
+      setSubTasks(nextList);
+      setSubTaskProgress(created.progress);
+      setNewSubTaskTitle('');
+      onSubTaskProgressChanged?.(activeTask.id, created.progress, nextList);
+    } catch (err) {
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to add sub-task. Please try again.'),
+      );
+    } finally {
+      setIsCreatingSubTask(false);
+    }
+  }
+
+  async function handleUpdateSubTaskStatus(subTask: SubTaskItem, nextStatus: SubTaskStatus) {
+    if (!activeTask || updatingSubTaskId) return;
+
+    setUpdatingSubTaskId(subTask.id);
+    setErrorMessage(null);
+    try {
+      const updated = await updateTaskSubTask(activeTask.id, subTask.id, {
+        status: nextStatus,
+      });
+      const nextList = subTasks.map((st) => (st.id === subTask.id ? updated : st));
+      setSubTasks(nextList);
+      setSubTaskProgress(updated.progress);
+      onSubTaskProgressChanged?.(activeTask.id, updated.progress, nextList);
+    } catch (err) {
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to update sub-task. Please try again.'),
+      );
+    } finally {
+      setUpdatingSubTaskId(null);
+    }
+  }
+
+  async function handleDeleteSubTask(subTaskId: string) {
+    if (!activeTask || updatingSubTaskId) return;
+
+    setUpdatingSubTaskId(subTaskId);
+    setErrorMessage(null);
+    try {
+      const res = await deleteTaskSubTask(activeTask.id, subTaskId);
+      const nextList = subTasks.filter((st) => st.id !== subTaskId);
+      setSubTasks(nextList);
+      setSubTaskProgress(res.progress);
+      onSubTaskProgressChanged?.(activeTask.id, res.progress, nextList);
+    } catch (err) {
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to delete sub-task. Please try again.'),
+      );
+    } finally {
+      setUpdatingSubTaskId(null);
+    }
+  }
+
+  async function handleAssignToEmployee(e: FormEvent) {
+    e.preventDefault();
+    if (!activeTask || !assignEmployeeId || isAssigning) return;
     const targetEmp = employees.find((emp) => emp.id === assignEmployeeId);
     if (!targetEmp) return;
 
-    onTaskAssignedToEmployee(activeTask.id, targetEmp);
-    setDetailedTask((prev) =>
-      prev
-        ? {
-            ...prev,
-            assignmentType: 'individual',
-            assignments: [
-              ...(prev.assignments ?? []),
-              {
-                id: `asg-${Date.now()}`,
-                status: 'todo',
-                employee: {
-                  id: targetEmp.id,
-                  employeeCode: targetEmp.employeeCode,
-                  fullName: targetEmp.fullName,
-                },
-              },
-            ],
-          }
-        : prev,
-    );
-    setAssignNotice(`Assigned to ${targetEmp.fullName} (${targetEmp.employeeCode}).`);
+    setIsAssigning(true);
+    setAssignNotice(null);
+    setErrorMessage(null);
+
+    try {
+      const updated = await assignTaskEmployee(activeTask.id, targetEmp.id);
+      setDetailedTask(updated);
+      onTaskUpdated(updated);
+      await onTaskAssignedToEmployee(activeTask.id, targetEmp);
+      setAssignNotice(`Assigned to ${targetEmp.fullName} (${targetEmp.employeeCode}).`);
+    } catch (err) {
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to assign task. Please try again.'),
+      );
+    } finally {
+      setIsAssigning(false);
+    }
   }
 
   async function handleSaveTaskEdits(e: FormEvent) {
@@ -370,22 +599,9 @@ export function TaskDetailDrawer({
       onTaskUpdated(merged);
       setEditMode(false);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message || getErrorMessageForCode(err.code));
-      } else {
-        // Apply locally so Super Admin / Dept Head edits reflect smoothly
-        const merged: TaskItem = {
-          ...activeTask,
-          title: draftTitle.trim(),
-          description: draftDescription.trim() || null,
-          priority: draftPriority,
-          dueDate: draftDueDate || null,
-          requiresReview: draftRequiresReview,
-        };
-        setDetailedTask(merged);
-        onTaskUpdated(merged);
-        setEditMode(false);
-      }
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to save task changes. Please try again.'),
+      );
     } finally {
       setIsSavingEdit(false);
     }
@@ -404,14 +620,32 @@ export function TaskDetailDrawer({
       onTaskCancelled(activeTask.id, reason);
       setShowCancelBox(false);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message || getErrorMessageForCode(err.code));
-      } else {
-        onTaskCancelled(activeTask.id, reason);
-        setShowCancelBox(false);
-      }
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to cancel task. Please try again.'),
+      );
     } finally {
       setIsCancelling(false);
+    }
+  }
+
+  async function handleConfirmDeleteTask() {
+    if (!activeTask || isDeleting) return;
+
+    setIsDeleting(true);
+    setErrorMessage(null);
+
+    try {
+      await deleteTask(activeTask.id);
+      setDeleteModalOpen(false);
+      onTaskDeleted?.(activeTask.id);
+      onClose();
+    } catch (err) {
+      setDeleteModalOpen(false);
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to delete task. Please try again.'),
+      );
+    } finally {
+      setIsDeleting(false);
     }
   }
 
@@ -440,7 +674,7 @@ export function TaskDetailDrawer({
             animate={{ x: 0 }}
             exit={{ x: '100%' }}
             transition={{ duration: 0.26, ease: EASE }}
-            className="relative z-10 flex h-full w-full max-w-xl flex-col overflow-y-auto border-l border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
+            className="relative z-10 flex h-full w-full max-w-xl flex-col overflow-x-hidden overflow-y-auto border-l border-[#23302B] bg-[#131A17] p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:p-6"
           >
             {/* Top Header */}
             <div className="flex items-start justify-between gap-4 border-b border-[#23302B] pb-4">
@@ -448,7 +682,7 @@ export function TaskDetailDrawer({
                 <div className="flex flex-wrap items-center gap-2">
                   <span
                     className={cn(
-                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
+                      'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12.5px] font-semibold',
                       TASK_PRIORITY_STYLES[activeTask.priority].badge,
                     )}
                   >
@@ -463,7 +697,7 @@ export function TaskDetailDrawer({
 
                   <span
                     className={cn(
-                      'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-semibold',
+                      'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12.5px] font-semibold',
                       ASSIGNMENT_STATUS_STYLES[selectedStatus].badge,
                     )}
                   >
@@ -471,7 +705,7 @@ export function TaskDetailDrawer({
                   </span>
 
                   {activeTask.requiresReview && (
-                    <span className="inline-flex items-center gap-1 rounded-full border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-2.5 py-0.5 text-[11px] font-medium text-[#4CAF7D]">
+                    <span className="inline-flex items-center gap-1 rounded-full border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-2.5 py-0.5 text-[12.5px] font-medium text-[#4CAF7D]">
                       <ShieldCheck className="h-3 w-3" />
                       Review Required
                     </span>
@@ -513,6 +747,9 @@ export function TaskDetailDrawer({
                 <span>{errorMessage}</span>
               </div>
             )}
+
+            {/* Live Sub-Task Progress Bar at the top of the task drawer */}
+            <SubTaskProgressBar progress={subTaskProgress} variant="detailed" className="mt-4" />
 
             {/* Edit Form for Super Admin / Dept Head / Creator (PATCH /api/v1/tasks/:id) */}
             {editMode && canManageTask && (
@@ -563,11 +800,10 @@ export function TaskDetailDrawer({
                     <label className="mb-1 block text-xs font-medium text-[#A3B3AC]">
                       Due Date
                     </label>
-                    <input
-                      type="date"
+                    <BangladeshDateInput
                       value={draftDueDate}
-                      onChange={(e) => setDraftDueDate(e.target.value)}
-                      className="h-9 w-full rounded-xl border border-[#23302B] bg-[#131A17] px-2.5 text-xs text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+                      onChange={setDraftDueDate}
+                      className="h-9 w-full rounded-xl border border-[#23302B] bg-[#131A17] px-2.5 text-xs text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
                     />
                   </div>
                 </div>
@@ -644,9 +880,129 @@ export function TaskDetailDrawer({
               </p>
             </div>
 
-            {/* Assignees List & Dept Head Task Assignment */}
+            {/* Sub-Tasks Checklist & Creation */}
+            <div className="mt-5 rounded-2xl border border-[#23302B] bg-[#0B0F0E]/65 p-4">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="inline-flex items-center gap-1.5 text-xs font-semibold tracking-[0.06em] text-[#4CAF7D] uppercase">
+                  <ListTodo className="h-3.5 w-3.5" />
+                  <span>
+                    Sub-Tasks ({subTaskProgress.completed}/{subTaskProgress.total})
+                  </span>
+                </h3>
+                {isLoadingSubTasks && (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin text-[#6E8078]" />
+                )}
+              </div>
+
+              {activeTask.status !== 'cancelled' && (
+                <form
+                  onSubmit={handleCreateSubTask}
+                  className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center"
+                >
+                  <input
+                    type="text"
+                    value={newSubTaskTitle}
+                    onChange={(e) => setNewSubTaskTitle(e.target.value)}
+                    placeholder="Add a sub-task..."
+                    aria-label="New sub-task title"
+                    maxLength={200}
+                    className="h-10 w-full min-w-0 rounded-xl border border-[#23302B] bg-[#131A17] px-3 text-xs text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D] sm:h-9 sm:flex-1"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!newSubTaskTitle.trim() || isCreatingSubTask}
+                    className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#2E8B57] px-3.5 text-xs font-semibold whitespace-nowrap text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:opacity-50 sm:h-9 sm:w-auto"
+                  >
+                    {isCreatingSubTask ? (
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                    ) : (
+                      <Plus className="h-3.5 w-3.5" />
+                    )}
+                    <span>Add Sub-Task</span>
+                  </button>
+                </form>
+              )}
+
+              {subTasks.length === 0 ? (
+                <p className="mt-3 text-xs text-[#6E8078]">
+                  No sub-tasks yet. Anyone assigned to or managing this task can add sub-tasks above.
+                </p>
+              ) : (
+                <ul className="mt-3 space-y-2">
+                  {subTasks.map((st) => {
+                    const isCompleted = st.status === 'COMPLETED';
+                    const isRowBusy = updatingSubTaskId === st.id;
+                    return (
+                      <li
+                        key={st.id}
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#23302B] bg-[#131A17] px-3 py-2 text-xs"
+                      >
+                        <label className="flex min-w-0 flex-1 cursor-pointer items-center gap-2.5">
+                          <input
+                            type="checkbox"
+                            checked={isCompleted}
+                            disabled={isRowBusy || activeTask.status === 'cancelled'}
+                            onChange={() =>
+                              handleUpdateSubTaskStatus(
+                                st,
+                                isCompleted ? 'PENDING' : 'COMPLETED',
+                              )
+                            }
+                            aria-label={`Toggle sub-task ${st.title}`}
+                            className="h-3.5 w-3.5 shrink-0 accent-[#2E8B57]"
+                          />
+                          <span
+                            className={cn(
+                              'truncate font-medium',
+                              isCompleted
+                                ? 'text-[#6E8078] line-through'
+                                : 'text-[#F0F5F2]',
+                            )}
+                          >
+                            {st.title}
+                          </span>
+                        </label>
+
+                        <div className="flex items-center gap-1.5">
+                          <select
+                            value={st.status}
+                            disabled={isRowBusy || activeTask.status === 'cancelled'}
+                            onChange={(e) =>
+                              handleUpdateSubTaskStatus(
+                                st,
+                                e.target.value as SubTaskStatus,
+                              )
+                            }
+                            aria-label={`Status for sub-task ${st.title}`}
+                            className="h-7 rounded-lg border border-[#23302B] bg-[#0B0F0E] px-2 text-[12.5px] text-[#A3B3AC] outline-none focus:border-[#4CAF7D]"
+                          >
+                            <option value="PENDING">Pending</option>
+                            <option value="IN_PROGRESS">In Progress</option>
+                            <option value="COMPLETED">Completed</option>
+                          </select>
+
+                          {activeTask.status !== 'cancelled' && (
+                            <button
+                              type="button"
+                              disabled={isRowBusy}
+                              onClick={() => handleDeleteSubTask(st.id)}
+                              aria-label={`Delete sub-task ${st.title}`}
+                              className="rounded-lg p-1 text-[#6E8078] hover:bg-[#1A2420] hover:text-[#FCA5A5] disabled:opacity-40"
+                            >
+                              <Trash2 className="h-3.5 w-3.5" />
+                            </button>
+                          )}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ul>
+              )}
+            </div>
+
+            {/* Assignees List & Task Assignment */}
             {(Boolean(activeTask.assignments?.length) || canAssignEmployees) && (
-              <div className="mt-5 rounded-2xl border border-[#23302B] bg-[#0B0F0E]/65 p-4">
+              <div className="mt-5 shrink-0 rounded-2xl border border-[#23302B] bg-[#0B0F0E]/65 p-4">
                 <h3 className="text-xs font-semibold tracking-[0.06em] text-[#4CAF7D] uppercase">
                   Assigned Members
                 </h3>
@@ -656,9 +1012,9 @@ export function TaskDetailDrawer({
                     {activeTask.assignments.map((asg) => (
                       <div
                         key={asg.id}
-                        className="flex items-center justify-between rounded-xl border border-[#23302B] bg-[#131A17] px-3 py-2 text-xs"
+                        className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-[#23302B] bg-[#131A17] px-3 py-2 text-xs"
                       >
-                        <div>
+                        <div className="min-w-0 flex-1 truncate">
                           <span className="font-medium text-[#F0F5F2]">
                             {asg.employee.fullName}
                           </span>{' '}
@@ -668,7 +1024,7 @@ export function TaskDetailDrawer({
                         </div>
                         <span
                           className={cn(
-                            'rounded-full border px-2 py-0.5 text-[10px] font-semibold',
+                            'shrink-0 rounded-full border px-2 py-0.5 text-[11.5px] font-semibold whitespace-nowrap',
                             ASSIGNMENT_STATUS_STYLES[asg.status].badge,
                           )}
                         >
@@ -684,16 +1040,23 @@ export function TaskDetailDrawer({
                 )}
 
                 {canAssignEmployees && (
-                  <form onSubmit={handleAssignToEmployee} className="mt-3 pt-2 border-t border-[#23302B]">
-                    <label className="mb-1.5 flex items-center gap-1.5 text-xs font-medium text-[#A3B3AC]">
-                      <UserCheck className="h-3.5 w-3.5 text-[#4CAF7D]" />
+                  <form
+                    onSubmit={handleAssignToEmployee}
+                    className="mt-3 w-full min-w-0 border-t border-[#23302B] pt-3"
+                  >
+                    <label
+                      htmlFor="task-drawer-assign-employee"
+                      className="mb-2 flex items-center gap-1.5 text-xs font-medium text-[#A3B3AC]"
+                    >
+                      <UserCheck className="h-3.5 w-3.5 shrink-0 text-[#4CAF7D]" />
                       <span>Assign / Reassign Task to Employee</span>
                     </label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
                       <select
+                        id="task-drawer-assign-employee"
                         value={assignEmployeeId}
                         onChange={(e) => setAssignEmployeeId(e.target.value)}
-                        className="h-9 flex-1 rounded-xl border border-[#23302B] bg-[#131A17] px-2.5 text-xs text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+                        className="h-10 w-full min-w-0 max-w-full truncate rounded-xl border border-[#23302B] bg-[#131A17] px-3 text-xs text-[#F0F5F2] outline-none focus:border-[#4CAF7D] sm:h-9 sm:flex-1"
                       >
                         <option value="">— Select employee —</option>
                         {employees
@@ -706,10 +1069,11 @@ export function TaskDetailDrawer({
                       </select>
                       <button
                         type="submit"
-                        disabled={!assignEmployeeId}
-                        className="h-9 rounded-xl bg-[#2E8B57] px-3.5 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:opacity-50"
+                        disabled={!assignEmployeeId || isAssigning}
+                        className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#2E8B57] px-4 text-xs font-semibold whitespace-nowrap text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:opacity-50 sm:h-9 sm:w-auto sm:px-3.5"
                       >
-                        Assign
+                        {isAssigning && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                        <span>Assign</span>
                       </button>
                     </div>
                     {assignNotice && (
@@ -808,18 +1172,18 @@ export function TaskDetailDrawer({
                   </button>
                 </div>
 
-                <div className="mt-2.5 flex items-center gap-2">
+                <div className="mt-2.5 flex flex-col gap-2 sm:flex-row sm:items-center">
                   <input
                     type="text"
                     value={reviewNote}
                     onChange={(e) => setReviewNote(e.target.value)}
                     placeholder="Add review note or completion link..."
-                    className="h-9 flex-1 rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-xs text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
+                    className="h-10 w-full min-w-0 rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-xs text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D] sm:h-9 sm:flex-1"
                   />
                   <button
                     type="submit"
                     disabled={isSendingReview}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2E8B57] px-3.5 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:opacity-50"
+                    className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#2E8B57] px-3.5 text-xs font-semibold whitespace-nowrap text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:opacity-50 sm:h-9 sm:w-auto"
                   >
                     {isSendingReview ? (
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -846,7 +1210,7 @@ export function TaskDetailDrawer({
                   <MessageSquare className="h-3.5 w-3.5" />
                   <span>Suggestions &amp; Comments</span>
                 </h3>
-                <span className="text-[11px] text-[#6E8078]">
+                <span className="text-[12.5px] text-[#6E8078]">
                   {mergedComments.length} {mergedComments.length === 1 ? 'entry' : 'entries'}
                 </span>
               </div>
@@ -869,7 +1233,7 @@ export function TaskDetailDrawer({
                           </span>
                           <span
                             className={cn(
-                              'rounded-md px-1.5 py-0.5 text-[10px] font-semibold uppercase',
+                              'rounded-md px-1.5 py-0.5 text-[11.5px] font-semibold uppercase',
                               item.kind === 'suggestion'
                                 ? 'bg-[#38BDF8]/15 text-[#38BDF8]'
                                 : item.kind === 'review_request'
@@ -880,7 +1244,7 @@ export function TaskDetailDrawer({
                             {item.kind === 'review_request' ? 'Review' : item.kind}
                           </span>
                         </div>
-                        <span className="text-[10px] text-[#6E8078]">{item.createdAt}</span>
+                        <span className="text-[11.5px] text-[#6E8078]">{item.createdAt}</span>
                       </div>
                       <p className="mt-1.5 leading-relaxed text-[#A3B3AC]">{item.body}</p>
                     </div>
@@ -894,7 +1258,7 @@ export function TaskDetailDrawer({
                     type="button"
                     onClick={() => setEntryKind('comment')}
                     className={cn(
-                      'inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium',
+                      'inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[12.5px] font-medium',
                       entryKind === 'comment'
                         ? 'border-[#2E8B57] bg-[#1F5C3A]/40 text-[#4CAF7D]'
                         : 'border-[#23302B] bg-[#131A17] text-[#A3B3AC]',
@@ -907,7 +1271,7 @@ export function TaskDetailDrawer({
                     type="button"
                     onClick={() => setEntryKind('suggestion')}
                     className={cn(
-                      'inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[11px] font-medium',
+                      'inline-flex items-center gap-1 rounded-lg border px-2.5 py-1 text-[12.5px] font-medium',
                       entryKind === 'suggestion'
                         ? 'border-[#38BDF8]/50 bg-[#38BDF8]/15 text-[#38BDF8]'
                         : 'border-[#23302B] bg-[#131A17] text-[#A3B3AC]',
@@ -928,12 +1292,12 @@ export function TaskDetailDrawer({
                         ? 'Write a suggestion for this task...'
                         : 'Write a comment...'
                     }
-                    className="h-9 flex-1 rounded-xl border border-[#23302B] bg-[#131A17] px-3 text-xs text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
+                    className="h-10 min-w-0 flex-1 rounded-xl border border-[#23302B] bg-[#131A17] px-3 text-xs text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D] sm:h-9"
                   />
                   <button
                     type="submit"
                     disabled={!entryBody.trim() || isPostingComment}
-                    className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#2E8B57] px-3.5 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:opacity-50"
+                    className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-[#2E8B57] px-3.5 text-xs font-semibold whitespace-nowrap text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:opacity-50 sm:h-9"
                   >
                     <Send className="h-3.5 w-3.5" />
                     <span>Post</span>
@@ -942,53 +1306,94 @@ export function TaskDetailDrawer({
               </form>
             </div>
 
-            {/* Cancel Task Option (POST /api/v1/tasks/:id/cancel) */}
-            {canManageTask && activeTask.status !== 'cancelled' && (
+            {/* Cancel Task (left) & Delete Task (right, Super Admin only) */}
+            {((canManageTask && activeTask.status !== 'cancelled') || canDeleteTask) && (
               <div className="mt-5 border-t border-[#23302B] pt-4">
-                {!showCancelBox ? (
-                  <button
-                    type="button"
-                    onClick={() => setShowCancelBox(true)}
-                    className="inline-flex items-center gap-1.5 rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-3 py-1.5 text-xs font-medium text-[#EF4444] transition-colors hover:bg-[#EF4444]/20"
-                  >
-                    <Ban className="h-3.5 w-3.5" />
-                    <span>Cancel Task</span>
-                  </button>
-                ) : (
+                {showCancelBox && canManageTask && activeTask.status !== 'cancelled' ? (
                   <form onSubmit={handleConfirmCancelTask} className="space-y-2.5">
                     <label className="block text-xs font-medium text-[#FCA5A5]">
                       Reason for cancellation
                     </label>
-                    <div className="flex items-center gap-2">
+                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
                       <input
                         type="text"
                         value={cancelReason}
                         onChange={(e) => setCancelReason(e.target.value)}
                         placeholder="Provide reason to cancel task..."
                         required
-                        className="h-9 flex-1 rounded-xl border border-[#EF4444]/40 bg-[#0B0F0E] px-3 text-xs text-[#F0F5F2] outline-none"
+                        className="h-10 w-full min-w-0 rounded-xl border border-[#EF4444]/40 bg-[#0B0F0E] px-3 text-xs text-[#F0F5F2] outline-none sm:h-9 sm:flex-1"
                       />
-                      <button
-                        type="button"
-                        onClick={() => setShowCancelBox(false)}
-                        className="h-9 rounded-xl border border-[#23302B] px-3 text-xs text-[#A3B3AC]"
-                      >
-                        Back
-                      </button>
-                      <button
-                        type="submit"
-                        disabled={!cancelReason.trim() || isCancelling}
-                        className="inline-flex h-9 items-center gap-1.5 rounded-xl bg-[#EF4444] px-3.5 text-xs font-semibold text-white disabled:opacity-50"
-                      >
-                        {isCancelling && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-                        <span>Confirm Cancel</span>
-                      </button>
+                      <div className="flex items-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setShowCancelBox(false)}
+                          className="h-10 flex-1 rounded-xl border border-[#23302B] px-3 text-xs whitespace-nowrap text-[#A3B3AC] sm:h-9 sm:flex-none"
+                        >
+                          Back
+                        </button>
+                        <button
+                          type="submit"
+                          disabled={!cancelReason.trim() || isCancelling}
+                          className="inline-flex h-10 flex-1 items-center justify-center gap-1.5 rounded-xl bg-[#EF4444] px-3.5 text-xs font-semibold whitespace-nowrap text-white disabled:opacity-50 sm:h-9 sm:flex-none"
+                        >
+                          {isCancelling && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                          <span>Confirm Cancel</span>
+                        </button>
+                      </div>
                     </div>
                   </form>
+                ) : (
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    {canManageTask && activeTask.status !== 'cancelled' ? (
+                      <button
+                        type="button"
+                        onClick={() => setShowCancelBox(true)}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-3 py-1.5 text-xs font-medium text-[#EF4444] transition-colors hover:bg-[#EF4444]/20"
+                      >
+                        <Ban className="h-3.5 w-3.5" />
+                        <span>Cancel Task</span>
+                      </button>
+                    ) : (
+                      <span />
+                    )}
+
+                    {canDeleteTask && (
+                      <button
+                        type="button"
+                        onClick={() => setDeleteModalOpen(true)}
+                        className="ml-auto inline-flex items-center gap-1.5 rounded-xl border border-[#EF4444]/50 bg-[#EF4444]/15 px-3.5 py-1.5 text-xs font-semibold text-[#FCA5A5] transition-colors hover:bg-[#EF4444] hover:text-white"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                        <span>Delete Task</span>
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             )}
           </motion.aside>
+
+          {/* Delete Task Confirmation Modal */}
+          <ConfirmDeleteTaskModal
+            open={deleteModalOpen}
+            titleId="delete-task-modal-title"
+            title="Delete Task"
+            description={
+              <>
+                Are you sure you want to permanently delete{' '}
+                <span className="font-semibold text-[#F0F5F2]">
+                  &ldquo;{activeTask.title}&rdquo;
+                </span>
+                ? All assignments, sub-tasks, comments, and submissions will be removed
+                immediately. This action cannot be undone.
+              </>
+            }
+            confirmationPhrase="yes delete this task"
+            confirmButtonLabel="Confirm Delete"
+            isDeleting={isDeleting}
+            onCancel={() => setDeleteModalOpen(false)}
+            onConfirm={handleConfirmDeleteTask}
+          />
         </div>
       )}
     </AnimatePresence>

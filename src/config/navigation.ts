@@ -109,8 +109,6 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
         label: 'Tasks',
         href: '/tasks',
         icon: CheckSquare,
-        permission: 'task.read',
-        minScope: 'own',
       },
       {
         id: 'my-team',

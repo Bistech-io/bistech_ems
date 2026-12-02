@@ -1,19 +1,27 @@
 'use client';
 
-import { useState, type FormEvent } from 'react';
+import { useMemo, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
   CheckSquare,
+  ListTodo,
   Loader2,
+  Plus,
+  Search,
+  Trash2,
+  Users,
   X,
 } from 'lucide-react';
 import type { EmployeeItem } from '@/features/employees/types';
-import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
+import { BangladeshDateInput } from '@/components/ui/bangladesh-date-input';
+import { ApiError, formatApiErrorMessage } from '@/lib/api/errors';
 import { cn } from '@/lib/utils';
-import { createTask } from '../api';
+import { assignTaskEmployee, createTask, createTaskSubTask } from '../api';
 import type {
+  CreateSubTaskPayload,
   CreateTaskPayload,
+  SubTaskItem,
   TaskAssignmentType,
   TaskItem,
   TaskPriority,
@@ -27,6 +35,30 @@ interface CreateTaskModalProps {
   employees: EmployeeItem[];
   onClose: () => void;
   onCreated: (task: TaskItem) => void;
+}
+
+function getLocalIsoDate(offsetYears = 0): string {
+  const d = new Date();
+  if (offsetYears !== 0) {
+    d.setFullYear(d.getFullYear() + offsetYears);
+  }
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+function formatReadableIsoDate(isoDate: string): string | null {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(isoDate)) return null;
+  const [y, m, d] = isoDate.split('-').map(Number);
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  if (Number.isNaN(dt.getTime())) return null;
+  return dt.toLocaleDateString('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  });
 }
 
 export function CreateTaskModal({
@@ -43,10 +75,55 @@ export function CreateTaskModal({
   const [assignmentType, setAssignmentType] = useState<TaskAssignmentType>(
     canAssignOthers ? 'individual' : 'self',
   );
-  const [assigneeId, setAssigneeId] = useState('');
-  const [requiresReview, setRequiresReview] = useState(true);
+  const [assigneeIds, setAssigneeIds] = useState<string[]>([]);
+  const [assigneeSearch, setAssigneeSearch] = useState('');
+  const [subTaskDraftTitle, setSubTaskDraftTitle] = useState('');
+  const [queuedSubTasks, setQueuedSubTasks] = useState<CreateSubTaskPayload[]>([]);
+  const [requiresReview, setRequiresReview] = useState(canAssignOthers);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+
+  const minDueDate = getLocalIsoDate(0);
+  const maxDueDate = getLocalIsoDate(2);
+  const readableDueDate = dueDate ? formatReadableIsoDate(dueDate) : null;
+
+  const activeEmployees = useMemo(
+    () => employees.filter((emp) => emp.employmentStatus === 'active'),
+    [employees],
+  );
+
+  const filteredEmployees = useMemo(() => {
+    const q = assigneeSearch.trim().toLowerCase();
+    if (!q) return activeEmployees;
+    return activeEmployees.filter(
+      (emp) =>
+        emp.fullName.toLowerCase().includes(q) ||
+        emp.employeeCode.toLowerCase().includes(q) ||
+        emp.department.name.toLowerCase().includes(q),
+    );
+  }, [activeEmployees, assigneeSearch]);
+
+  const selectedEmployees = useMemo(() => {
+    const selectedSet = new Set(assigneeIds);
+    return activeEmployees.filter((emp) => selectedSet.has(emp.id));
+  }, [activeEmployees, assigneeIds]);
+
+  function toggleAssignee(empId: string) {
+    setAssigneeIds((prev) =>
+      prev.includes(empId) ? prev.filter((id) => id !== empId) : [...prev, empId],
+    );
+  }
+
+  function addDraftSubTask() {
+    const cleanTitle = subTaskDraftTitle.trim();
+    if (!cleanTitle || queuedSubTasks.length >= 50) return;
+    setQueuedSubTasks((prev) => [...prev, { title: cleanTitle, status: 'PENDING' }]);
+    setSubTaskDraftTitle('');
+  }
+
+  function removeDraftSubTask(index: number) {
+    setQueuedSubTasks((prev) => prev.filter((_, idx) => idx !== index));
+  }
 
   function resetForm() {
     setTitle('');
@@ -54,8 +131,11 @@ export function CreateTaskModal({
     setPriority('medium');
     setDueDate('');
     setAssignmentType(canAssignOthers ? 'individual' : 'self');
-    setAssigneeId('');
-    setRequiresReview(true);
+    setAssigneeIds([]);
+    setAssigneeSearch('');
+    setSubTaskDraftTitle('');
+    setQueuedSubTasks([]);
+    setRequiresReview(canAssignOthers);
     setErrorMessage(null);
   }
 
@@ -65,40 +145,112 @@ export function CreateTaskModal({
 
     setErrorMessage(null);
 
+    if (canAssignOthers && assignmentType === 'individual' && assigneeIds.length === 0) {
+      setErrorMessage('Please select at least one employee to assign, or choose Self Task.');
+      return;
+    }
+
+    if (dueDate) {
+      if (dueDate < minDueDate) {
+        setErrorMessage(
+          `Due Date (${readableDueDate ?? dueDate}) cannot be in the past. Please choose today or a future date.`,
+        );
+        return;
+      }
+      if (dueDate > maxDueDate) {
+        setErrorMessage('Due Date cannot be more than 2 years ahead.');
+        return;
+      }
+    }
+
     const effectiveAssignmentType: TaskAssignmentType =
-      canAssignOthers && assignmentType === 'individual' && assigneeId
+      canAssignOthers && assignmentType === 'individual' && assigneeIds.length > 0
         ? 'individual'
         : 'self';
 
-    const payload: CreateTaskPayload = {
+    const basePayload: CreateTaskPayload = {
       title: title.trim(),
       description: description.trim() || undefined,
       priority,
       dueDate: dueDate || undefined,
       assignmentType: effectiveAssignmentType,
-      ...(effectiveAssignmentType === 'individual' && assigneeId
-        ? { assigneeId }
-        : {}),
       requiresReview,
     };
+
+    const payloadWithAssignees: CreateTaskPayload =
+      effectiveAssignmentType === 'individual' && assigneeIds.length === 1
+        ? { ...basePayload, assigneeId: assigneeIds[0] }
+        : effectiveAssignmentType === 'individual' && assigneeIds.length > 1
+          ? { ...basePayload, assigneeIds }
+          : basePayload;
+
+    const payload: CreateTaskPayload =
+      queuedSubTasks.length > 0
+        ? { ...payloadWithAssignees, subTasks: queuedSubTasks }
+        : payloadWithAssignees;
 
     setIsSubmitting(true);
 
     try {
-      const idempotencyKey =
+      const makeKey = () =>
         typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function'
           ? crypto.randomUUID()
           : undefined;
-      const created = await createTask(payload, idempotencyKey);
+
+      let created: TaskItem;
+      try {
+        created = await createTask(payload, makeKey());
+      } catch (err) {
+        const hasExtendedFields =
+          (effectiveAssignmentType === 'individual' && assigneeIds.length > 1) ||
+          queuedSubTasks.length > 0;
+        const canFallback =
+          hasExtendedFields &&
+          err instanceof ApiError &&
+          err.status === 400 &&
+          !err.details.some(
+            (d) => d.field === 'dueDate' || d.field === 'title' || d.field === 'priority',
+          );
+
+        if (!canFallback) {
+          throw err;
+        }
+
+        // Fallback when target backend deployment rejects `assigneeIds` or `subTasks` on POST /tasks
+        let latest = await createTask(
+          effectiveAssignmentType === 'individual'
+            ? { ...basePayload, assigneeId: assigneeIds[0] }
+            : basePayload,
+          makeKey(),
+        );
+        try {
+          for (const extraAssigneeId of assigneeIds.slice(1)) {
+            latest = await assignTaskEmployee(latest.id, extraAssigneeId);
+          }
+          const createdSubTasks: SubTaskItem[] = [];
+          for (const sub of queuedSubTasks) {
+            const createdSub = await createTaskSubTask(latest.id, sub);
+            createdSubTasks.push(createdSub);
+            latest = {
+              ...latest,
+              subTasks: [...createdSubTasks],
+              subTaskProgress: createdSub.progress,
+            };
+          }
+        } catch (fallbackErr) {
+          onCreated(latest);
+          throw fallbackErr;
+        }
+        created = latest;
+      }
+
       onCreated(created);
       resetForm();
       onClose();
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message || getErrorMessageForCode(err.code));
-      } else {
-        setErrorMessage('Failed to create task. Please try again.');
-      }
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Failed to create task. Please try again.'),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -112,7 +264,7 @@ export function CreateTaskModal({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.18 }}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+          className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="create-task-modal-title"
@@ -122,7 +274,7 @@ export function CreateTaskModal({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.97, y: 8 }}
             transition={{ duration: 0.2, ease: EASE }}
-            className="w-full max-w-lg rounded-3xl border border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
+            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[#23302B] pb-4">
               <div className="flex items-center gap-2.5">
@@ -212,13 +364,19 @@ export function CreateTaskModal({
                   >
                     Due Date
                   </label>
-                  <input
+                  <BangladeshDateInput
                     id="task-duedate-input"
-                    type="date"
+                    min={minDueDate}
+                    max={maxDueDate}
                     value={dueDate}
-                    onChange={(e) => setDueDate(e.target.value)}
-                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+                    onChange={setDueDate}
+                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
                   />
+                  {readableDueDate && (
+                    <p className="mt-1 text-[12.5px] text-[#A3B3AC]">
+                      Selected: <span className="font-medium text-[#F0F5F2]">{readableDueDate}</span>
+                    </p>
+                  )}
                 </div>
               </div>
 
@@ -238,7 +396,10 @@ export function CreateTaskModal({
                         <button
                           key={opt.id}
                           type="button"
-                          onClick={() => setAssignmentType(opt.id)}
+                          onClick={() => {
+                            setAssignmentType(opt.id);
+                            setRequiresReview(opt.id === 'individual');
+                          }}
                           className={cn(
                             'rounded-xl border px-3 py-2 text-xs font-medium transition-colors',
                             assignmentType === opt.id
@@ -253,32 +414,161 @@ export function CreateTaskModal({
                   </div>
 
                   {assignmentType === 'individual' && (
-                    <div>
-                      <label
-                        htmlFor="task-assignee-select"
-                        className="mb-1.5 block text-xs font-medium text-[#A3B3AC]"
-                      >
-                        Assign To Employee
-                      </label>
-                      <select
-                        id="task-assignee-select"
-                        value={assigneeId}
-                        onChange={(e) => setAssigneeId(e.target.value)}
-                        className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
-                      >
-                        <option value="">— Select employee (or leave for self) —</option>
-                        {employees
-                          .filter((emp) => emp.employmentStatus === 'active')
-                          .map((emp) => (
-                            <option key={emp.id} value={emp.id}>
-                              {emp.fullName} ({emp.employeeCode}) — {emp.department.name}
-                            </option>
+                    <div className="space-y-2.5 rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3">
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A3B3AC]">
+                          <Users className="h-3.5 w-3.5 text-[#4CAF7D]" />
+                          <span>Assign To Employees ({assigneeIds.length} selected)</span>
+                        </span>
+                        {assigneeIds.length > 0 && (
+                          <button
+                            type="button"
+                            onClick={() => setAssigneeIds([])}
+                            className="text-[12.5px] font-medium text-[#A3B3AC] hover:text-[#F0F5F2]"
+                          >
+                            Clear all
+                          </button>
+                        )}
+                      </div>
+
+                      {selectedEmployees.length > 0 && (
+                        <div className="flex flex-wrap gap-1.5">
+                          {selectedEmployees.map((emp) => (
+                            <span
+                              key={emp.id}
+                              className="inline-flex items-center gap-1 rounded-full border border-[#2E8B57]/45 bg-[#1F5C3A]/35 px-2.5 py-0.5 text-[12.5px] font-medium text-[#4CAF7D]"
+                            >
+                              <span>
+                                {emp.fullName} ({emp.employeeCode})
+                              </span>
+                              <button
+                                type="button"
+                                aria-label={`Remove ${emp.fullName}`}
+                                onClick={() => toggleAssignee(emp.id)}
+                                className="rounded-full p-0.5 hover:bg-[#1F5C3A] hover:text-[#F0F5F2]"
+                              >
+                                <X className="h-3 w-3" />
+                              </button>
+                            </span>
                           ))}
-                      </select>
+                        </div>
+                      )}
+
+                      {activeEmployees.length > 5 && (
+                        <div className="relative">
+                          <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#6E8078]" />
+                          <input
+                            type="search"
+                            value={assigneeSearch}
+                            onChange={(e) => setAssigneeSearch(e.target.value)}
+                            placeholder="Search active employees..."
+                            aria-label="Search employees to assign"
+                            className="h-8 w-full rounded-xl border border-[#23302B] bg-[#131A17] pr-2.5 pl-8 text-xs text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
+                          />
+                        </div>
+                      )}
+
+                      <div
+                        role="group"
+                        aria-label="Assign To Employees"
+                        className="max-h-40 space-y-1 overflow-y-auto pr-1"
+                      >
+                        {filteredEmployees.length === 0 ? (
+                          <p className="py-2 text-center text-xs text-[#6E8078]">
+                            No active employees match your search.
+                          </p>
+                        ) : (
+                          filteredEmployees.map((emp) => {
+                            const checked = assigneeIds.includes(emp.id);
+                            return (
+                              <label
+                                key={emp.id}
+                                className={cn(
+                                  'flex cursor-pointer items-center justify-between gap-2 rounded-xl border px-2.5 py-2 text-xs transition-colors',
+                                  checked
+                                    ? 'border-[#2E8B57]/60 bg-[#1F5C3A]/25 text-[#F0F5F2]'
+                                    : 'border-transparent bg-[#131A17]/70 text-[#A3B3AC] hover:border-[#23302B] hover:text-[#F0F5F2]',
+                                )}
+                              >
+                                <span className="flex min-w-0 items-center gap-2">
+                                  <input
+                                    type="checkbox"
+                                    checked={checked}
+                                    onChange={() => toggleAssignee(emp.id)}
+                                    className="h-3.5 w-3.5 shrink-0 rounded border-[#23302B] accent-[#2E8B57]"
+                                  />
+                                  <span className="truncate font-medium">
+                                    {emp.fullName} ({emp.employeeCode}) — {emp.department.name}
+                                  </span>
+                                </span>
+                              </label>
+                            );
+                          })
+                        )}
+                      </div>
                     </div>
                   )}
                 </div>
               )}
+
+              {/* Initial Sub-Tasks Builder */}
+              <div className="space-y-2 rounded-2xl border border-[#23302B] bg-[#0B0F0E]/60 p-3.5">
+                <div className="flex items-center justify-between text-xs">
+                  <span className="inline-flex items-center gap-1.5 font-medium text-[#A3B3AC]">
+                    <ListTodo className="h-3.5 w-3.5 text-[#4CAF7D]" />
+                    <span>Initial Sub-Tasks ({queuedSubTasks.length})</span>
+                  </span>
+                  <span className="text-[12.5px] text-[#6E8078]">Optional checklist items</span>
+                </div>
+
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={subTaskDraftTitle}
+                    onChange={(e) => setSubTaskDraftTitle(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault();
+                        addDraftSubTask();
+                      }
+                    }}
+                    placeholder="Add a sub-task item..."
+                    aria-label="New initial sub-task title"
+                    maxLength={200}
+                    className="h-9 flex-1 rounded-xl border border-[#23302B] bg-[#131A17] px-3 text-xs text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
+                  />
+                  <button
+                    type="button"
+                    onClick={addDraftSubTask}
+                    disabled={!subTaskDraftTitle.trim()}
+                    className="inline-flex h-9 items-center gap-1 rounded-xl border border-[#2E8B57]/50 bg-[#1F5C3A]/35 px-3 text-xs font-medium text-[#4CAF7D] transition-colors hover:bg-[#2E8B57] hover:text-[#F0F5F2] disabled:opacity-45"
+                  >
+                    <Plus className="h-3.5 w-3.5" />
+                    <span>Add</span>
+                  </button>
+                </div>
+
+                {queuedSubTasks.length > 0 && (
+                  <ul className="max-h-32 space-y-1.5 overflow-y-auto pt-1">
+                    {queuedSubTasks.map((sub, idx) => (
+                      <li
+                        key={`${sub.title}-${idx}`}
+                        className="flex items-center justify-between gap-2 rounded-xl border border-[#23302B] bg-[#131A17] px-3 py-1.5 text-xs text-[#F0F5F2]"
+                      >
+                        <span className="truncate">{sub.title}</span>
+                        <button
+                          type="button"
+                          onClick={() => removeDraftSubTask(idx)}
+                          aria-label={`Remove sub-task ${sub.title}`}
+                          className="rounded-lg p-1 text-[#6E8078] hover:bg-[#1A2420] hover:text-[#FCA5A5]"
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </div>
 
               <label className="flex cursor-pointer items-center gap-2.5 rounded-xl border border-[#23302B] bg-[#0B0F0E]/75 px-3.5 py-2.5 text-xs text-[#F0F5F2]">
                 <input

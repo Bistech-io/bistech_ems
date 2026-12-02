@@ -22,7 +22,7 @@ export function ActivityFeedCard({ items }: ActivityFeedCardProps) {
           </span>
           <h3 className="font-heading text-base font-bold text-[#F0F5F2]">Recent Activity</h3>
         </div>
-        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2E8B57]/40 bg-[#1F5C3A]/40 px-2.5 py-1 text-[11px] font-semibold text-[#4CAF7D]">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2E8B57]/40 bg-[#1F5C3A]/40 px-2.5 py-1 text-[12.5px] font-semibold text-[#4CAF7D]">
           <span className="h-1.5 w-1.5 rounded-full bg-[#4CAF7D]" />
           Synced
         </span>
@@ -38,10 +38,10 @@ export function ActivityFeedCard({ items }: ActivityFeedCardProps) {
             />
             <div className="flex min-w-0 flex-col">
               <span className="text-xs font-semibold text-[#F0F5F2]">{item.title}</span>
-              <p className="mt-0.5 text-[11px] leading-relaxed text-[#A3B3AC]">
+              <p className="mt-0.5 text-[12.5px] leading-relaxed text-[#A3B3AC]">
                 {item.description}
               </p>
-              <span className="mt-1 font-mono text-[10px] text-[#6E8078]">
+              <span className="mt-1 font-mono text-[11.5px] text-[#6E8078]">
                 {item.timestampLabel}
               </span>
             </div>

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { AuthThemeToggle } from '@/features/auth/components/auth-theme-toggle';
+import { AuthCardHeader } from '@/features/auth/components/auth-card-header';
 
 function WaveMeshBackground() {
   const lines = Array.from({ length: 24 }, (_, idx) => {
@@ -77,12 +77,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
         {/* Right Sign-In Card (Full-width clean mobile layout on small screens) */}
         <section className="flex w-full justify-center lg:col-span-6 lg:justify-end">
           <div className="w-full max-w-[440px] rounded-3xl border border-[#23302B]/90 bg-[#131A17]/95 p-6 shadow-[0_24px_64px_-16px_rgba(0,0,0,0.85)] backdrop-blur-md sm:rounded-[2rem] sm:p-9">
-            <div className="mb-6 flex items-center justify-between gap-3">
-              <h2 className="font-heading text-xl font-medium tracking-[-0.02em] text-[#D8E5DF] sm:text-2xl">
-                Sign in to your account
-              </h2>
-              <AuthThemeToggle />
-            </div>
+            <AuthCardHeader />
             {children}
           </div>
         </section>

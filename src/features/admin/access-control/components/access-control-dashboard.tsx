@@ -253,7 +253,7 @@ export function AccessControlDashboard() {
           <button
             type="button"
             onClick={() => setBannerMessage(null)}
-            className="text-[11px] font-medium underline opacity-80 hover:opacity-100"
+            className="text-[12.5px] font-medium underline opacity-80 hover:opacity-100"
           >
             Dismiss
           </button>
@@ -403,7 +403,7 @@ export function AccessControlDashboard() {
                         </h2>
                         <span
                           className={cn(
-                            'rounded-full border px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide',
+                            'rounded-full border px-2 py-0.5 text-[11.5px] font-semibold uppercase tracking-wide',
                             role.isSystem
                               ? 'border-[#2E8B57]/40 bg-[#1F5C3A]/30 text-[#4CAF7D]'
                               : 'border-[#38BDF8]/40 bg-[#38BDF8]/15 text-[#38BDF8]',
@@ -412,13 +412,13 @@ export function AccessControlDashboard() {
                           {role.isSystem ? 'System' : 'Custom'}
                         </span>
                       </div>
-                      <code className="mt-0.5 inline-block font-mono text-[11px] text-[#6E8078]">
+                      <code className="mt-0.5 inline-block font-mono text-[12.5px] text-[#6E8078]">
                         {role.name}
                       </code>
                     </div>
                   </div>
 
-                  <span className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#23302B] bg-[#0B0F0E] px-2.5 py-1.5 text-[11px] font-medium text-[#A3B3AC] transition-colors group-hover:border-[#2E8B57]/50 group-hover:text-[#F0F5F2]">
+                  <span className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#23302B] bg-[#0B0F0E] px-2.5 py-1.5 text-[12.5px] font-medium text-[#A3B3AC] transition-colors group-hover:border-[#2E8B57]/50 group-hover:text-[#F0F5F2]">
                     <Users className="h-3.5 w-3.5 text-[#4CAF7D]" />
                     <span>
                       {memberCount} {memberCount === 1 ? 'member' : 'members'}
@@ -435,10 +435,10 @@ export function AccessControlDashboard() {
                 {/* Granted Permissions Preview */}
                 <div className="mt-4 w-full flex-1 rounded-2xl border border-[#23302B]/80 bg-[#0B0F0E]/65 p-3.5">
                   <div className="mb-2.5 flex items-center justify-between">
-                    <span className="text-[11px] font-semibold uppercase tracking-[0.1em] text-[#6E8078]">
+                    <span className="text-[12.5px] font-semibold uppercase tracking-[0.1em] text-[#6E8078]">
                       Granted Permissions
                     </span>
-                    <span className="text-[11px] font-medium text-[#4CAF7D]">
+                    <span className="text-[12.5px] font-medium text-[#4CAF7D]">
                       {role.permissions.length} total
                     </span>
                   </div>
@@ -453,17 +453,17 @@ export function AccessControlDashboard() {
                           <span
                             key={perm.key}
                             title={`${perm.key} (${SCOPE_LABELS[perm.scope] ?? perm.scope})`}
-                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#23302B] bg-[#131A17] px-2.5 py-1 text-[11px] text-[#F0F5F2]"
+                            className="inline-flex items-center gap-1.5 rounded-lg border border-[#23302B] bg-[#131A17] px-2.5 py-1 text-[12.5px] text-[#F0F5F2]"
                           >
                             <span>{meta?.label ?? perm.key}</span>
-                            <span className="rounded bg-[#1F5C3A]/45 px-1.5 py-0.2 text-[9px] font-semibold uppercase text-[#4CAF7D]">
+                            <span className="rounded bg-[#1F5C3A]/45 px-1.5 py-0.2 text-[11px] font-semibold uppercase text-[#4CAF7D]">
                               {perm.scope}
                             </span>
                           </span>
                         );
                       })}
                       {remainingPerms > 0 && (
-                        <span className="inline-flex items-center rounded-lg border border-[#2E8B57]/35 bg-[#1F5C3A]/25 px-2.5 py-1 text-[11px] font-medium text-[#4CAF7D]">
+                        <span className="inline-flex items-center rounded-lg border border-[#2E8B57]/35 bg-[#1F5C3A]/25 px-2.5 py-1 text-[12.5px] font-medium text-[#4CAF7D]">
                           +{remainingPerms} more
                         </span>
                       )}
@@ -481,13 +481,13 @@ export function AccessControlDashboard() {
                             <span
                               key={member.id}
                               title={member.displayName}
-                              className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#131A17] bg-[#1A2420] text-[10px] font-bold text-[#4CAF7D]"
+                              className="flex h-7 w-7 items-center justify-center rounded-full border-2 border-[#131A17] bg-[#1A2420] text-[11.5px] font-bold text-[#4CAF7D]"
                             >
                               {getInitials(member.displayName)}
                             </span>
                           ))}
                         </div>
-                        <span className="text-[11px] text-[#6E8078]">
+                        <span className="text-[12.5px] text-[#6E8078]">
                           {assignedMembers
                             .slice(0, 2)
                             .map((m) => m.displayName.split(' ')[0])
@@ -498,13 +498,13 @@ export function AccessControlDashboard() {
                         </span>
                       </>
                     ) : (
-                      <span className="text-[11px] text-[#6E8078]">
+                      <span className="text-[12.5px] text-[#6E8078]">
                         No members assigned yet
                       </span>
                     )}
                   </div>
 
-                  <span className="text-[11px] font-medium text-[#4CAF7D] group-hover:underline">
+                  <span className="text-[12.5px] font-medium text-[#4CAF7D] group-hover:underline">
                     View members
                   </span>
                 </div>

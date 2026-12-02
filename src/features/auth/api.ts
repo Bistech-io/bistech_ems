@@ -1,14 +1,18 @@
 import {
   authMeResponseSchema,
   changePasswordResponseSchema,
+  forgotPasswordResponseSchema,
   loginResponseSchema,
   logoutResponseSchema,
   refreshResponseSchema,
   resetPasswordResponseSchema,
+  verifyOtpResponseSchema,
   type AuthMeData,
   type ChangePasswordRequest,
+  type ForgotPasswordRequest,
   type LoginRequest,
   type ResetPasswordRequest,
+  type VerifyOtpRequest,
 } from '@ems/contracts';
 import { apiRequest } from '@/lib/api/client';
 import { clearCsrfToken, setCsrfToken } from '@/lib/api/csrf';
@@ -55,11 +59,32 @@ export async function logout(): Promise<void> {
   }
 }
 
+export async function forgotPassword(payload: ForgotPasswordRequest): Promise<string> {
+  const res = await apiRequest('/auth/forgot-password', {
+    method: 'POST',
+    body: payload,
+    schema: forgotPasswordResponseSchema,
+    skipAuthRefresh: true,
+  });
+  return res.message;
+}
+
+export async function verifyOtp(payload: VerifyOtpRequest): Promise<{ resetToken: string }> {
+  const res = await apiRequest('/auth/verify-otp', {
+    method: 'POST',
+    body: payload,
+    schema: verifyOtpResponseSchema,
+    skipAuthRefresh: true,
+  });
+  return res.data;
+}
+
 export async function resetPassword(payload: ResetPasswordRequest): Promise<string> {
   const res = await apiRequest('/auth/reset-password', {
     method: 'POST',
     body: payload,
     schema: resetPasswordResponseSchema,
+    skipAuthRefresh: Boolean(payload.token),
   });
   return res.message;
 }

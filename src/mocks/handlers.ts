@@ -2,12 +2,16 @@ import { http, HttpResponse } from 'msw';
 import {
   authMeResponseSchema,
   ERROR_CODE_HTTP_STATUS,
+  forgotPasswordRequestSchema,
+  forgotPasswordResponseSchema,
   loginRequestSchema,
   loginResponseSchema,
   logoutResponseSchema,
   refreshResponseSchema,
   resetPasswordRequestSchema,
   resetPasswordResponseSchema,
+  verifyOtpRequestSchema,
+  verifyOtpResponseSchema,
   changePasswordRequestSchema,
   changePasswordResponseSchema,
   type AuthMeData,
@@ -212,16 +216,102 @@ export const authHandlers = [
     return HttpResponse.json(payload, { status: 200 });
   }),
 
+  http.post('/api/v1/auth/forgot-password', async ({ request }) => {
+    const body = await request.json().catch(() => null);
+    const parsedReq = forgotPasswordRequestSchema.safeParse(body);
+
+    if (!parsedReq.success) {
+      return HttpResponse.json(
+        buildErrorEnvelope('VALIDATION_ERROR', 'Validation failed', [
+          { field: 'email', message: 'Valid username and email are required' },
+        ]),
+        { status: ERROR_CODE_HTTP_STATUS.VALIDATION_ERROR },
+      );
+    }
+
+    if (parsedReq.data.email.trim().toLowerCase() === 'wrong@bistech.io') {
+      return HttpResponse.json(
+        buildErrorEnvelope('VALIDATION_ERROR', 'Wrong email address provided for this username', [
+          { field: 'email', message: 'Wrong email address provided for this username' },
+        ]),
+        { status: ERROR_CODE_HTTP_STATUS.BAD_REQUEST },
+      );
+    }
+
+    const payload = forgotPasswordResponseSchema.parse({
+      success: true,
+      message: 'A 6-digit verification code has been sent to your email address.',
+      data: null,
+      meta: null,
+    });
+
+    return HttpResponse.json(payload, { status: 200 });
+  }),
+
+  http.post('/api/v1/auth/verify-otp', async ({ request }) => {
+    const body = await request.json().catch(() => null);
+    const parsedReq = verifyOtpRequestSchema.safeParse(body);
+
+    if (!parsedReq.success) {
+      return HttpResponse.json(
+        buildErrorEnvelope('VALIDATION_ERROR', 'Validation failed', [
+          { field: 'otp', message: 'Enter the 6-digit verification code' },
+        ]),
+        { status: ERROR_CODE_HTTP_STATUS.VALIDATION_ERROR },
+      );
+    }
+
+    if (parsedReq.data.otp === '000000') {
+      return HttpResponse.json(
+        buildErrorEnvelope(
+          'OTP_INVALID',
+          'Invalid 6-digit verification code. You have 4 attempts remaining.',
+        ),
+        { status: ERROR_CODE_HTTP_STATUS.OTP_INVALID },
+      );
+    }
+
+    if (parsedReq.data.otp === '999999') {
+      return HttpResponse.json(
+        buildErrorEnvelope('OTP_INVALID', 'Verification code has expired. Please request a new code.'),
+        { status: ERROR_CODE_HTTP_STATUS.OTP_INVALID },
+      );
+    }
+
+    const payload = verifyOtpResponseSchema.parse({
+      success: true,
+      message: 'OTP verified successfully',
+      data: { resetToken: 'mock-verified-reset-token' },
+      meta: null,
+    });
+
+    return HttpResponse.json(payload, { status: 200 });
+  }),
+
   http.post('/api/v1/auth/reset-password', async ({ request }) => {
     const body = await request.json().catch(() => null);
     const parsedReq = resetPasswordRequestSchema.safeParse(body);
 
     if (!parsedReq.success) {
       return HttpResponse.json(
-        buildErrorEnvelope('VALIDATION_ERROR', 'Password must be 12 to 128 characters', [
-          { field: 'newPassword', message: 'Password must be 12 to 128 characters' },
+        buildErrorEnvelope('VALIDATION_ERROR', 'Password does not meet requirements', [
+          { field: 'newPassword', message: 'Password must be strong and 8-128 characters' },
         ]),
         { status: ERROR_CODE_HTTP_STATUS.VALIDATION_ERROR },
+      );
+    }
+
+    if (parsedReq.data.token === 'expired-or-invalid-token') {
+      return HttpResponse.json(
+        {
+          success: false,
+          error: {
+            code: 'INVALID_TOKEN',
+            message: 'Password reset link is invalid or has expired',
+          },
+          requestId: 'mock-req-id',
+        },
+        { status: 401 },
       );
     }
 

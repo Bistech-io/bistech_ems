@@ -1,13 +1,12 @@
 'use client';
 
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ChevronDown,
   LogOut,
-  Menu,
   Moon,
   Palette,
   PanelLeftClose,
@@ -15,13 +14,14 @@ import {
   Sun,
   X,
 } from 'lucide-react';
+import { LogoutConfirmModal } from '@/components/layout/logout-confirm-modal';
+import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
 import {
   ACCOUNT_NAV_ITEMS,
   getFilteredNavigation,
   type NavItem,
 } from '@/config/navigation';
 import { useSignOut } from '@/features/auth/hooks';
-import { getRoleLabel } from '@/lib/auth/permissions';
 import { useAuth } from '@/providers/auth-provider';
 import { useTheme } from '@/providers/theme-provider';
 import { cn } from '@/lib/utils';
@@ -55,18 +55,33 @@ function isItemOrChildActive(pathname: string, item: NavItem): boolean {
 
 export function Sidebar() {
   const pathname = usePathname();
-  const { user, activeRole } = useAuth();
+  const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
   const { signOut, isPending: isSigningOut } = useSignOut();
 
   const [isHovered, setIsHovered] = useState(false);
   const [isPinned, setIsPinned] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
   const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
 
   const isExpanded = isHovered || isPinned;
 
   const navGroups = useMemo(() => getFilteredNavigation(user), [user]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const prevOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !logoutConfirmOpen) setMobileOpen(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      document.body.style.overflow = prevOverflow;
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [mobileOpen, logoutConfirmOpen]);
 
   const toggleSubmenu = useCallback((id: string) => {
     setOpenGroups((prev) => ({
@@ -112,16 +127,13 @@ export function Sidebar() {
                   transition={{ duration: SIDEBAR_LABEL_DURATION, ease: SIDEBAR_EASE }}
                   className="flex flex-col overflow-hidden whitespace-nowrap"
                 >
-                  <span className="font-brand flex items-baseline gap-1.5 leading-none">
+                  <span className="font-brand flex items-center gap-1.5 leading-none">
                     <span className="brand-wordmark text-[18px] font-bold tracking-[0.04em]">
-                      BisTech
+                      bistech
                     </span>
-                    <span className="rounded-md border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-1.5 py-0.5 text-[10px] font-bold tracking-[0.12em] text-[#4CAF7D]">
+                    <span className="rounded-md border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-1.5 py-0.5 text-[11.5px] font-bold tracking-[0.12em] text-[#4CAF7D]">
                       EMS
                     </span>
-                  </span>
-                  <span className="text-[11px] font-medium text-[#6E8078]">
-                    {activeRole ? getRoleLabel(activeRole) : 'Workspace'}
                   </span>
                 </motion.div>
               )}
@@ -176,7 +188,7 @@ export function Sidebar() {
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: SIDEBAR_LABEL_DURATION, ease: SIDEBAR_EASE }}
-                  className="px-3 text-[10px] font-semibold tracking-[0.08em] text-[#6E8078] uppercase whitespace-nowrap"
+                  className="px-3 text-[11.5px] font-semibold tracking-[0.08em] text-[#6E8078] uppercase whitespace-nowrap"
                 >
                   {group.label}
                 </motion.p>
@@ -312,7 +324,7 @@ export function Sidebar() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={{ duration: SIDEBAR_LABEL_DURATION, ease: SIDEBAR_EASE }}
-              className="px-3 text-[10px] font-semibold tracking-[0.08em] text-[#6E8078] uppercase whitespace-nowrap"
+              className="px-3 text-[11.5px] font-semibold tracking-[0.08em] text-[#6E8078] uppercase whitespace-nowrap"
             >
               Account
             </motion.p>
@@ -441,7 +453,7 @@ export function Sidebar() {
             <button
               type="button"
               disabled={isSigningOut}
-              onClick={() => signOut(onNavigate)}
+              onClick={() => setLogoutConfirmOpen(true)}
               title={!expanded ? 'Sign Out' : undefined}
               className="flex h-11 w-full items-center gap-3 rounded-2xl px-3 text-sm font-medium text-[#A3B3AC] transition-colors duration-150 hover:bg-[#EF4444]/10 hover:text-[#EF4444] disabled:opacity-50"
             >
@@ -470,30 +482,42 @@ export function Sidebar() {
 
   return (
     <>
-      {/* Desktop Sticky Floating Pill Sidebar */}
-      <motion.aside
-        aria-label="Sidebar"
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
+      {/* Desktop Sticky Floating Pill Sidebar:
+          - Unpinned: layout spacer stays at COLLAPSED_WIDTH so hover-expanding overlays on top of page content without shrinking it.
+          - Pinned/Locked: layout spacer expands to EXPANDED_WIDTH so page content sits cleanly beside the locked sidebar. */}
+      <motion.div
+        data-testid="desktop-sidebar-spacer"
+        data-pinned={isPinned ? 'true' : 'false'}
         initial={false}
-        animate={{ width: isExpanded ? EXPANDED_WIDTH : COLLAPSED_WIDTH }}
+        animate={{ width: isPinned ? EXPANDED_WIDTH : COLLAPSED_WIDTH }}
         transition={{ duration: SIDEBAR_WIDTH_DURATION, ease: SIDEBAR_EASE }}
-        className="sticky top-4 z-40 hidden h-[calc(100vh-2rem)] shrink-0 rounded-[2rem] border border-[#23302B] bg-[#131A17]/95 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)] backdrop-blur-md md:block"
+        className="sticky top-4 z-40 hidden h-[calc(100vh-2rem)] shrink-0 overflow-visible md:block"
       >
-        {renderSidebarBody(isExpanded)}
-      </motion.aside>
+        <motion.aside
+          aria-label="Sidebar"
+          data-expanded={isExpanded ? 'true' : 'false'}
+          data-overlay={isHovered && !isPinned ? 'true' : 'false'}
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
+          initial={false}
+          animate={{ width: isExpanded ? EXPANDED_WIDTH : COLLAPSED_WIDTH }}
+          transition={{ duration: SIDEBAR_WIDTH_DURATION, ease: SIDEBAR_EASE }}
+          className={cn(
+            'sidebar-overlay-panel absolute top-0 left-0 h-full rounded-[2rem] border border-[#23302B] bg-[#131A17]/95 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)] backdrop-blur-md',
+            isHovered && !isPinned && 'sidebar-overlay-elevated',
+          )}
+        >
+          {renderSidebarBody(isExpanded)}
+        </motion.aside>
+      </motion.div>
 
-      {/* Mobile Floating Trigger */}
-      <button
-        type="button"
-        onClick={() => setMobileOpen(true)}
-        aria-label="Open navigation menu"
-        className="fixed bottom-5 left-5 z-40 flex h-12 w-12 items-center justify-center rounded-2xl border border-[#23302B] bg-[#131A17] text-[#4CAF7D] shadow-xl md:hidden"
-      >
-        <Menu className="h-5 w-5" />
-      </button>
+      {/* Mobile Floating Instagram-Style Notched Bottom Navbar (hidden when sidebar drawer opens) */}
+      <MobileBottomNav
+        isSidebarOpen={mobileOpen}
+        onOpenSidebar={() => setMobileOpen(true)}
+      />
 
-      {/* Mobile Drawer */}
+      {/* Mobile Full Side Navbar Drawer */}
       <AnimatePresence>
         {mobileOpen && (
           <>
@@ -506,11 +530,12 @@ export function Sidebar() {
               className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs md:hidden"
             />
             <motion.aside
+              aria-label="Mobile Navigation Drawer"
               initial={{ x: '-100%' }}
               animate={{ x: 0 }}
               exit={{ x: '-100%' }}
               transition={{ duration: 0.24, ease: SIDEBAR_EASE }}
-              className="fixed top-3 bottom-3 left-3 z-50 w-[272px] rounded-[2rem] border border-[#23302B] bg-[#131A17] shadow-2xl md:hidden"
+              className="fixed top-3 bottom-3 left-3 z-50 w-[276px] rounded-[2rem] border border-[#23302B] bg-[#131A17] shadow-2xl md:hidden"
             >
               <button
                 type="button"
@@ -525,6 +550,20 @@ export function Sidebar() {
           </>
         )}
       </AnimatePresence>
+
+      {/* Sign Out Confirmation Modal */}
+      <LogoutConfirmModal
+        open={logoutConfirmOpen}
+        isPending={isSigningOut}
+        userName={user?.name}
+        onCancel={() => setLogoutConfirmOpen(false)}
+        onConfirm={() => {
+          signOut(() => {
+            setLogoutConfirmOpen(false);
+            setMobileOpen(false);
+          });
+        }}
+      />
     </>
   );
 }

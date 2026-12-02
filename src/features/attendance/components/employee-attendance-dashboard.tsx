@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { CalendarCheck, Clock, Search, Timer, X } from 'lucide-react';
+import { CalendarCheck, ChevronRight, Clock, Search, Timer, X } from 'lucide-react';
 import { fetchDepartments, fetchEmployees } from '@/features/employees/api';
 import type { DepartmentOption, EmployeeItem } from '@/features/employees/types';
 import { useRegisterRightDrawer } from '@/lib/ui/right-drawer';
@@ -105,6 +105,17 @@ function formatWorkedDuration(totalMinutes: number | null | undefined): string |
   if (hrs === 0) return `${mins}m`;
   return mins > 0 ? `${hrs}h ${mins}m` : `${hrs}h`;
 }
+
+const MOBILE_STATUS_SHORT: Record<string, string> = {
+  present: 'P',
+  late: 'L',
+  absent: 'A',
+  holiday: 'H',
+  weekend: 'Off',
+  pending: '—',
+  future: '—',
+  empty: '—',
+};
 
 function getInitials(name: string): string {
   const parts = name.trim().split(/\s+/).filter(Boolean);
@@ -473,9 +484,9 @@ export function EmployeeAttendanceDashboard() {
           <div className="py-14 text-center text-sm text-[#6E8078]">No employees found.</div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="mobile-card-table mobile-attendance-table w-full text-left text-sm">
               <thead>
-                <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[11px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
+                <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[12.5px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
                   <th className="px-6 py-4">Code</th>
                   <th className="px-6 py-4">Employee</th>
                   <th className="px-6 py-4">Department</th>
@@ -484,13 +495,13 @@ export function EmployeeAttendanceDashboard() {
                     return (
                       <th key={dayIso} className="px-3 py-4 text-center">
                         <div>{h.weekday}</div>
-                        <div className="font-mono text-[10px] text-[#A3B3AC]">{h.label}</div>
+                        <div className="font-mono text-[11.5px] text-[#A3B3AC]">{h.label}</div>
                       </th>
                     );
                   })}
                 </tr>
               </thead>
-              <tbody className="divide-y divide-[#23302B]/60">
+              <tbody className="divide-y divide-[#23302B]/60 md:divide-y">
                 {filteredEmployees.map((emp) => (
                   <tr
                     key={emp.id}
@@ -500,25 +511,41 @@ export function EmployeeAttendanceDashboard() {
                     }}
                     className="cursor-pointer transition-colors hover:bg-[#1A2420]/75"
                   >
-                    <td className="px-6 py-4 font-mono text-xs font-medium text-[#4CAF7D]">
+                    <td
+                      data-label="Code"
+                      data-meta-row="true"
+                      className="px-6 py-4 font-mono text-xs font-medium text-[#4CAF7D]"
+                    >
                       {emp.employeeCode}
                     </td>
-                    <td className="px-6 py-4">
-                      <div className="flex items-center gap-3">
-                        <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#23302B] bg-[#1A2420] font-heading text-xs font-bold text-[#4CAF7D]">
-                          {getInitials(emp.fullName)}
-                        </div>
-                        <div className="min-w-0">
-                          <div className="truncate font-medium text-[#F0F5F2]">
-                            {emp.fullName}
+                    <td data-primary="true" className="px-6 py-4">
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex min-w-0 items-center gap-3">
+                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#23302B] bg-[#1A2420] font-heading text-xs font-bold text-[#4CAF7D]">
+                            {getInitials(emp.fullName)}
                           </div>
-                          <div className="truncate text-xs text-[#6E8078]">
-                            {emp.designation.title}
+                          <div className="min-w-0">
+                            <div className="truncate font-medium text-[#F0F5F2]">
+                              {emp.fullName}
+                            </div>
+                            <div className="truncate text-xs text-[#6E8078]">
+                              {emp.designation.title}
+                            </div>
                           </div>
                         </div>
+                        <ChevronRight
+                          aria-hidden="true"
+                          className="h-4 w-4 shrink-0 text-[#6E8078] md:hidden"
+                        />
                       </div>
                     </td>
-                    <td className="px-6 py-4 text-xs text-[#A3B3AC]">{emp.department.name}</td>
+                    <td
+                      data-label="Department"
+                      data-meta-row="true"
+                      className="px-6 py-4 text-xs text-[#A3B3AC]"
+                    >
+                      {emp.department.name}
+                    </td>
                     {last7Days.map((dayIso) => {
                       const rec = fiveDayLookup.get(`${emp.id}:${dayIso}`);
                       const empFirstCheckIn = firstCheckInByEmployee.get(emp.id) ?? null;
@@ -540,20 +567,42 @@ export function EmployeeAttendanceDashboard() {
                               ? 'pending'
                               : 'empty';
                       const style = ATTENDANCE_STATUS_STYLE[status];
+                      const header = formatShortDayHeader(dayIso);
 
                       return (
-                        <td key={dayIso} className="px-3 py-4 text-center">
+                        <td
+                          key={dayIso}
+                          data-day-cell="true"
+                          className="px-3 py-4 text-center"
+                        >
+                          <span className="text-[10.5px] font-semibold text-[#6E8078] uppercase md:hidden">
+                            {header.weekday.slice(0, 2)}
+                          </span>
+                          <span className="font-mono text-[10.5px] text-[#A3B3AC] md:hidden">
+                            {header.label.slice(3)}
+                          </span>
                           {status === 'empty' ? (
                             <span className="text-xs text-[#6E8078]">—</span>
                           ) : (
-                            <span
-                              className={cn(
-                                'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[11px] font-medium',
-                                style.badge,
-                              )}
-                            >
-                              {style.label}
-                            </span>
+                            <>
+                              <span
+                                title={style.label}
+                                className={cn(
+                                  'inline-flex items-center justify-center rounded-full border px-1.5 py-0.5 text-[11.5px] font-semibold md:hidden',
+                                  style.badge,
+                                )}
+                              >
+                                {MOBILE_STATUS_SHORT[status] ?? '—'}
+                              </span>
+                              <span
+                                className={cn(
+                                  'hidden items-center rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium md:inline-flex',
+                                  style.badge,
+                                )}
+                              >
+                                {style.label}
+                              </span>
+                            </>
                           )}
                         </td>
                       );
@@ -590,23 +639,23 @@ export function EmployeeAttendanceDashboard() {
               animate={{ x: 0 }}
               exit={{ x: '100%' }}
               transition={{ duration: 0.26, ease: EASE }}
-              className="relative z-10 flex h-full w-full flex-col overflow-y-auto border-l border-[#23302B] bg-[#131A17] p-6 shadow-2xl md:w-[82vw] lg:w-[66.6667vw] lg:min-w-[780px] xl:max-w-[1240px]"
+              className="relative z-10 flex h-full w-full flex-col overflow-y-auto border-l border-[#23302B] bg-[#131A17] p-4 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] shadow-2xl sm:p-6 md:w-[82vw] lg:w-[66.6667vw] lg:min-w-[780px] xl:max-w-[1240px]"
             >
-              <div className="flex items-start justify-between gap-4 border-b border-[#23302B] pb-4">
-                <div className="flex items-center gap-3.5">
-                  <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl border border-[#2E8B57]/50 bg-[#1A2420] font-heading text-base font-bold text-[#4CAF7D]">
+              <div className="flex items-start justify-between gap-3 border-b border-[#23302B] pb-4">
+                <div className="flex min-w-0 items-center gap-3">
+                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#2E8B57]/50 bg-[#1A2420] font-heading text-sm font-bold text-[#4CAF7D] sm:h-12 sm:w-12 sm:text-base">
                     {getInitials(selectedEmployee.fullName)}
                   </div>
-                  <div>
-                    <div className="flex items-center gap-2">
-                      <h2 className="font-heading text-lg font-bold text-[#F0F5F2]">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
+                      <h2 className="truncate font-heading text-base font-bold text-[#F0F5F2] sm:text-lg">
                         {selectedEmployee.fullName}
                       </h2>
-                      <span className="rounded-lg border border-[#23302B] bg-[#0B0F0E] px-2 py-0.5 font-mono text-xs text-[#4CAF7D]">
+                      <span className="shrink-0 rounded-lg border border-[#23302B] bg-[#0B0F0E] px-2 py-0.5 font-mono text-[12.5px] text-[#4CAF7D] sm:text-xs">
                         {selectedEmployee.employeeCode}
                       </span>
                     </div>
-                    <p className="text-xs text-[#A3B3AC]">
+                    <p className="mt-0.5 truncate text-xs text-[#A3B3AC]">
                       {selectedEmployee.designation.title} · {selectedEmployee.department.name}
                     </p>
                   </div>
@@ -616,7 +665,7 @@ export function EmployeeAttendanceDashboard() {
                   type="button"
                   onClick={() => setSelectedEmployee(null)}
                   aria-label="Close attendance drawer"
-                  className="rounded-xl p-1.5 text-[#A3B3AC] hover:bg-[#1A2420] hover:text-[#F0F5F2]"
+                  className="shrink-0 rounded-xl p-2 text-[#A3B3AC] hover:bg-[#1A2420] hover:text-[#F0F5F2]"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -625,7 +674,7 @@ export function EmployeeAttendanceDashboard() {
               {/* Monthly Totals */}
               <div className="mt-5 grid grid-cols-2 gap-2.5 text-center sm:grid-cols-5">
                 <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3">
-                  <span className="text-[11px] text-[#A3B3AC]">Attended</span>
+                  <span className="text-[12.5px] text-[#A3B3AC]">Attended</span>
                   <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[#4CAF7D]">
                     {isLoadingDrawer ? (
                       <span className="mx-auto inline-block h-6 w-8 animate-pulse rounded bg-[#1A2420]" />
@@ -635,7 +684,7 @@ export function EmployeeAttendanceDashboard() {
                   </p>
                 </div>
                 <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3">
-                  <span className="text-[11px] text-[#A3B3AC]">Present</span>
+                  <span className="text-[12.5px] text-[#A3B3AC]">Present</span>
                   <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[#F0F5F2]">
                     {isLoadingDrawer ? (
                       <span className="mx-auto inline-block h-6 w-8 animate-pulse rounded bg-[#1A2420]" />
@@ -645,7 +694,7 @@ export function EmployeeAttendanceDashboard() {
                   </p>
                 </div>
                 <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3">
-                  <span className="text-[11px] text-[#A3B3AC]">Late</span>
+                  <span className="text-[12.5px] text-[#A3B3AC]">Late</span>
                   <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[#F59E0B]">
                     {isLoadingDrawer ? (
                       <span className="mx-auto inline-block h-6 w-8 animate-pulse rounded bg-[#1A2420]" />
@@ -655,7 +704,7 @@ export function EmployeeAttendanceDashboard() {
                   </p>
                 </div>
                 <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3">
-                  <span className="text-[11px] text-[#A3B3AC]">Absent</span>
+                  <span className="text-[12.5px] text-[#A3B3AC]">Absent</span>
                   <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[#EF4444]">
                     {isLoadingDrawer ? (
                       <span className="mx-auto inline-block h-6 w-8 animate-pulse rounded bg-[#1A2420]" />
@@ -665,7 +714,7 @@ export function EmployeeAttendanceDashboard() {
                   </p>
                 </div>
                 <div className="col-span-2 rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3 sm:col-span-1">
-                  <span className="inline-flex items-center gap-1 text-[11px] text-[#A3B3AC]">
+                  <span className="inline-flex items-center gap-1 text-[12.5px] text-[#A3B3AC]">
                     <Timer className="h-3 w-3 text-[#4CAF7D]" />
                     Total Worked
                   </span>
@@ -702,40 +751,48 @@ export function EmployeeAttendanceDashboard() {
                 )}
               </div>
 
-              {/* Selected Day Detail */}
+              {/* Selected Day Detail (3 crisp metric cards on mobile & desktop) */}
               {drawerCalendarMap[drawerSelectedDate] && (
-                <div className="mt-4 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 px-4 py-3.5 text-xs">
-                  <div>
-                    <span className="font-mono text-[#A3B3AC]">{drawerSelectedDate}</span>
-                    <div className="mt-1 flex flex-wrap items-center gap-x-5 gap-y-1 text-[#F0F5F2]">
-                      <span>
-                        <span className="text-[#6E8078]">Check In: </span>
-                        <strong className="font-mono">
-                          {drawerCalendarMap[drawerSelectedDate].checkInTime ?? '—'}
-                        </strong>
+                <div className="mt-4 rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3.5 text-xs sm:p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-mono text-xs font-semibold text-[#A3B3AC]">
+                      {drawerSelectedDate}
+                    </span>
+                    <span
+                      className={cn(
+                        'rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium',
+                        ATTENDANCE_STATUS_STYLE[drawerCalendarMap[drawerSelectedDate].status].badge,
+                      )}
+                    >
+                      {ATTENDANCE_STATUS_STYLE[drawerCalendarMap[drawerSelectedDate].status].label}
+                    </span>
+                  </div>
+                  <div className="mt-3 grid grid-cols-3 gap-2">
+                    <div className="rounded-xl border border-[#23302B]/70 bg-[#131A17] px-2.5 py-2 text-center sm:text-left">
+                      <span className="block text-[11.5px] font-medium text-[#6E8078]">
+                        Check In:
                       </span>
-                      <span>
-                        <span className="text-[#6E8078]">Check Out: </span>
-                        <strong className="font-mono">
-                          {drawerCalendarMap[drawerSelectedDate].checkOutTime ?? '—'}
-                        </strong>
+                      <strong className="mt-0.5 block font-mono text-xs text-[#F0F5F2] sm:text-sm">
+                        {drawerCalendarMap[drawerSelectedDate].checkInTime ?? '—'}
+                      </strong>
+                    </div>
+                    <div className="rounded-xl border border-[#23302B]/70 bg-[#131A17] px-2.5 py-2 text-center sm:text-left">
+                      <span className="block text-[11.5px] font-medium text-[#6E8078]">
+                        Check Out:
                       </span>
-                      <span>
-                        <span className="text-[#6E8078]">Working Time: </span>
-                        <strong className="font-mono text-[#4CAF7D]">
-                          {drawerCalendarMap[drawerSelectedDate].workedDuration ?? '—'}
-                        </strong>
+                      <strong className="mt-0.5 block font-mono text-xs text-[#F0F5F2] sm:text-sm">
+                        {drawerCalendarMap[drawerSelectedDate].checkOutTime ?? '—'}
+                      </strong>
+                    </div>
+                    <div className="rounded-xl border border-[#23302B]/70 bg-[#131A17] px-2.5 py-2 text-center sm:text-left">
+                      <span className="block text-[11.5px] font-medium text-[#6E8078]">
+                        Working Time:
                       </span>
+                      <strong className="mt-0.5 block font-mono text-xs text-[#4CAF7D] sm:text-sm">
+                        {drawerCalendarMap[drawerSelectedDate].workedDuration ?? '—'}
+                      </strong>
                     </div>
                   </div>
-                  <span
-                    className={cn(
-                      'rounded-full border px-2.5 py-0.5 text-[11px] font-medium',
-                      ATTENDANCE_STATUS_STYLE[drawerCalendarMap[drawerSelectedDate].status].badge,
-                    )}
-                  >
-                    {ATTENDANCE_STATUS_STYLE[drawerCalendarMap[drawerSelectedDate].status].label}
-                  </span>
                 </div>
               )}
             </motion.aside>

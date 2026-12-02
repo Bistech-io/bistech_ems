@@ -204,7 +204,7 @@ export function FirstLoginPasswordModal() {
                     <KeyRound className="h-5 w-5" />
                   </div>
                   <div>
-                    <p className="text-[11px] font-semibold tracking-[0.08em] text-[#4CAF7D] uppercase">
+                    <p className="text-[12.5px] font-semibold tracking-[0.08em] text-[#4CAF7D] uppercase">
                       First Login Setup
                     </p>
                     <h2

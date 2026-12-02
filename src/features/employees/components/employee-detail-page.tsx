@@ -21,7 +21,9 @@ import {
   Unlock,
   User,
   UserCog,
+  UserMinus,
 } from 'lucide-react';
+import { BangladeshDateInput } from '@/components/ui/bangladesh-date-input';
 import {
   fetchOrgRoles,
   putDepartmentHead,
@@ -54,6 +56,8 @@ import type { TeamRoleAssignment } from './employee-profile-modal';
 import { LIVE_STATUS_STYLES } from './employees-dashboard';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+const ALPHA_NAME_RE = /^[A-Za-z\s]+$/;
+const DIGITS_ONLY_RE = /^\d+$/;
 
 const EMPLOYMENT_TYPE_LABELS: Record<EmploymentType, string> = {
   full_time: 'Full Time',
@@ -86,7 +90,7 @@ interface ReadOnlyFieldProps {
 function ReadOnlyField({ label, value, icon: Icon }: ReadOnlyFieldProps) {
   return (
     <div className="rounded-2xl border border-[#23302B]/80 bg-[#0B0F0E]/75 px-4 py-3.5">
-      <div className="flex items-center gap-2 text-[11px] font-medium text-[#6E8078]">
+      <div className="flex items-center gap-2 text-[12.5px] font-medium text-[#6E8078]">
         <Icon className="h-3.5 w-3.5 text-[#4CAF7D]" />
         <span>{label}</span>
       </div>
@@ -130,7 +134,17 @@ interface WorkDetailsForm {
   joiningDate: string;
 }
 
-export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
+export function EmployeeDetailPage({
+  employeeId,
+  backHref = '/employees',
+  backLabel = 'Back to Employees',
+  embedded = false,
+}: {
+  employeeId: string;
+  backHref?: string;
+  backLabel?: string;
+  embedded?: boolean;
+}) {
   const { user, activeRole } = useAuth();
   const canUpdate =
     activeRole === 'super_admin' ||
@@ -173,10 +187,12 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
   const [designationInput, setDesignationInput] = useState('');
   const [isSavingDesignation, setIsSavingDesignation] = useState(false);
   const [savedDesignationNotice, setSavedDesignationNotice] = useState(false);
+  const [designationError, setDesignationError] = useState<string | null>(null);
 
   const [selectedDepartmentId, setSelectedDepartmentId] = useState('');
   const [isSavingDepartment, setIsSavingDepartment] = useState(false);
   const [savedDepartmentNotice, setSavedDepartmentNotice] = useState(false);
+  const [departmentError, setDepartmentError] = useState<string | null>(null);
 
   const [selectedRoleAssignment, setSelectedRoleAssignment] =
     useState<TeamRoleAssignment>('team_member');
@@ -185,6 +201,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
   const [isSavingRole, setIsSavingRole] = useState(false);
   const [savedRoleNotice, setSavedRoleNotice] = useState(false);
   const [roleError, setRoleError] = useState<string | null>(null);
+  const [isRevokingHr, setIsRevokingHr] = useState(false);
 
   const [isTogglingFreeze, setIsTogglingFreeze] = useState(false);
   const [freezeNotice, setFreezeNotice] = useState<string | null>(null);
@@ -275,6 +292,19 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
     e.preventDefault();
     if (!employee || !canUpdate || isSavingWork) return;
 
+    const trimmedFirstName = workForm.firstName.trim();
+    const trimmedLastName = workForm.lastName.trim();
+    if (!ALPHA_NAME_RE.test(trimmedFirstName) || !ALPHA_NAME_RE.test(trimmedLastName)) {
+      setWorkError('First name and last name must contain only alphabets.');
+      return;
+    }
+
+    const trimmedPhone = workForm.phone.trim();
+    if (trimmedPhone && !DIGITS_ONLY_RE.test(trimmedPhone)) {
+      setWorkError('Work phone must contain only numbers.');
+      return;
+    }
+
     setIsSavingWork(true);
     setWorkSavedNotice(false);
     setWorkError(null);
@@ -312,6 +342,16 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
   async function handleSavePersonalDetails(e: FormEvent) {
     e.preventDefault();
     if (!employee || !canUpdate || isSavingPersonal) return;
+
+    const trimmedPersonalPhone = personalForm.personalPhone.trim();
+    const trimmedEmgPhone = personalForm.emergencyContactPhone.trim();
+    if (
+      (trimmedPersonalPhone && !DIGITS_ONLY_RE.test(trimmedPersonalPhone)) ||
+      (trimmedEmgPhone && !DIGITS_ONLY_RE.test(trimmedEmgPhone))
+    ) {
+      setPersonalError('Personal phone and emergency contact phone must contain only numbers.');
+      return;
+    }
 
     setIsSavingPersonal(true);
     setPersonalSavedNotice(false);
@@ -366,6 +406,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
 
     setIsSavingDesignation(true);
     setSavedDesignationNotice(false);
+    setDesignationError(null);
     try {
       let targetDesig = designations.find(
         (d) => d.title.toLowerCase() === trimmed.toLowerCase(),
@@ -382,6 +423,12 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
       setEmployee(updated);
       setDesignationInput(updated.designation.title);
       setSavedDesignationNotice(true);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setDesignationError(err.message || getErrorMessageForCode(err.code));
+      } else {
+        setDesignationError('Failed to update designation.');
+      }
     } finally {
       setIsSavingDesignation(false);
     }
@@ -393,6 +440,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
 
     setIsSavingDepartment(true);
     setSavedDepartmentNotice(false);
+    setDepartmentError(null);
     try {
       const updated = await updateEmployeeDesignation(employee.id, {
         departmentId: selectedDepartmentId,
@@ -400,6 +448,12 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
       setEmployee(updated);
       setSelectedDepartmentId(updated.department.id);
       setSavedDepartmentNotice(true);
+    } catch (err) {
+      if (err instanceof ApiError) {
+        setDepartmentError(err.message || getErrorMessageForCode(err.code));
+      } else {
+        setDepartmentError('Failed to update department.');
+      }
     } finally {
       setIsSavingDepartment(false);
     }
@@ -445,6 +499,34 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
       setRoleError(err instanceof Error ? err.message : 'Failed to update role');
     } finally {
       setIsSavingRole(false);
+    }
+  }
+
+  async function handleRevokeHrRole() {
+    if (!employee || !canManageRoles || isRevokingHr) return;
+    if (employee.user.id === user?.userId) return;
+
+    setIsRevokingHr(true);
+    setSavedRoleNotice(false);
+    setRoleError(null);
+    try {
+      const remaining = employee.user.roles.filter((r) => r !== 'hr_manager');
+      const nextRoles = remaining.length > 0 ? remaining : ['employee'];
+      await putUserRoles(employee.user.id, nextRoles);
+      setEmployee((prev) =>
+        prev
+          ? {
+              ...prev,
+              user: { ...prev.user, roles: nextRoles },
+            }
+          : prev,
+      );
+      setSelectedRoleAssignment(resolveInitialRoleAssignment(nextRoles));
+      setSavedRoleNotice(true);
+    } catch (err) {
+      setRoleError(err instanceof Error ? err.message : 'Failed to revoke HR role');
+    } finally {
+      setIsRevokingHr(false);
     }
   }
 
@@ -515,27 +597,29 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
       className="space-y-6 pb-8"
     >
       {/* Top Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Link
-            href="/employees"
-            className="inline-flex items-center gap-2 rounded-xl border border-[#23302B] bg-[#131A17] px-3.5 py-2 text-xs font-medium text-[#A3B3AC] transition-colors hover:border-[#4CAF7D]/40 hover:text-[#F0F5F2]"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" />
-            Back to Employees
-          </Link>
-          <h1 className="font-heading text-2xl font-bold tracking-tight text-[#F0F5F2]">
-            Employee Profile
-          </h1>
-        </div>
-
-        {!canUpdate && (
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-[#23302B] bg-[#131A17] px-3.5 py-1.5 text-xs text-[#A3B3AC]">
-            <Lock className="h-3.5 w-3.5 text-[#6E8078]" />
-            <span>Read-only view</span>
+      {!embedded && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="flex items-center gap-3">
+            <Link
+              href={backHref}
+              className="inline-flex items-center gap-2 rounded-xl border border-[#23302B] bg-[#131A17] px-3.5 py-2 text-xs font-medium text-[#A3B3AC] transition-colors hover:border-[#4CAF7D]/40 hover:text-[#F0F5F2]"
+            >
+              <ArrowLeft className="h-3.5 w-3.5" />
+              {backLabel}
+            </Link>
+            <h1 className="font-heading text-2xl font-bold tracking-tight text-[#F0F5F2]">
+              Employee Profile
+            </h1>
           </div>
-        )}
-      </div>
+
+          {!canUpdate && (
+            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#23302B] bg-[#131A17] px-3.5 py-1.5 text-xs text-[#A3B3AC]">
+              <Lock className="h-3.5 w-3.5 text-[#6E8078]" />
+              <span>Read-only view</span>
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Header Card (My Profile Style) */}
       <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-6">
@@ -627,7 +711,10 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                       required
                       value={workForm.firstName}
                       onChange={(e) => {
-                        setWorkForm((p) => ({ ...p, firstName: e.target.value }));
+                        setWorkForm((p) => ({
+                          ...p,
+                          firstName: e.target.value.replace(/[^A-Za-z\s]/g, ''),
+                        }));
                         setWorkSavedNotice(false);
                       }}
                       className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
@@ -648,7 +735,10 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                       required
                       value={workForm.lastName}
                       onChange={(e) => {
-                        setWorkForm((p) => ({ ...p, lastName: e.target.value }));
+                        setWorkForm((p) => ({
+                          ...p,
+                          lastName: e.target.value.replace(/[^A-Za-z\s]/g, ''),
+                        }));
                         setWorkSavedNotice(false);
                       }}
                       className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
@@ -687,12 +777,16 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                     <input
                       id="emp-phone"
                       type="tel"
+                      inputMode="numeric"
                       value={workForm.phone}
                       onChange={(e) => {
-                        setWorkForm((p) => ({ ...p, phone: e.target.value }));
+                        setWorkForm((p) => ({
+                          ...p,
+                          phone: e.target.value.replace(/\D/g, ''),
+                        }));
                         setWorkSavedNotice(false);
                       }}
-                      placeholder="+880..."
+                      placeholder="01XXXXXXXXX"
                       className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
                     />
                   </div>
@@ -733,15 +827,14 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                       <Calendar className="h-3.5 w-3.5 text-[#4CAF7D]" />
                       <span>Joining Date</span>
                     </label>
-                    <input
+                    <BangladeshDateInput
                       id="emp-joining-date"
-                      type="date"
                       value={workForm.joiningDate}
-                      onChange={(e) => {
-                        setWorkForm((p) => ({ ...p, joiningDate: e.target.value }));
+                      onChange={(iso) => {
+                        setWorkForm((p) => ({ ...p, joiningDate: iso }));
                         setWorkSavedNotice(false);
                       }}
-                      className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+                      className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
                     />
                   </div>
                 </div>
@@ -867,13 +960,17 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                     <input
                       id="emp-personal-phone"
                       type="tel"
+                      inputMode="numeric"
                       disabled={!canUpdate}
                       value={personalForm.personalPhone}
                       onChange={(e) => {
-                        setPersonalForm((p) => ({ ...p, personalPhone: e.target.value }));
+                        setPersonalForm((p) => ({
+                          ...p,
+                          personalPhone: e.target.value.replace(/\D/g, ''),
+                        }));
                         setPersonalSavedNotice(false);
                       }}
-                      placeholder="+880 1XXX-XXXXXX"
+                      placeholder="01XXXXXXXXX"
                       className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D] disabled:opacity-60"
                     />
                   </div>
@@ -886,16 +983,15 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                       <Calendar className="h-3.5 w-3.5 text-[#4CAF7D]" />
                       <span>Date of Birth</span>
                     </label>
-                    <input
+                    <BangladeshDateInput
                       id="emp-dob"
-                      type="date"
                       disabled={!canUpdate}
                       value={personalForm.dateOfBirth}
-                      onChange={(e) => {
-                        setPersonalForm((p) => ({ ...p, dateOfBirth: e.target.value }));
+                      onChange={(iso) => {
+                        setPersonalForm((p) => ({ ...p, dateOfBirth: iso }));
                         setPersonalSavedNotice(false);
                       }}
-                      className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D] disabled:opacity-60"
+                      className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D] disabled:opacity-60"
                     />
                   </div>
 
@@ -1002,12 +1098,13 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                     <input
                       id="emp-emergency-phone"
                       type="tel"
+                      inputMode="numeric"
                       disabled={!canUpdate}
                       value={personalForm.emergencyContactPhone}
                       onChange={(e) => {
                         setPersonalForm((p) => ({
                           ...p,
-                          emergencyContactPhone: e.target.value,
+                          emergencyContactPhone: e.target.value.replace(/\D/g, ''),
                         }));
                         setPersonalSavedNotice(false);
                       }}
@@ -1160,6 +1257,12 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                       Update
                     </button>
                   </div>
+                  {designationError && (
+                    <p className="mt-2 flex items-center gap-1.5 text-xs text-[#EF4444]">
+                      <AlertCircle className="h-3.5 w-3.5" />
+                      {designationError}
+                    </p>
+                  )}
                   {savedDesignationNotice && (
                     <p className="mt-2 flex items-center gap-1.5 text-xs text-[#4CAF7D]">
                       <CheckCircle2 className="h-3.5 w-3.5" />
@@ -1206,6 +1309,12 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                       Update
                     </button>
                   </div>
+                  {departmentError && (
+                    <p className="mt-2 flex items-center gap-1.5 text-xs text-[#EF4444]">
+                      <AlertCircle className="h-3.5 w-3.5" />
+                      {departmentError}
+                    </p>
+                  )}
                   {savedDepartmentNotice && (
                     <p className="mt-2 flex items-center gap-1.5 text-xs text-[#4CAF7D]">
                       <CheckCircle2 className="h-3.5 w-3.5" />
@@ -1254,7 +1363,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
 
               {availableCustomRoles.length > 0 && (
                 <div className="border-t border-[#23302B]/70 pt-3">
-                  <div className="mb-2 text-[11px] font-medium uppercase tracking-wider text-[#6E8078]">
+                  <div className="mb-2 text-[12.5px] font-medium uppercase tracking-wider text-[#6E8078]">
                     Custom Roles
                   </div>
                   <div className="flex flex-wrap gap-1.5">
@@ -1274,7 +1383,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                             setRoleError(null);
                           }}
                           className={cn(
-                            'rounded-lg border px-2.5 py-1 text-[11px] font-medium transition-colors',
+                            'rounded-lg border px-2.5 py-1 text-[12.5px] font-medium transition-colors',
                             active
                               ? 'border-[#38BDF8] bg-[#38BDF8]/15 text-[#38BDF8]'
                               : 'border-[#23302B] bg-[#0B0F0E] text-[#A3B3AC] hover:text-[#F0F5F2]',
@@ -1291,7 +1400,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
               <button
                 type="button"
                 onClick={handleSaveRole}
-                disabled={isSavingRole}
+                disabled={isSavingRole || isRevokingHr}
                 className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl bg-[#2E8B57] px-4 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#3A9D67] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {isSavingRole ? (
@@ -1301,6 +1410,27 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                 )}
                 Confirm Role
               </button>
+
+              {employee.user.roles.includes('hr_manager') && (
+                <button
+                  type="button"
+                  onClick={handleRevokeHrRole}
+                  disabled={isRevokingHr || isSavingRole || employee.user.id === user?.userId}
+                  title={
+                    employee.user.id === user?.userId
+                      ? 'You cannot revoke your own HR Manager role'
+                      : 'Revoke HR Manager role'
+                  }
+                  className="inline-flex h-10 w-full items-center justify-center gap-1.5 rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-4 text-xs font-semibold text-[#FCA5A5] transition-colors hover:bg-[#EF4444]/20 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  {isRevokingHr ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <UserMinus className="h-3.5 w-3.5" />
+                  )}
+                  Revoke HR Role
+                </button>
+              )}
 
               {roleError && (
                 <p className="flex items-center gap-1.5 text-xs text-[#EF4444]">
@@ -1330,7 +1460,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                     )}
                     Account Access
                   </div>
-                  <p className="mt-0.5 text-[11px] text-[#6E8078]">
+                  <p className="mt-0.5 text-[12.5px] text-[#6E8078]">
                     {isAccountFrozen
                       ? 'This account is frozen. Sign-in is blocked until unfrozen.'
                       : 'Freezing revokes active sessions and blocks sign-in.'}
@@ -1338,7 +1468,7 @@ export function EmployeeDetailPage({ employeeId }: { employeeId: string }) {
                 </div>
                 <span
                   className={cn(
-                    'rounded-full border px-2.5 py-0.5 text-[11px] font-medium',
+                    'rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium',
                     isAccountFrozen
                       ? 'border-[#EF4444]/40 bg-[#EF4444]/10 text-[#FCA5A5]'
                       : 'border-[#2E8B57]/40 bg-[#1F5C3A]/30 text-[#4CAF7D]',

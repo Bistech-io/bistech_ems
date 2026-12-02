@@ -2,10 +2,16 @@
 
 import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { AuthMeData, LoginRequest } from '@ems/contracts';
+import type {
+  AuthMeData,
+  ForgotPasswordRequest,
+  LoginRequest,
+  ResetPasswordRequest,
+  VerifyOtpRequest,
+} from '@ems/contracts';
 import { clearCsrfToken } from '@/lib/api/csrf';
 import { useAuth } from '@/providers/auth-provider';
-import { login, logout, me } from './api';
+import { forgotPassword, login, logout, me, resetPassword, verifyOtp } from './api';
 
 export const AUTH_QUERY_KEYS = {
   me: ['auth', 'me'] as const,
@@ -41,6 +47,24 @@ export function useLogoutMutation() {
       queryClient.removeQueries({ queryKey: AUTH_QUERY_KEYS.me });
       queryClient.clear();
     },
+  });
+}
+
+export function useForgotPasswordMutation() {
+  return useMutation({
+    mutationFn: (payload: ForgotPasswordRequest) => forgotPassword(payload),
+  });
+}
+
+export function useVerifyOtpMutation() {
+  return useMutation({
+    mutationFn: (payload: VerifyOtpRequest) => verifyOtp(payload),
+  });
+}
+
+export function useResetPasswordMutation() {
+  return useMutation({
+    mutationFn: (payload: ResetPasswordRequest) => resetPassword(payload),
   });
 }
 

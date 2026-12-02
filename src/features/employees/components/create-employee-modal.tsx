@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, Loader2, UserPlus, X } from 'lucide-react';
+import { BangladeshDateInput } from '@/components/ui/bangladesh-date-input';
 import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
 import { createDesignation, createEmployee } from '../api';
 import type {
@@ -14,6 +15,8 @@ import type {
 } from '../types';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
+const ALPHA_NAME_RE = /^[A-Za-z\s]+$/;
+const DIGITS_ONLY_RE = /^\d+$/;
 
 interface CreateEmployeeModalProps {
   open: boolean;
@@ -114,6 +117,30 @@ export function CreateEmployeeModal({
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     if (isSubmitting) return;
+
+    const trimmedFirstName = firstName.trim();
+    const trimmedLastName = lastName.trim();
+    if (!ALPHA_NAME_RE.test(trimmedFirstName) || !ALPHA_NAME_RE.test(trimmedLastName)) {
+      setErrorMessage('First name and last name must contain only alphabets.');
+      return;
+    }
+
+    const trimmedWorkPhone = phone.trim();
+    const trimmedPersonalPhone = personalPhone.trim();
+    const trimmedEmgPhone = emergencyContactPhone.trim();
+    if (
+      (trimmedWorkPhone && !DIGITS_ONLY_RE.test(trimmedWorkPhone)) ||
+      (trimmedPersonalPhone && !DIGITS_ONLY_RE.test(trimmedPersonalPhone)) ||
+      (trimmedEmgPhone && !DIGITS_ONLY_RE.test(trimmedEmgPhone))
+    ) {
+      setErrorMessage('Work phone, personal phone, and emergency contact phone must contain only numbers.');
+      return;
+    }
+
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(joiningDate)) {
+      setErrorMessage('Please enter a valid joining date in DD/MM/YYYY format.');
+      return;
+    }
 
     const trimmedDesignation = designationTitle.trim();
     if (!departmentId || !trimmedDesignation) {
@@ -288,7 +315,7 @@ export function CreateEmployeeModal({
                       type="text"
                       required
                       value={firstName}
-                      onChange={(e) => setFirstName(e.target.value)}
+                      onChange={(e) => setFirstName(e.target.value.replace(/[^A-Za-z\s]/g, ''))}
                       className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
                     />
                   </div>
@@ -305,7 +332,7 @@ export function CreateEmployeeModal({
                       type="text"
                       required
                       value={lastName}
-                      onChange={(e) => setLastName(e.target.value)}
+                      onChange={(e) => setLastName(e.target.value.replace(/[^A-Za-z\s]/g, ''))}
                       className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
                     />
                   </div>
@@ -337,9 +364,11 @@ export function CreateEmployeeModal({
                     <input
                       id="emp-phone"
                       type="tel"
+                      inputMode="numeric"
                       value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+                      onChange={(e) => setPhone(e.target.value.replace(/\D/g, ''))}
+                      placeholder="01XXXXXXXXX"
+                      className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
                     />
                   </div>
 
@@ -429,7 +458,7 @@ export function CreateEmployeeModal({
                         <option key={d.id} value={d.title} />
                       ))}
                     </datalist>
-                    <p className="mt-1 text-[11px] text-[#6E8078]">
+                    <p className="mt-1 text-[12.5px] text-[#6E8078]">
                       Pick an existing title or type a new one to create it.
                     </p>
                   </div>
@@ -461,13 +490,12 @@ export function CreateEmployeeModal({
                     >
                       Joining Date *
                     </label>
-                    <input
+                    <BangladeshDateInput
                       id="emp-joining-date"
-                      type="date"
                       required
                       value={joiningDate}
-                      onChange={(e) => setJoiningDate(e.target.value)}
-                      className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+                      onChange={setJoiningDate}
+                      className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
                     />
                   </div>
                 </div>
@@ -486,12 +514,11 @@ export function CreateEmployeeModal({
                     >
                       Date of Birth
                     </label>
-                    <input
+                    <BangladeshDateInput
                       id="emp-dob"
-                      type="date"
                       value={dateOfBirth}
-                      onChange={(e) => setDateOfBirth(e.target.value)}
-                      className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+                      onChange={setDateOfBirth}
+                      className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
                     />
                   </div>
 
@@ -521,9 +548,11 @@ export function CreateEmployeeModal({
                     <input
                       id="emp-personal-phone"
                       type="tel"
+                      inputMode="numeric"
                       value={personalPhone}
-                      onChange={(e) => setPersonalPhone(e.target.value)}
-                      className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+                      onChange={(e) => setPersonalPhone(e.target.value.replace(/\D/g, ''))}
+                      placeholder="01XXXXXXXXX"
+                      className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
                     />
                   </div>
 
@@ -585,9 +614,11 @@ export function CreateEmployeeModal({
                     <input
                       id="emp-emg-phone"
                       type="tel"
+                      inputMode="numeric"
                       value={emergencyContactPhone}
-                      onChange={(e) => setEmergencyContactPhone(e.target.value)}
-                      className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+                      onChange={(e) => setEmergencyContactPhone(e.target.value.replace(/\D/g, ''))}
+                      placeholder="01XXXXXXXXX"
+                      className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
                     />
                   </div>
 

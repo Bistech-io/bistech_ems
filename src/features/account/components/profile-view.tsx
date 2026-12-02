@@ -24,6 +24,7 @@ import {
   Trash2,
   User,
 } from 'lucide-react';
+import { BangladeshDateInput } from '@/components/ui/bangladesh-date-input';
 import {
   fetchMyProfile,
   updateMyProfile,
@@ -78,7 +79,7 @@ interface ReadOnlyFieldProps {
 function ReadOnlyField({ label, value, icon: Icon }: ReadOnlyFieldProps) {
   return (
     <div className="rounded-2xl border border-[#23302B]/80 bg-[#0B0F0E]/75 px-4 py-3.5">
-      <div className="flex items-center gap-2 text-[11px] font-medium text-[#6E8078]">
+      <div className="flex items-center gap-2 text-[12.5px] font-medium text-[#6E8078]">
         <Icon className="h-3.5 w-3.5 text-[#4CAF7D]" />
         <span>{label}</span>
       </div>
@@ -706,15 +707,14 @@ export function ProfileView() {
                     <Calendar className="h-3.5 w-3.5 text-[#4CAF7D]" />
                     <span>Date of Birth</span>
                   </label>
-                  <input
+                  <BangladeshDateInput
                     id="personal-dob"
-                    type="date"
                     value={personalDetails.dateOfBirth}
-                    onChange={(e) => {
-                      setPersonalDetails((p) => ({ ...p, dateOfBirth: e.target.value }));
+                    onChange={(iso) => {
+                      setPersonalDetails((p) => ({ ...p, dateOfBirth: iso }));
                       setPersonalSavedNotice(false);
                     }}
-                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
                   />
                 </div>
 
@@ -982,7 +982,7 @@ export function ProfileView() {
                 </div>
               </div>
 
-              <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 px-3.5 py-2.5 text-[11px] text-[#A3B3AC]">
+              <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 px-3.5 py-2.5 text-[12.5px] text-[#A3B3AC]">
                 Must be at least 8 characters and cannot contain your name or email.
               </div>
 
