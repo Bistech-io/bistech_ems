@@ -21,6 +21,11 @@ import {
   fetchMyAttendanceBoard,
   fetchOrganizationSettings,
 } from '@/features/attendance/api';
+import { EmployeeAvatar } from '@/components/ui/employee-avatar';
+import {
+  resolveEmployeeAvatarUrl,
+  useEmployeeAvatars,
+} from '@/features/account/lib/use-employee-avatars';
 import type { OrganizationShiftSettings } from '@/features/attendance/types';
 import {
   fetchDesignations,
@@ -57,13 +62,6 @@ import {
 type LeadershipTab = 'all' | 'hr' | 'heads';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'BT';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
 
 function format24hTo12h(hhmm: string): string {
   const [hStr, mStr] = hhmm.split(':');
@@ -121,6 +119,7 @@ function buildFallbackEmployeeProfile(
 
 export function LeadershipDashboard() {
   const router = useRouter();
+  const avatars = useEmployeeAvatars();
   const { user, session, activeRole } = useAuth();
   const currentUserId = session?.user.id ?? user?.userId ?? '';
   const currentEmployeeId = session?.employeeId ?? null;
@@ -962,11 +961,10 @@ export function LeadershipDashboard() {
                 <div className="overflow-x-auto">
                   <table className="mobile-card-table w-full table-fixed text-left text-sm">
                     <thead>
-                      <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[11px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
-                        <th className="w-28 px-6 py-3.5">Code</th>
-                        <th className="w-[38%] px-6 py-3.5">HR Manager</th>
-                        <th className="w-[24%] px-6 py-3.5">Department</th>
-                        <th className="w-36 px-6 py-3.5">Attendance</th>
+                      <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[12.5px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
+                        <th className="w-[46%] px-6 py-3.5">HR Manager</th>
+                        <th className="w-[30%] px-6 py-3.5">Department</th>
+                        <th className="w-40 px-6 py-3.5">Attendance</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-[#23302B]/60 md:divide-y">
@@ -977,6 +975,7 @@ export function LeadershipDashboard() {
                           hrUser.employee?.employmentStatus ?? 'active',
                         );
                         const statusStyle = LIVE_STATUS_STYLES[liveStatus];
+                        const avatarUrl = resolveEmployeeAvatarUrl(avatars, hrUser.id, empId);
 
                         return (
                           <tr
@@ -990,17 +989,13 @@ export function LeadershipDashboard() {
                             }}
                             className="cursor-pointer transition-colors hover:bg-[#1A2420]/75"
                           >
-                            <td
-                              data-label="Code"
-                              className="px-6 py-4 font-mono text-xs font-medium text-[#4CAF7D]"
-                            >
-                              {hrUser.employee?.employeeCode ?? '—'}
-                            </td>
                             <td data-primary="true" className="px-6 py-4">
                               <div className="flex items-center gap-3">
-                                <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#23302B] bg-[#1A2420] font-heading text-xs font-bold text-[#4CAF7D]">
-                                  {getInitials(hrUser.displayName)}
-                                </div>
+                                <EmployeeAvatar
+                                  name={hrUser.displayName}
+                                  avatarUrl={avatarUrl}
+                                  size="md"
+                                />
                                 <div className="min-w-0">
                                   <div className="truncate font-medium text-[#F0F5F2]">
                                     {hrUser.displayName}
@@ -1058,10 +1053,9 @@ export function LeadershipDashboard() {
                 <div className="overflow-x-auto">
                   <table className="mobile-card-table w-full table-fixed text-left text-sm">
                     <thead>
-                      <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[11px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
-                        <th className="w-[28%] px-6 py-3.5">Department</th>
-                        <th className="w-28 px-6 py-3.5">Code</th>
-                        <th className="w-[32%] px-6 py-3.5">Department Head</th>
+                      <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[12.5px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
+                        <th className="w-[32%] px-6 py-3.5">Department</th>
+                        <th className="w-[38%] px-6 py-3.5">Department Head</th>
                         <th className="w-40 px-6 py-3.5">Attendance Status</th>
                         <th className="w-28 px-6 py-3.5 text-right">Members</th>
                       </tr>
@@ -1079,15 +1073,16 @@ export function LeadershipDashboard() {
                           dept.headEmployee?.name ??
                           linkedHeadUser?.displayName ??
                           null;
-                        const headCode =
-                          fullHeadEmp?.employeeCode ??
-                          dept.headEmployee?.employeeCode ??
-                          linkedHeadUser?.employee?.employeeCode ??
-                          null;
                         const headDesignation =
                           fullHeadEmp?.designation.title ??
                           linkedHeadUser?.employee?.designation?.title ??
                           'Department Head';
+                        const headAvatarUrl = resolveEmployeeAvatarUrl(
+                          avatars,
+                          fullHeadEmp?.user?.id,
+                          linkedHeadUser?.id,
+                          headEmpId,
+                        );
 
                         const liveStatus = headEmpId
                           ? deriveLiveStatus(
@@ -1112,19 +1107,14 @@ export function LeadershipDashboard() {
                               </div>
                             </td>
 
-                            <td
-                              data-label="Code"
-                              className="px-6 py-4 font-mono text-xs font-medium text-[#4CAF7D]"
-                            >
-                              {headCode ?? '—'}
-                            </td>
-
                             <td data-label="Department Head" className="px-6 py-4">
                               {headName ? (
                                 <div className="flex items-center gap-2.5 text-left">
-                                  <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#23302B] bg-[#1A2420] font-heading text-xs font-bold text-[#4CAF7D] md:h-9 md:w-9">
-                                    {getInitials(headName)}
-                                  </div>
+                                  <EmployeeAvatar
+                                    name={headName}
+                                    avatarUrl={headAvatarUrl}
+                                    size="sm"
+                                  />
                                   <div className="min-w-0">
                                     <div className="truncate font-medium text-[#F0F5F2]">
                                       {headName}

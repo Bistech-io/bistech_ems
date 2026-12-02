@@ -31,6 +31,7 @@ import {
   updateMyProfile,
   type EmployeeProfileData,
 } from '@/features/account/api';
+import { invalidateEmployeeAvatarsCache } from '@/features/account/lib/use-employee-avatars';
 import {
   fetchOrganizationSettings,
   type OrganizationShiftSettings,
@@ -311,6 +312,7 @@ export function ProfileView() {
       }
 
       setAvatarSaved(true);
+      invalidateEmployeeAvatarsCache({ userId: user?.userId, url: data.url });
     } catch (err) {
       setAvatarError(
         err instanceof Error ? err.message : 'Upload failed. Please try again.',
@@ -341,6 +343,7 @@ export function ProfileView() {
     } catch {
       // Ignore
     }
+    invalidateEmployeeAvatarsCache({ userId: user?.userId, url: null });
 
     if (pidToDelete) {
       try {
