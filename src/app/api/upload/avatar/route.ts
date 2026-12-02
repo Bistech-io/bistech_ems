@@ -8,10 +8,45 @@ import {
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
+const AVATAR_PREFIX = 'bistech_ems/avatars/avatar_';
 
 export async function GET(request: NextRequest) {
   try {
     const { searchParams } = new URL(request.url);
+    const scope = searchParams.get('scope')?.trim();
+
+    if (scope === 'all') {
+      try {
+        const assets = await listCloudinaryAssets('bistech_ems/avatars', 500);
+        const avatars: Record<string, string> = {};
+        for (const asset of assets) {
+          if (!asset.publicId || !asset.url) continue;
+          if (asset.publicId.startsWith(AVATAR_PREFIX)) {
+            const cleanId = asset.publicId.slice(AVATAR_PREFIX.length);
+            if (cleanId) {
+              avatars[cleanId] = asset.url;
+            }
+          }
+        }
+        return NextResponse.json(
+          {
+            success: true,
+            avatars,
+          },
+          {
+            headers: {
+              'Cache-Control': 'private, max-age=60',
+            },
+          },
+        );
+      } catch {
+        return NextResponse.json({
+          success: true,
+          avatars: {},
+        });
+      }
+    }
+
     const userId = searchParams.get('userId')?.trim();
 
     if (!userId) {

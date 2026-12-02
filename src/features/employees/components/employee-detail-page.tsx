@@ -24,6 +24,11 @@ import {
   UserMinus,
 } from 'lucide-react';
 import { BangladeshDateInput } from '@/components/ui/bangladesh-date-input';
+import { EmployeeAvatar } from '@/components/ui/employee-avatar';
+import {
+  resolveEmployeeAvatarUrl,
+  useEmployeeAvatars,
+} from '@/features/account/lib/use-employee-avatars';
 import {
   fetchOrgRoles,
   putDepartmentHead,
@@ -65,13 +70,6 @@ const EMPLOYMENT_TYPE_LABELS: Record<EmploymentType, string> = {
   contract: 'Contract',
   intern: 'Intern',
 };
-
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'BT';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
 
 function resolveInitialRoleAssignment(roles: string[]): TeamRoleAssignment {
   if (roles.includes('hr_manager')) return 'hr_manager';
@@ -145,6 +143,7 @@ export function EmployeeDetailPage({
   backLabel?: string;
   embedded?: boolean;
 }) {
+  const avatars = useEmployeeAvatars();
   const { user, activeRole } = useAuth();
   const canUpdate =
     activeRole === 'super_admin' ||
@@ -625,9 +624,12 @@ export function EmployeeDetailPage({
       <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-6">
         <div className="flex flex-wrap items-center justify-between gap-5">
           <div className="flex items-center gap-5">
-            <div className="flex h-20 w-20 shrink-0 items-center justify-center rounded-2xl border border-[#2E8B57]/40 bg-[#1F5C3A]/30 font-heading text-2xl font-bold text-[#4CAF7D]">
-              {getInitials(employee.fullName)}
-            </div>
+            <EmployeeAvatar
+              name={employee.fullName}
+              avatarUrl={resolveEmployeeAvatarUrl(avatars, employee.user.id, employee.id)}
+              size="xl"
+              className="border-[#2E8B57]/40 bg-[#1F5C3A]/30"
+            />
             <div>
               <div className="flex flex-wrap items-center gap-2.5">
                 <h2 className="font-heading text-2xl font-bold text-[#F0F5F2]">
