@@ -10,6 +10,8 @@ import {
   refreshResponseSchema,
   resetPasswordRequestSchema,
   resetPasswordResponseSchema,
+  verifyOtpRequestSchema,
+  verifyOtpResponseSchema,
   changePasswordRequestSchema,
   changePasswordResponseSchema,
   type AuthMeData,
@@ -238,8 +240,48 @@ export const authHandlers = [
 
     const payload = forgotPasswordResponseSchema.parse({
       success: true,
-      message: 'Password reset link has been sent to your email address.',
+      message: 'A 6-digit verification code has been sent to your email address.',
       data: null,
+      meta: null,
+    });
+
+    return HttpResponse.json(payload, { status: 200 });
+  }),
+
+  http.post('/api/v1/auth/verify-otp', async ({ request }) => {
+    const body = await request.json().catch(() => null);
+    const parsedReq = verifyOtpRequestSchema.safeParse(body);
+
+    if (!parsedReq.success) {
+      return HttpResponse.json(
+        buildErrorEnvelope('VALIDATION_ERROR', 'Validation failed', [
+          { field: 'otp', message: 'Enter the 6-digit verification code' },
+        ]),
+        { status: ERROR_CODE_HTTP_STATUS.VALIDATION_ERROR },
+      );
+    }
+
+    if (parsedReq.data.otp === '000000') {
+      return HttpResponse.json(
+        buildErrorEnvelope(
+          'OTP_INVALID',
+          'Invalid 6-digit verification code. You have 4 attempts remaining.',
+        ),
+        { status: ERROR_CODE_HTTP_STATUS.OTP_INVALID },
+      );
+    }
+
+    if (parsedReq.data.otp === '999999') {
+      return HttpResponse.json(
+        buildErrorEnvelope('OTP_INVALID', 'Verification code has expired. Please request a new code.'),
+        { status: ERROR_CODE_HTTP_STATUS.OTP_INVALID },
+      );
+    }
+
+    const payload = verifyOtpResponseSchema.parse({
+      success: true,
+      message: 'OTP verified successfully',
+      data: { resetToken: 'mock-verified-reset-token' },
       meta: null,
     });
 

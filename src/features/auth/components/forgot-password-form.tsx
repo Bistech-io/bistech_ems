@@ -2,9 +2,10 @@
 
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react';
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'framer-motion';
-import { AlertCircle, ArrowLeft, CheckCircle2, Loader2, Mail, User } from 'lucide-react';
+import { AlertCircle, ArrowLeft, Loader2, Mail, User } from 'lucide-react';
 import { useForm } from 'react-hook-form';
 import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
 import { useForgotPasswordMutation } from '../hooks';
@@ -26,10 +27,10 @@ interface ForgotPasswordFormProps {
 }
 
 export function ForgotPasswordForm({ initialUsername }: ForgotPasswordFormProps) {
+  const router = useRouter();
   const forgotPasswordMutation = useForgotPasswordMutation();
 
   const [formError, setFormError] = useState<string | null>(null);
-  const [submittedMessage, setSubmittedMessage] = useState<string | null>(null);
   const errorBannerRef = useRef<HTMLDivElement>(null);
 
   const {
@@ -38,7 +39,6 @@ export function ForgotPasswordForm({ initialUsername }: ForgotPasswordFormProps)
     setValue,
     setError,
     setFocus,
-    reset,
     formState: { errors, isSubmitting },
   } = useForm<ForgotPasswordRequest>({
     resolver: zodResolver(forgotPasswordRequestSchema),
@@ -83,13 +83,16 @@ export function ForgotPasswordForm({ initialUsername }: ForgotPasswordFormProps)
   async function onSubmit(values: ForgotPasswordRequest) {
     setFormError(null);
 
+    const cleanUsername = values.username.trim();
+    const cleanEmail = values.email.trim();
+
     try {
-      const message = await forgotPasswordMutation.mutateAsync({
-        username: values.username.trim(),
-        email: values.email.trim(),
+      await forgotPasswordMutation.mutateAsync({
+        username: cleanUsername,
+        email: cleanEmail,
       });
-      setSubmittedMessage(
-        message || 'Password reset link has been sent to your email address.',
+      router.push(
+        `/verify-otp?username=${encodeURIComponent(cleanUsername)}&email=${encodeURIComponent(cleanEmail)}`,
       );
     } catch (err) {
       if (err instanceof ApiError) {
@@ -115,52 +118,6 @@ export function ForgotPasswordForm({ initialUsername }: ForgotPasswordFormProps)
     }
   }
 
-  if (submittedMessage) {
-    return (
-      <motion.div
-        initial={{ opacity: 0, y: 8 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-        className="space-y-5"
-      >
-        <div
-          role="status"
-          className="flex items-start gap-3 rounded-2xl border border-[#2E8B57]/45 bg-[#1F5C3A]/25 px-4 py-3.5 text-xs leading-relaxed text-[#D8E5DF]"
-        >
-          <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-[#4CAF7D]" />
-          <div className="space-y-1">
-            <p className="font-medium text-[#F0F5F2]">{submittedMessage}</p>
-            <p className="text-[#A3B3AC]">
-              Check your inbox and spam folder. The link will expire in 15 minutes.
-            </p>
-          </div>
-        </div>
-
-        <div className="flex flex-col gap-2.5 pt-1">
-          <Link
-            href="/login"
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#3CA36E] px-5 text-sm font-semibold text-[#0B0F0E] shadow-[0_10px_28px_-6px_rgba(60,163,110,0.6)] transition-colors hover:bg-[#4CAF7D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]"
-          >
-            <ArrowLeft className="h-4 w-4" />
-            <span>Back to sign in</span>
-          </Link>
-
-          <button
-            type="button"
-            onClick={() => {
-              const keptUsername = initialUsername?.trim() || readStoredUsername();
-              setSubmittedMessage(null);
-              reset({ username: keptUsername, email: '' });
-            }}
-            className="flex h-10 w-full items-center justify-center rounded-xl text-xs font-medium text-[#A3B3AC] transition-colors hover:text-[#F0F5F2] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]"
-          >
-            Try another account
-          </button>
-        </div>
-      </motion.div>
-    );
-  }
-
   return (
     <motion.form
       onSubmit={handleSubmit(onSubmit)}
@@ -171,7 +128,7 @@ export function ForgotPasswordForm({ initialUsername }: ForgotPasswordFormProps)
       className="space-y-5"
     >
       <p className="text-xs leading-relaxed text-[#A3B3AC]">
-        Enter your username and registered work email address to receive a password reset link.
+        Enter your username and registered work email address to receive a 6-digit verification code.
       </p>
 
       {formError && (
@@ -250,10 +207,10 @@ export function ForgotPasswordForm({ initialUsername }: ForgotPasswordFormProps)
           {isBusy ? (
             <>
               <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Sending reset link...</span>
+              <span>Sending OTP...</span>
             </>
           ) : (
-            <span>Send reset link</span>
+            <span>Send 6-digit OTP</span>
           )}
         </button>
 

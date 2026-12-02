@@ -7,6 +7,9 @@ function resolveHeading(pathname: string | null): string {
   if (pathname?.startsWith('/forgot-password')) {
     return 'Reset your password';
   }
+  if (pathname?.startsWith('/verify-otp')) {
+    return 'Enter verification code';
+  }
   if (pathname?.startsWith('/reset-password')) {
     return 'Create a new password';
   }
