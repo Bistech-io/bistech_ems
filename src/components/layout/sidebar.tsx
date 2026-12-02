@@ -482,18 +482,34 @@ export function Sidebar() {
 
   return (
     <>
-      {/* Desktop Sticky Floating Pill Sidebar */}
-      <motion.aside
-        aria-label="Sidebar"
-        onMouseEnter={() => setIsHovered(true)}
-        onMouseLeave={() => setIsHovered(false)}
+      {/* Desktop Sticky Floating Pill Sidebar:
+          - Unpinned: layout spacer stays at COLLAPSED_WIDTH so hover-expanding overlays on top of page content without shrinking it.
+          - Pinned/Locked: layout spacer expands to EXPANDED_WIDTH so page content sits cleanly beside the locked sidebar. */}
+      <motion.div
+        data-testid="desktop-sidebar-spacer"
+        data-pinned={isPinned ? 'true' : 'false'}
         initial={false}
-        animate={{ width: isExpanded ? EXPANDED_WIDTH : COLLAPSED_WIDTH }}
+        animate={{ width: isPinned ? EXPANDED_WIDTH : COLLAPSED_WIDTH }}
         transition={{ duration: SIDEBAR_WIDTH_DURATION, ease: SIDEBAR_EASE }}
-        className="sticky top-4 z-40 hidden h-[calc(100vh-2rem)] shrink-0 rounded-[2rem] border border-[#23302B] bg-[#131A17]/95 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)] backdrop-blur-md md:block"
+        className="sticky top-4 z-40 hidden h-[calc(100vh-2rem)] shrink-0 overflow-visible md:block"
       >
-        {renderSidebarBody(isExpanded)}
-      </motion.aside>
+        <motion.aside
+          aria-label="Sidebar"
+          data-expanded={isExpanded ? 'true' : 'false'}
+          data-overlay={isHovered && !isPinned ? 'true' : 'false'}
+          onMouseEnter={() => setIsHovered(true)}
+          onMouseLeave={() => setIsHovered(false)}
+          initial={false}
+          animate={{ width: isExpanded ? EXPANDED_WIDTH : COLLAPSED_WIDTH }}
+          transition={{ duration: SIDEBAR_WIDTH_DURATION, ease: SIDEBAR_EASE }}
+          className={cn(
+            'sidebar-overlay-panel absolute top-0 left-0 h-full rounded-[2rem] border border-[#23302B] bg-[#131A17]/95 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)] backdrop-blur-md',
+            isHovered && !isPinned && 'sidebar-overlay-elevated',
+          )}
+        >
+          {renderSidebarBody(isExpanded)}
+        </motion.aside>
+      </motion.div>
 
       {/* Mobile Floating Instagram-Style Notched Bottom Navbar (hidden when sidebar drawer opens) */}
       <MobileBottomNav

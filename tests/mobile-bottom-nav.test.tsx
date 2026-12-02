@@ -254,4 +254,42 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
     expect(tasksLink).toHaveAttribute('aria-current', 'page');
     expect(boardLink).not.toHaveAttribute('aria-current', 'page');
   });
+
+  it('overlays desktop sidebar on top of content on hover without shrinking page, and docks when pinned', async () => {
+    render(<Sidebar />);
+
+    const spacer = screen.getByTestId('desktop-sidebar-spacer');
+    const aside = screen.getByLabelText(/^Sidebar$/i);
+
+    // Initially collapsed and unpinned
+    expect(spacer).toHaveAttribute('data-pinned', 'false');
+    expect(aside).toHaveAttribute('data-expanded', 'false');
+    expect(aside).toHaveAttribute('data-overlay', 'false');
+
+    // Hovering expands the floating panel in overlay mode while keeping layout spacer unpinned
+    fireEvent.mouseEnter(aside);
+    expect(aside).toHaveAttribute('data-expanded', 'true');
+    expect(aside).toHaveAttribute('data-overlay', 'true');
+    expect(spacer).toHaveAttribute('data-pinned', 'false');
+
+    // Clicking Pin locks the sidebar open and switches layout spacer to pinned (docked) mode
+    const pinButton = await within(aside).findByRole('button', {
+      name: /Pin sidebar open/i,
+    });
+    fireEvent.click(pinButton);
+    expect(spacer).toHaveAttribute('data-pinned', 'true');
+    expect(aside).toHaveAttribute('data-expanded', 'true');
+    expect(aside).toHaveAttribute('data-overlay', 'false');
+
+    // Moving mouse away while pinned keeps sidebar expanded and docked
+    fireEvent.mouseLeave(aside);
+    expect(spacer).toHaveAttribute('data-pinned', 'true');
+    expect(aside).toHaveAttribute('data-expanded', 'true');
+
+    // Unpinning returns to collapsed unpinned layout
+    const unpinButton = within(aside).getByRole('button', { name: /Unpin sidebar/i });
+    fireEvent.click(unpinButton);
+    expect(spacer).toHaveAttribute('data-pinned', 'false');
+    expect(aside).toHaveAttribute('data-expanded', 'false');
+  });
 });
