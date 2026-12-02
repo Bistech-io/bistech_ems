@@ -37,7 +37,7 @@ import {
   type OrganizationShiftSettings,
 } from '@/features/attendance/api';
 import { changePassword } from '@/features/auth/api';
-import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
+import { formatApiErrorMessage } from '@/lib/api/errors';
 import { getRoleLabel } from '@/lib/auth/permissions';
 import { useAuth } from '@/providers/auth-provider';
 
@@ -415,11 +415,9 @@ export function ProfileView() {
       setIsEditingPersonal(false);
       setPersonalSavedNotice(true);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setPersonalError(err.message || getErrorMessageForCode(err.code));
-      } else {
-        setPersonalError('Failed to save personal details. Please try again.');
-      }
+      setPersonalError(
+        formatApiErrorMessage(err, 'Failed to save personal details. Please try again.'),
+      );
     } finally {
       setIsSavingPersonal(false);
     }
@@ -471,11 +469,9 @@ export function ProfileView() {
       setConfirmPassword('');
       setPasswordSuccess('Password updated successfully.');
     } catch (err) {
-      if (err instanceof ApiError) {
-        setPasswordError(err.message || getErrorMessageForCode(err.code));
-      } else {
-        setPasswordError('Failed to update password. Please try again.');
-      }
+      setPasswordError(
+        formatApiErrorMessage(err, 'Failed to update password. Please try again.'),
+      );
     } finally {
       setIsUpdatingPassword(false);
     }

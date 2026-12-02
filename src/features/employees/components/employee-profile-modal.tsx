@@ -25,7 +25,7 @@ import {
   useEmployeeAvatars,
 } from '@/features/account/lib/use-employee-avatars';
 import { can, getRoleLabel, isCustomRoleName } from '@/lib/auth/permissions';
-import { ApiError } from '@/lib/api/errors';
+import { ApiError, formatApiErrorMessage } from '@/lib/api/errors';
 import { useRegisterRightDrawer } from '@/lib/ui/right-drawer';
 import { cn } from '@/lib/utils';
 import { useOptionalAuth } from '@/providers/auth-provider';
@@ -289,10 +289,10 @@ export function EmployeeProfileModal({
         setRoleError('Only Super Admin can change manager role assignments.');
       } else if (err instanceof ApiError && err.code === 'SELF_MODIFICATION_NOT_ALLOWED') {
         setRoleError('You cannot modify your own role assignment.');
-      } else if (err instanceof ApiError) {
-        setRoleError(err.message || 'Failed to update role assignment.');
       } else {
-        setRoleError('Failed to update role assignment. Please try again.');
+        setRoleError(
+          formatApiErrorMessage(err, 'Failed to update role assignment. Please try again.'),
+        );
       }
     } finally {
       setIsSavingRole(false);
@@ -830,9 +830,7 @@ export function EmployeeProfileModal({
                         setConfirmFreezeModal(null);
                       } catch (err) {
                         setFreezeError(
-                          err instanceof ApiError
-                            ? err.message
-                            : 'Failed to update account status.',
+                          formatApiErrorMessage(err, 'Failed to update account status.'),
                         );
                         setConfirmFreezeModal(null);
                       } finally {

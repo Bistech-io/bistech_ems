@@ -10,7 +10,7 @@ import {
   StickyNote,
   X,
 } from 'lucide-react';
-import { ApiError } from '@/lib/api/errors';
+import { formatApiErrorMessage } from '@/lib/api/errors';
 import { cn } from '@/lib/utils';
 import { createBoardPost } from '../api';
 import {
@@ -109,11 +109,9 @@ export function CreateBoardPostModal({
       onPostCreated(created);
       resetAndClose();
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message || 'Could not post to the board.');
-      } else {
-        setErrorMessage('Could not post to the board. Please try again.');
-      }
+      setErrorMessage(
+        formatApiErrorMessage(err, 'Could not post to the board. Please try again.'),
+      );
     } finally {
       setIsSubmitting(false);
     }

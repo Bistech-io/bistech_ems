@@ -20,7 +20,7 @@ import {
   Mail,
   RotateCcw,
 } from 'lucide-react';
-import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
+import { formatApiErrorMessage, getErrorMessageForCode } from '@/lib/api/errors';
 import { useForgotPasswordMutation, useVerifyOtpMutation } from '../hooks';
 import { verifyOtpRequestSchema } from '../schemas';
 
@@ -175,11 +175,7 @@ export function VerifyOtpForm({ initialUsername, initialEmail }: VerifyOtpFormPr
       setStatusMessage(msg || 'A new 6-digit verification code has been sent to your email.');
       inputRefs.current[0]?.focus();
     } catch (err) {
-      if (err instanceof ApiError) {
-        setFormError(err.message || getErrorMessageForCode(err.code));
-        return;
-      }
-      setFormError(getErrorMessageForCode('INTERNAL_ERROR'));
+      setFormError(formatApiErrorMessage(err, getErrorMessageForCode('INTERNAL_ERROR')));
     }
   }
 
@@ -213,11 +209,7 @@ export function VerifyOtpForm({ initialUsername, initialEmail }: VerifyOtpFormPr
       const result = await verifyOtpMutation.mutateAsync(parsed.data);
       router.push(`/reset-password?token=${encodeURIComponent(result.resetToken)}`);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setFormError(err.message || getErrorMessageForCode(err.code));
-        return;
-      }
-      setFormError(getErrorMessageForCode('INTERNAL_ERROR'));
+      setFormError(formatApiErrorMessage(err, getErrorMessageForCode('INTERNAL_ERROR')));
     }
   }
 
