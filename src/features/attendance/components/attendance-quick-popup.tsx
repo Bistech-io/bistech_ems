@@ -268,8 +268,10 @@ export function AttendanceQuickPopup() {
         setIsSubmitting(true);
 
         try {
+            let updatedRecord: Awaited<ReturnType<typeof postCheckIn>>;
             if (activeMode === "check-in") {
                 const record = await postCheckIn();
+                updatedRecord = record;
                 const timeLabel =
                     formatTimeShort(record.checkInAt, timezone) ??
                     formattedTime;
@@ -290,6 +292,7 @@ export function AttendanceQuickPopup() {
                 setSuccessInfo({ mode: "check-in", timeLabel });
             } else {
                 const record = await postCheckOut();
+                updatedRecord = record;
                 const timeLabel =
                     formatTimeShort(
                         record.checkOutAt ?? new Date().toISOString(),
@@ -311,7 +314,11 @@ export function AttendanceQuickPopup() {
                 setSuccessInfo({ mode: "check-out", timeLabel });
             }
 
-            window.dispatchEvent(new CustomEvent("ems:attendance-checked-in"));
+            window.dispatchEvent(
+                new CustomEvent("ems:attendance-checked-in", {
+                    detail: { mode: activeMode, record: updatedRecord },
+                }),
+            );
 
             if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
             closeTimerRef.current = setTimeout(() => {

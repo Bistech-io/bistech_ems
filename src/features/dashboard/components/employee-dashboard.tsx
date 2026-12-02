@@ -188,49 +188,106 @@ export function EmployeeDashboard() {
       if (!cancelled && !settled) setIsLoading(true);
     }, 0);
 
-    fetchDashboardSummary()
-      .then((res) => {
-        if (!cancelled) {
-          setSummary(res);
-          if (res.company?.workStart) {
-            setShiftSettings({
-              workStart: res.company.workStart,
-              workEnd: res.company.workEnd,
-              graceMinutes: res.company.graceMinutes,
-              timezone: res.company.timezone,
-            });
-          } else if (res.hr?.workStart) {
-            setShiftSettings({
-              workStart: res.hr.workStart,
-              workEnd: res.hr.workEnd,
-              graceMinutes: res.hr.graceMinutes,
-              timezone: res.hr.timezone,
-            });
-          } else if (res.me?.employee?.workStart) {
-            setShiftSettings({
-              workStart: res.me.employee.workStart,
-              workEnd: res.me.employee.workEnd,
-              graceMinutes: res.me.employee.graceMinutes,
-              timezone: res.me.employee.timezone,
-            });
+    const applySummaryResponse = (res: SummaryDashboardData) => {
+      if (cancelled) return;
+      setSummary(res);
+      if (res.company?.workStart) {
+        setShiftSettings({
+          workStart: res.company.workStart,
+          workEnd: res.company.workEnd,
+          graceMinutes: res.company.graceMinutes,
+          timezone: res.company.timezone,
+        });
+      } else if (res.hr?.workStart) {
+        setShiftSettings({
+          workStart: res.hr.workStart,
+          workEnd: res.hr.workEnd,
+          graceMinutes: res.hr.graceMinutes,
+          timezone: res.hr.timezone,
+        });
+      } else if (res.me?.employee?.workStart) {
+        setShiftSettings({
+          workStart: res.me.employee.workStart,
+          workEnd: res.me.employee.workEnd,
+          graceMinutes: res.me.employee.graceMinutes,
+          timezone: res.me.employee.timezone,
+        });
+      }
+    };
+
+    const loadSummary = (isInitial: boolean) => {
+      fetchDashboardSummary()
+        .then(applySummaryResponse)
+        .catch(() => {
+          // Keep dashboard resilient if backend summary is unavailable
+        })
+        .finally(() => {
+          if (isInitial) {
+            settled = true;
+            clearTimeout(startTimer);
+            if (!cancelled) {
+              setIsLoading(false);
+            }
           }
-        }
-      })
-      .catch(() => {
-        // Keep dashboard resilient if backend summary is unavailable
-      })
-      .finally(() => {
-        settled = true;
-        clearTimeout(startTimer);
-        if (!cancelled) {
-          setIsLoading(false);
-        }
-      });
+        });
+    };
+
+    loadSummary(true);
+
+    const handleAttendanceSync = (event: Event) => {
+      const detail = (
+        event as CustomEvent<{
+          mode?: 'check-in' | 'check-out';
+          record?: {
+            status?: 'present' | 'late' | 'absent';
+            checkInAt?: string | null;
+            lateMinutes?: number;
+            source?: 'web' | 'hr_correction' | null;
+          };
+        }>
+      ).detail;
+
+      if (detail?.record) {
+        const rec = detail.record;
+        setSummary((prev) => {
+          if (!prev?.me) return prev;
+          return {
+            ...prev,
+            me: {
+              ...prev.me,
+              todayAttendance: {
+                ...prev.me.todayAttendance,
+                status: rec.status ?? prev.me.todayAttendance.status,
+                checkInAt:
+                  rec.checkInAt !== undefined
+                    ? rec.checkInAt
+                    : prev.me.todayAttendance.checkInAt,
+                lateMinutes:
+                  rec.lateMinutes !== undefined
+                    ? rec.lateMinutes
+                    : prev.me.todayAttendance.lateMinutes,
+                source:
+                  rec.source !== undefined
+                    ? rec.source
+                    : prev.me.todayAttendance.source,
+              },
+            },
+          };
+        });
+      }
+
+      loadSummary(false);
+    };
+
+    window.addEventListener('ems:attendance-checked-in', handleAttendanceSync);
+    window.addEventListener('ems:attendance-updated', handleAttendanceSync);
 
     return () => {
       settled = true;
       clearTimeout(startTimer);
       cancelled = true;
+      window.removeEventListener('ems:attendance-checked-in', handleAttendanceSync);
+      window.removeEventListener('ems:attendance-updated', handleAttendanceSync);
     };
   }, [isAuthenticated]);
 
@@ -755,7 +812,7 @@ export function EmployeeDashboard() {
                     <Clock className="h-4 w-4 text-[#4CAF7D]" />
                   </div>
                   <p className="mt-3 font-heading text-lg font-bold capitalize text-[#F0F5F2]">
-                    {(me?.todayAttendance.status ?? 'not_checked_in').replace('_', ' ')}
+                    {(me?.todayAttendance.status ?? 'not_checked_in').replace(/_/g, ' ')}
                   </p>
                   <Link
                     href="/attendance"
