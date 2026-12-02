@@ -3,6 +3,11 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CalendarCheck, ChevronRight, Clock, Search, Timer, X } from 'lucide-react';
+import { EmployeeAvatar } from '@/components/ui/employee-avatar';
+import {
+  resolveEmployeeAvatarUrl,
+  useEmployeeAvatars,
+} from '@/features/account/lib/use-employee-avatars';
 import { fetchDepartments, fetchEmployees } from '@/features/employees/api';
 import type { DepartmentOption, EmployeeItem } from '@/features/employees/types';
 import { useRegisterRightDrawer } from '@/lib/ui/right-drawer';
@@ -117,14 +122,8 @@ const MOBILE_STATUS_SHORT: Record<string, string> = {
   empty: '—',
 };
 
-function getInitials(name: string): string {
-  const parts = name.trim().split(/\s+/).filter(Boolean);
-  if (parts.length === 0) return 'BT';
-  if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
-  return `${parts[0][0]}${parts[parts.length - 1][0]}`.toUpperCase();
-}
-
 export function EmployeeAttendanceDashboard() {
+  const avatars = useEmployeeAvatars();
   const [today, setToday] = useState<Date | null>(null);
   const [employees, setEmployees] = useState<EmployeeItem[]>([]);
   const [departments, setDepartments] = useState<DepartmentOption[]>([]);
@@ -487,7 +486,6 @@ export function EmployeeAttendanceDashboard() {
             <table className="mobile-card-table mobile-attendance-table w-full text-left text-sm">
               <thead>
                 <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[12.5px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
-                  <th className="px-6 py-4">Code</th>
                   <th className="px-6 py-4">Employee</th>
                   <th className="px-6 py-4">Department</th>
                   {last7Days.map((dayIso) => {
@@ -511,19 +509,14 @@ export function EmployeeAttendanceDashboard() {
                     }}
                     className="cursor-pointer transition-colors hover:bg-[#1A2420]/75"
                   >
-                    <td
-                      data-label="Code"
-                      data-meta-row="true"
-                      className="px-6 py-4 font-mono text-xs font-medium text-[#4CAF7D]"
-                    >
-                      {emp.employeeCode}
-                    </td>
                     <td data-primary="true" className="px-6 py-4">
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex min-w-0 items-center gap-3">
-                          <div className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#23302B] bg-[#1A2420] font-heading text-xs font-bold text-[#4CAF7D]">
-                            {getInitials(emp.fullName)}
-                          </div>
+                          <EmployeeAvatar
+                            name={emp.fullName}
+                            avatarUrl={resolveEmployeeAvatarUrl(avatars, emp.user?.id, emp.id)}
+                            size="md"
+                          />
                           <div className="min-w-0">
                             <div className="truncate font-medium text-[#F0F5F2]">
                               {emp.fullName}
@@ -643,9 +636,16 @@ export function EmployeeAttendanceDashboard() {
             >
               <div className="flex items-start justify-between gap-3 border-b border-[#23302B] pb-4">
                 <div className="flex min-w-0 items-center gap-3">
-                  <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#2E8B57]/50 bg-[#1A2420] font-heading text-sm font-bold text-[#4CAF7D] sm:h-12 sm:w-12 sm:text-base">
-                    {getInitials(selectedEmployee.fullName)}
-                  </div>
+                  <EmployeeAvatar
+                    name={selectedEmployee.fullName}
+                    avatarUrl={resolveEmployeeAvatarUrl(
+                      avatars,
+                      selectedEmployee.user?.id,
+                      selectedEmployee.id,
+                    )}
+                    size="lg"
+                    className="h-11 w-11 border-[#2E8B57]/50 sm:h-12 sm:w-12"
+                  />
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-1.5 sm:gap-2">
                       <h2 className="truncate font-heading text-base font-bold text-[#F0F5F2] sm:text-lg">
