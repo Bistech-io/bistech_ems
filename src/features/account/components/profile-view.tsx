@@ -19,6 +19,7 @@ import {
   Mail,
   MapPin,
   Network,
+  Pencil,
   Phone,
   ShieldCheck,
   Trash2,
@@ -122,9 +123,24 @@ export function ProfileView() {
   // Personal Details (editable, persisted in DB)
   const [profileData, setProfileData] = useState<EmployeeProfileData | null>(null);
   const [personalDetails, setPersonalDetails] = useState<PersonalDetails>(EMPTY_PERSONAL_DETAILS);
+  const [initialPersonalDetails, setInitialPersonalDetails] =
+    useState<PersonalDetails>(EMPTY_PERSONAL_DETAILS);
+  const [isEditingPersonal, setIsEditingPersonal] = useState(false);
   const [isSavingPersonal, setIsSavingPersonal] = useState(false);
   const [personalSavedNotice, setPersonalSavedNotice] = useState(false);
   const [personalError, setPersonalError] = useState<string | null>(null);
+
+  const hasPersonalChanges = useMemo(
+    () =>
+      personalDetails.personalEmail !== initialPersonalDetails.personalEmail ||
+      personalDetails.personalPhone !== initialPersonalDetails.personalPhone ||
+      personalDetails.dateOfBirth !== initialPersonalDetails.dateOfBirth ||
+      personalDetails.addressLine !== initialPersonalDetails.addressLine ||
+      personalDetails.city !== initialPersonalDetails.city ||
+      personalDetails.emergencyContactName !== initialPersonalDetails.emergencyContactName ||
+      personalDetails.emergencyContactPhone !== initialPersonalDetails.emergencyContactPhone,
+    [personalDetails, initialPersonalDetails],
+  );
 
   // Change Password Card state (8+ chars, with Current Password verification)
   const [currentPassword, setCurrentPassword] = useState('');
@@ -196,7 +212,7 @@ export function ProfileView() {
       .then((data) => {
         if (cancelled) return;
         setProfileData(data);
-        setPersonalDetails({
+        const loaded: PersonalDetails = {
           personalEmail: data.personalEmail ?? '',
           personalPhone: data.personalPhone ?? '',
           dateOfBirth: data.dateOfBirth ?? '',
@@ -204,7 +220,9 @@ export function ProfileView() {
           city: data.city ?? '',
           emergencyContactName: data.emergencyContactName ?? '',
           emergencyContactPhone: data.emergencyContactPhone ?? '',
-        });
+        };
+        setPersonalDetails(loaded);
+        setInitialPersonalDetails(loaded);
       })
       .catch(() => {
         // Keep fields empty if user has no employee record
@@ -346,18 +364,41 @@ export function ProfileView() {
     setPersonalError(null);
 
     try {
-      const updated = await updateMyProfile({
-        personalEmail: personalDetails.personalEmail.trim() || null,
-        personalPhone: personalDetails.personalPhone.trim() || null,
-        dateOfBirth: personalDetails.dateOfBirth.trim() || null,
-        addressLine: personalDetails.addressLine.trim() || null,
-        city: personalDetails.city.trim() || null,
-        emergencyContactName: personalDetails.emergencyContactName.trim() || null,
-        emergencyContactPhone: personalDetails.emergencyContactPhone.trim() || null,
-      });
+      const payload: Record<string, string | null> = {};
+      if (personalDetails.personalEmail !== initialPersonalDetails.personalEmail) {
+        payload.personalEmail = personalDetails.personalEmail.trim() || null;
+      }
+      if (personalDetails.personalPhone !== initialPersonalDetails.personalPhone) {
+        payload.personalPhone = personalDetails.personalPhone.trim() || null;
+      }
+      if (personalDetails.dateOfBirth !== initialPersonalDetails.dateOfBirth) {
+        payload.dateOfBirth = personalDetails.dateOfBirth.trim() || null;
+      }
+      if (personalDetails.addressLine !== initialPersonalDetails.addressLine) {
+        payload.addressLine = personalDetails.addressLine.trim() || null;
+      }
+      if (personalDetails.city !== initialPersonalDetails.city) {
+        payload.city = personalDetails.city.trim() || null;
+      }
+      if (
+        personalDetails.emergencyContactName !==
+        initialPersonalDetails.emergencyContactName
+      ) {
+        payload.emergencyContactName =
+          personalDetails.emergencyContactName.trim() || null;
+      }
+      if (
+        personalDetails.emergencyContactPhone !==
+        initialPersonalDetails.emergencyContactPhone
+      ) {
+        payload.emergencyContactPhone =
+          personalDetails.emergencyContactPhone.trim() || null;
+      }
+
+      const updated = await updateMyProfile(payload);
 
       setProfileData(updated);
-      setPersonalDetails({
+      const saved: PersonalDetails = {
         personalEmail: updated.personalEmail ?? '',
         personalPhone: updated.personalPhone ?? '',
         dateOfBirth: updated.dateOfBirth ?? '',
@@ -365,7 +406,10 @@ export function ProfileView() {
         city: updated.city ?? '',
         emergencyContactName: updated.emergencyContactName ?? '',
         emergencyContactPhone: updated.emergencyContactPhone ?? '',
-      });
+      };
+      setPersonalDetails(saved);
+      setInitialPersonalDetails(saved);
+      setIsEditingPersonal(false);
       setPersonalSavedNotice(true);
     } catch (err) {
       if (err instanceof ApiError) {
@@ -644,7 +688,7 @@ export function ProfileView() {
 
           {/* Personal Details (Editable) */}
           <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-6">
-            <div className="flex items-center justify-between">
+            <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="font-heading text-base font-semibold text-[#F0F5F2]">
                   Personal Details
@@ -653,6 +697,34 @@ export function ProfileView() {
                   You can update your personal contact and emergency information
                 </p>
               </div>
+
+              {!isEditingPersonal ? (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsEditingPersonal(true);
+                    setPersonalSavedNotice(false);
+                    setPersonalError(null);
+                  }}
+                  className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-xl border border-[#23302B] bg-[#1F5C3A]/35 text-[#4CAF7D] px-3 text-xs font-medium transition-colors hover:border-[#4CAF7D]/40 hover:text-[#2E8B57]"
+                >
+                  <Pencil className="h-3.5 w-3.5" />
+                  <span>Edit</span>
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  disabled={isSavingPersonal}
+                  onClick={() => {
+                    setPersonalDetails(initialPersonalDetails);
+                    setIsEditingPersonal(false);
+                    setPersonalError(null);
+                  }}
+                  className="inline-flex h-8 shrink-0 items-center rounded-xl border border-[#23302B] bg-[#1F5C3A]/35 text-[#4CAF7D] px-3 text-xs font-medium transition-colors hover:text-[#2E8B57] disabled:opacity-50"
+                >
+                  Cancel
+                </button>
+              )}
             </div>
 
             <form onSubmit={handleSavePersonalDetails} className="mt-4 space-y-4">
@@ -668,13 +740,14 @@ export function ProfileView() {
                   <input
                     id="personal-email"
                     type="email"
+                    disabled={!isEditingPersonal}
                     value={personalDetails.personalEmail}
                     onChange={(e) => {
                       setPersonalDetails((p) => ({ ...p, personalEmail: e.target.value }));
                       setPersonalSavedNotice(false);
                     }}
                     placeholder="you@gmail.com"
-                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
+                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D] disabled:cursor-not-allowed disabled:opacity-65"
                   />
                 </div>
 
@@ -689,13 +762,14 @@ export function ProfileView() {
                   <input
                     id="personal-phone"
                     type="tel"
+                    disabled={!isEditingPersonal}
                     value={personalDetails.personalPhone}
                     onChange={(e) => {
                       setPersonalDetails((p) => ({ ...p, personalPhone: e.target.value }));
                       setPersonalSavedNotice(false);
                     }}
                     placeholder="+880 1XXX-XXXXXX"
-                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
+                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D] disabled:cursor-not-allowed disabled:opacity-65"
                   />
                 </div>
 
@@ -709,12 +783,13 @@ export function ProfileView() {
                   </label>
                   <BangladeshDateInput
                     id="personal-dob"
+                    disabled={!isEditingPersonal}
                     value={personalDetails.dateOfBirth}
                     onChange={(iso) => {
                       setPersonalDetails((p) => ({ ...p, dateOfBirth: iso }));
                       setPersonalSavedNotice(false);
                     }}
-                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
+                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D] disabled:cursor-not-allowed disabled:opacity-65"
                   />
                 </div>
 
@@ -729,13 +804,14 @@ export function ProfileView() {
                   <input
                     id="personal-city"
                     type="text"
+                    disabled={!isEditingPersonal}
                     value={personalDetails.city}
                     onChange={(e) => {
                       setPersonalDetails((p) => ({ ...p, city: e.target.value }));
                       setPersonalSavedNotice(false);
                     }}
                     placeholder="Dhaka"
-                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
+                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D] disabled:cursor-not-allowed disabled:opacity-65"
                   />
                 </div>
               </div>
@@ -750,13 +826,14 @@ export function ProfileView() {
                 <input
                   id="personal-address"
                   type="text"
+                  disabled={!isEditingPersonal}
                   value={personalDetails.addressLine}
                   onChange={(e) => {
                     setPersonalDetails((p) => ({ ...p, addressLine: e.target.value }));
                     setPersonalSavedNotice(false);
                   }}
                   placeholder="House, Road, Area"
-                  className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
+                  className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D] disabled:cursor-not-allowed disabled:opacity-65"
                 />
               </div>
 
@@ -771,6 +848,7 @@ export function ProfileView() {
                   <input
                     id="emergency-name"
                     type="text"
+                    disabled={!isEditingPersonal}
                     value={personalDetails.emergencyContactName}
                     onChange={(e) => {
                       setPersonalDetails((p) => ({
@@ -780,7 +858,7 @@ export function ProfileView() {
                       setPersonalSavedNotice(false);
                     }}
                     placeholder="Contact person name"
-                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
+                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D] disabled:cursor-not-allowed disabled:opacity-65"
                   />
                 </div>
 
@@ -794,6 +872,7 @@ export function ProfileView() {
                   <input
                     id="emergency-phone"
                     type="tel"
+                    disabled={!isEditingPersonal}
                     value={personalDetails.emergencyContactPhone}
                     onChange={(e) => {
                       setPersonalDetails((p) => ({
@@ -803,7 +882,7 @@ export function ProfileView() {
                       setPersonalSavedNotice(false);
                     }}
                     placeholder="+880 1XXX-XXXXXX"
-                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D]"
+                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] placeholder-[#6E8078] outline-none focus:border-[#4CAF7D] disabled:cursor-not-allowed disabled:opacity-65"
                   />
                 </div>
               </div>
@@ -826,8 +905,8 @@ export function ProfileView() {
 
                 <button
                   type="submit"
-                  disabled={isSavingPersonal}
-                  className="inline-flex h-10 items-center gap-2 rounded-2xl bg-[#2E8B57] px-5 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:opacity-50"
+                  disabled={isSavingPersonal || !isEditingPersonal || !hasPersonalChanges}
+                  className="inline-flex h-10 items-center gap-2 rounded-2xl bg-[#2E8B57] px-5 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:cursor-not-allowed disabled:opacity-50"
                 >
                   {isSavingPersonal ? (
                     <>
