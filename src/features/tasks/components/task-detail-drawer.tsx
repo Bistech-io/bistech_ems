@@ -1002,7 +1002,7 @@ export function TaskDetailDrawer({
 
             {/* Assignees List & Task Assignment */}
             {(Boolean(activeTask.assignments?.length) || canAssignEmployees) && (
-              <div className="mt-5 overflow-hidden rounded-2xl border border-[#23302B] bg-[#0B0F0E]/65 p-4">
+              <div className="mt-5 shrink-0 rounded-2xl border border-[#23302B] bg-[#0B0F0E]/65 p-4">
                 <h3 className="text-xs font-semibold tracking-[0.06em] text-[#4CAF7D] uppercase">
                   Assigned Members
                 </h3>
@@ -1042,7 +1042,7 @@ export function TaskDetailDrawer({
                 {canAssignEmployees && (
                   <form
                     onSubmit={handleAssignToEmployee}
-                    className="mt-3 border-t border-[#23302B] pt-3"
+                    className="mt-3 w-full min-w-0 border-t border-[#23302B] pt-3"
                   >
                     <label
                       htmlFor="task-drawer-assign-employee"
@@ -1051,7 +1051,7 @@ export function TaskDetailDrawer({
                       <UserCheck className="h-3.5 w-3.5 shrink-0 text-[#4CAF7D]" />
                       <span>Assign / Reassign Task to Employee</span>
                     </label>
-                    <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+                    <div className="flex w-full min-w-0 flex-col gap-2 sm:flex-row sm:items-center">
                       <select
                         id="task-drawer-assign-employee"
                         value={assignEmployeeId}
