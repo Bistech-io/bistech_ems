@@ -13,8 +13,9 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { resetPassword } from '@/features/auth/api';
+import { strongPasswordSchema } from '@/features/auth/schemas';
 import { postCheckIn, queryHasUserEverCheckedIn } from '@/features/attendance/api';
-import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
+import { ApiError, formatApiErrorMessage } from '@/lib/api/errors';
 import { useAuth } from '@/providers/auth-provider';
 import { cn } from '@/lib/utils';
 
@@ -89,7 +90,20 @@ export function FirstLoginPasswordModal() {
     return Array.from(tokens);
   }, [session, user]);
 
-  const lengthValid = newPassword.length >= 8;
+  const strengthChecks = useMemo(
+    () => [
+      { label: 'At least 8 characters', passed: newPassword.length >= 8 && newPassword.length <= 128 },
+      {
+        label: 'Uppercase & lowercase letter',
+        passed: /[a-z]/.test(newPassword) && /[A-Z]/.test(newPassword),
+      },
+      { label: 'At least one number', passed: /[0-9]/.test(newPassword) },
+      { label: 'At least one special character', passed: /[^A-Za-z0-9]/.test(newPassword) },
+    ],
+    [newPassword],
+  );
+
+  const strengthValid = strengthChecks.every((rule) => rule.passed);
 
   const containsIdentity = useMemo(() => {
     if (!newPassword) return false;
@@ -105,13 +119,14 @@ export function FirstLoginPasswordModal() {
 
     setErrorMessage(null);
 
-    if (!lengthValid) {
-      setErrorMessage('Password must be at least 8 characters.');
+    const parsedPassword = strongPasswordSchema.safeParse(newPassword);
+    if (!parsedPassword.success) {
+      setErrorMessage(parsedPassword.error.issues[0]?.message ?? 'Password does not meet security requirements.');
       return;
     }
 
     if (containsIdentity) {
-      setErrorMessage('Password cannot contain your name or email.');
+      setErrorMessage('Password cannot contain your name, username, or email.');
       return;
     }
 
@@ -145,11 +160,7 @@ export function FirstLoginPasswordModal() {
 
       setIsSuccess(true);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message || getErrorMessageForCode(err.code));
-      } else {
-        setErrorMessage('Failed to set password. Please try again.');
-      }
+      setErrorMessage(formatApiErrorMessage(err, 'Failed to set password. Please try again.'));
     } finally {
       setIsSubmitting(false);
     }
@@ -230,7 +241,10 @@ export function FirstLoginPasswordModal() {
                         id="first-login-new-password"
                         type={showNewPassword ? 'text' : 'password'}
                         value={newPassword}
-                        onChange={(e) => setNewPassword(e.target.value)}
+                        onChange={(e) => {
+                          setNewPassword(e.target.value);
+                          if (errorMessage) setErrorMessage(null);
+                        }}
                         placeholder="Enter new password"
                         autoComplete="new-password"
                         required
@@ -265,7 +279,10 @@ export function FirstLoginPasswordModal() {
                         id="first-login-confirm-password"
                         type={showConfirmPassword ? 'text' : 'password'}
                         value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
+                        onChange={(e) => {
+                          setConfirmPassword(e.target.value);
+                          if (errorMessage) setErrorMessage(null);
+                        }}
                         placeholder="Confirm new password"
                         autoComplete="new-password"
                         required
@@ -289,19 +306,21 @@ export function FirstLoginPasswordModal() {
                     </div>
                   </div>
 
-                  <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3 text-xs">
+                  <div className="space-y-1.5 rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3 text-xs">
+                    {strengthChecks.map((check) => (
+                      <div key={check.label} className="flex items-center gap-2">
+                        <span
+                          className={cn(
+                            'h-1.5 w-1.5 rounded-full',
+                            check.passed ? 'bg-[#4CAF7D]' : 'bg-[#6E8078]',
+                          )}
+                        />
+                        <span className={check.passed ? 'text-[#F0F5F2]' : 'text-[#A3B3AC]'}>
+                          {check.label}
+                        </span>
+                      </div>
+                    ))}
                     <div className="flex items-center gap-2">
-                      <span
-                        className={cn(
-                          'h-1.5 w-1.5 rounded-full',
-                          lengthValid ? 'bg-[#4CAF7D]' : 'bg-[#6E8078]',
-                        )}
-                      />
-                      <span className={lengthValid ? 'text-[#F0F5F2]' : 'text-[#A3B3AC]'}>
-                        At least 8 characters
-                      </span>
-                    </div>
-                    <div className="mt-1.5 flex items-center gap-2">
                       <span
                         className={cn(
                           'h-1.5 w-1.5 rounded-full',
@@ -321,7 +340,7 @@ export function FirstLoginPasswordModal() {
                               : 'text-[#A3B3AC]'
                         }
                       >
-                        Cannot contain your name or email
+                        Cannot contain your name, username, or email
                       </span>
                     </div>
                   </div>
@@ -338,7 +357,7 @@ export function FirstLoginPasswordModal() {
 
                   <button
                     type="submit"
-                    disabled={isSubmitting || !lengthValid || containsIdentity || !passwordsMatch}
+                    disabled={isSubmitting || !strengthValid || containsIdentity || !passwordsMatch}
                     className="inline-flex h-11 w-full items-center justify-center gap-2 rounded-2xl bg-[#2E8B57] px-5 text-sm font-semibold text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:cursor-not-allowed disabled:opacity-50"
                   >
                     {isSubmitting ? (
