@@ -328,4 +328,128 @@ describe('AttendanceQuickPopup component', () => {
       expect(screen.getByText(/Checked Out Safely!/i)).toBeInTheDocument();
     });
   });
+
+  it('does NOT show check-in popup when office IP restriction is enabled and user is outside the office', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(dhakaTime('09:40'));
+
+    vi.mocked(attendanceApi.fetchMyAttendanceBoard).mockResolvedValue({
+      timezone: 'Asia/Dhaka',
+      workStart: '10:00',
+      workEnd: '18:30',
+      graceMinutes: 15,
+      from: '2026-12-01',
+      to: '2026-12-31',
+      networkStatus: {
+        isRestricted: true,
+        isAllowed: false,
+      },
+      today: {
+        workDate: '2026-12-01',
+        status: 'not_checked_in',
+        checkInAt: null,
+        checkOutAt: null,
+        lateMinutes: 0,
+        source: null,
+      },
+      summary: {
+        presentDays: 0,
+        lateDays: 0,
+        absentDays: 0,
+        expectedWorkingDays: 22,
+        attendanceRatePercent: 0,
+      },
+      records: [],
+    });
+
+    render(<AttendanceQuickPopup />);
+
+    await waitFor(() => {
+      expect(attendanceApi.fetchMyAttendanceBoard).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('does NOT show check-out popup when office IP restriction is enabled and user is outside the office', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(dhakaTime('18:45'));
+
+    vi.mocked(attendanceApi.fetchMyAttendanceBoard).mockResolvedValue({
+      timezone: 'Asia/Dhaka',
+      workStart: '10:00',
+      workEnd: '18:30',
+      graceMinutes: 15,
+      from: '2026-12-01',
+      to: '2026-12-31',
+      networkStatus: {
+        isRestricted: true,
+        isAllowed: false,
+      },
+      today: {
+        workDate: '2026-12-01',
+        status: 'present',
+        checkInAt: '2026-12-01T03:55:00.000Z',
+        checkOutAt: null,
+        lateMinutes: 0,
+        source: 'web',
+      },
+      summary: {
+        presentDays: 1,
+        lateDays: 0,
+        absentDays: 0,
+        expectedWorkingDays: 22,
+        attendanceRatePercent: 100,
+      },
+      records: [],
+    });
+
+    render(<AttendanceQuickPopup />);
+
+    await waitFor(() => {
+      expect(attendanceApi.fetchMyAttendanceBoard).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
+
+  it('shows check-in popup when office IP restriction is enabled and user is on an allowed office IP', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(dhakaTime('09:40'));
+
+    vi.mocked(attendanceApi.fetchMyAttendanceBoard).mockResolvedValue({
+      timezone: 'Asia/Dhaka',
+      workStart: '10:00',
+      workEnd: '18:30',
+      graceMinutes: 15,
+      from: '2026-12-01',
+      to: '2026-12-31',
+      networkStatus: {
+        isRestricted: true,
+        isAllowed: true,
+      },
+      today: {
+        workDate: '2026-12-01',
+        status: 'not_checked_in',
+        checkInAt: null,
+        checkOutAt: null,
+        lateMinutes: 0,
+        source: null,
+      },
+      summary: {
+        presentDays: 0,
+        lateDays: 0,
+        absentDays: 0,
+        expectedWorkingDays: 22,
+        attendanceRatePercent: 0,
+      },
+      records: [],
+    });
+
+    render(<AttendanceQuickPopup />);
+
+    const checkInBtn = await screen.findByRole('button', {
+      name: /Check In Now \(hold for 2\.5 seconds\)/i,
+    });
+    expect(checkInBtn).toBeInTheDocument();
+    expect(checkInBtn).toBeEnabled();
+  });
 });

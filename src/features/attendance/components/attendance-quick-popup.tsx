@@ -160,6 +160,7 @@ export function AttendanceQuickPopup() {
 
         window.addEventListener("ems:attendance-updated", loadLatest);
         window.addEventListener("ems:shift-updated", loadLatest);
+        window.addEventListener("online", loadLatest);
 
         // Tick every 30s so the popup opens right when check-in/check-out windows begin
         const clockInterval = setInterval(() => {
@@ -170,6 +171,7 @@ export function AttendanceQuickPopup() {
             cancelled = true;
             window.removeEventListener("ems:attendance-updated", loadLatest);
             window.removeEventListener("ems:shift-updated", loadLatest);
+            window.removeEventListener("online", loadLatest);
             clearInterval(clockInterval);
         };
     }, [canSelfAttend, isAuthLoading]);
@@ -216,8 +218,15 @@ export function AttendanceQuickPopup() {
             readDismissed(userId, workDate, activeMode)),
     );
 
-    // Show popup if inside an eligible window (and not dismissed), OR briefly while playing success celebration
-    const isOpen = Boolean(successInfo || (activeMode && !isDismissed));
+    const isIpBlocked = Boolean(
+        board?.networkStatus?.isRestricted && !board?.networkStatus?.isAllowed,
+    );
+
+    // Show popup only if inside an eligible window, on an allowed office IP (when IP restriction is active),
+    // and not dismissed — or briefly while playing the post-action success celebration
+    const isOpen = Boolean(
+        successInfo || (activeMode && !isDismissed && !isIpBlocked),
+    );
     const displayMode: AttendancePopupMode =
         successInfo?.mode ?? activeMode ?? "check-in";
     const isCheckOut = displayMode === "check-out";
@@ -229,9 +238,6 @@ export function AttendanceQuickPopup() {
     );
     const formattedTime = clockParts?.formattedTime ?? "";
 
-    const isIpBlocked = Boolean(
-        board?.networkStatus?.isRestricted && !board?.networkStatus?.isAllowed,
-    );
     const isActionDisabled =
         isSubmitting || isIpBlocked || Boolean(successInfo) || !activeMode;
 
