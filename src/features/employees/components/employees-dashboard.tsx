@@ -206,11 +206,42 @@ export function EmployeesDashboard() {
       }
     };
 
+    const handleAttendanceSync = () => {
+      const currentDayIso = new Date().toISOString().slice(0, 10);
+      Promise.all([
+        hasEmployeeRecord ? fetchMyAttendanceBoard().catch(() => null) : Promise.resolve(null),
+        fetchTodayOrgAttendance(currentDayIso).catch(() => [] as OrgAttendanceItem[]),
+      ]).then(([myBoard, todayOrgAtt]) => {
+        if (cancelled) return;
+        const nextAttMap: Record<string, OrgAttendanceItem> = {};
+        for (const item of todayOrgAtt) {
+          nextAttMap[item.employeeId] = item;
+        }
+        if (
+          myBoard?.today &&
+          myBoard.today.status !== 'not_checked_in' &&
+          user?.employeeId
+        ) {
+          nextAttMap[user.employeeId] = {
+            employeeId: user.employeeId,
+            workDate: myBoard.today.workDate,
+            status: myBoard.today.status,
+            checkInAt: myBoard.today.checkInAt,
+          };
+        }
+        setAttendanceMap(nextAttMap);
+      });
+    };
+
     window.addEventListener('ems:shift-updated', handleShiftUpdated);
+    window.addEventListener('ems:attendance-checked-in', handleAttendanceSync);
+    window.addEventListener('ems:attendance-updated', handleAttendanceSync);
 
     return () => {
       cancelled = true;
       window.removeEventListener('ems:shift-updated', handleShiftUpdated);
+      window.removeEventListener('ems:attendance-checked-in', handleAttendanceSync);
+      window.removeEventListener('ems:attendance-updated', handleAttendanceSync);
     };
   }, [user?.employeeId]);
 

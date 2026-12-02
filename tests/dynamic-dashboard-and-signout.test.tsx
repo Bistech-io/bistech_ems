@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -278,6 +278,126 @@ describe('Dynamic Dashboard per Role', () => {
       expect(screen.getByRole('heading', { name: 'Authorized Workspaces' })).toBeInTheDocument();
       expect(screen.getByRole('heading', { name: 'Granted Permissions' })).toBeInTheDocument();
       expect(screen.getByText('feedback.read')).toBeInTheDocument();
+    });
+  });
+
+  it('immediately updates employee Today Status and refetches summary when popup check-in fires', async () => {
+    let summaryFetches = 0;
+    let checkedIn = false;
+
+    server.use(
+      http.get('/api/v1/dashboard/summary', () => {
+        summaryFetches += 1;
+        return HttpResponse.json({
+          success: true,
+          message: 'OK',
+          data: {
+            primaryRole: 'employee',
+            availableViews: ['me'],
+            company: null,
+            hr: null,
+            me: {
+              employee: {
+                id: 'emp-1',
+                employeeCode: 'BST-1001',
+                fullName: 'Saad Ferozee',
+                workEmail: 'saad@bistech.io',
+                department: 'Engineering',
+                designation: 'Software Engineer',
+                teams: ['Core'],
+                timezone: 'Asia/Dhaka',
+                workStart: '10:00',
+                graceMinutes: 15,
+                workEnd: '18:30',
+              },
+              todayAttendance: {
+                workDate: '2026-12-02',
+                status: checkedIn ? 'present' : 'not_checked_in',
+                checkInAt: checkedIn ? '2026-12-02T03:45:00.000Z' : null,
+                lateMinutes: 0,
+                source: checkedIn ? 'web' : null,
+              },
+              monthlyAttendance: {
+                presentDays: checkedIn ? 1 : 0,
+                lateDays: 0,
+                absentDays: 0,
+                expectedWorkingDays: 22,
+                attendanceRatePercent: 100,
+              },
+              tasks: {
+                countsByStatus: {
+                  todo: 0,
+                  inProgress: 0,
+                  inReview: 0,
+                  changesRequested: 0,
+                  done: 0,
+                },
+                openCount: 0,
+                overdueCount: 0,
+                dueSoonCount: 0,
+                completionRatePercent: 0,
+                items: [],
+              },
+              openFeedbackCount: 0,
+              recentNotifications: [],
+            },
+          },
+          meta: null,
+        });
+      }),
+    );
+
+    render(
+      <QueryProvider>
+        <AuthProvider
+          initialSession={{
+            user: {
+              id: 'u-emp-sync',
+              username: 'saad_emp',
+              email: 'saad@bistech.io',
+              name: 'Saad Ferozee',
+              accountStatus: 'active',
+            },
+            employeeId: 'emp-1',
+            roles: ['employee'],
+            permissions: {
+              'attendance.self': 'own',
+            },
+            csrfToken: 'csrf-sync',
+          }}
+        >
+          <EmployeeDashboard />
+        </AuthProvider>
+      </QueryProvider>,
+    );
+
+    await waitFor(() => {
+      expect(summaryFetches).toBe(1);
+      expect(screen.getByText(/not checked in/i)).toBeInTheDocument();
+    });
+
+    // Simulate AttendanceQuickPopup completing check-in without any page refresh or click
+    checkedIn = true;
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('ems:attendance-checked-in', {
+          detail: {
+            mode: 'check-in',
+            record: {
+              status: 'present',
+              checkInAt: '2026-12-02T03:45:00.000Z',
+              lateMinutes: 0,
+              source: 'web',
+            },
+          },
+        }),
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.queryByText(/not checked in/i)).not.toBeInTheDocument();
+      expect(screen.getByText(/^present$/i)).toBeInTheDocument();
+      expect(summaryFetches).toBeGreaterThanOrEqual(2);
     });
   });
 });
