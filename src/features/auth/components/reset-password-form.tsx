@@ -96,7 +96,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#EF4444]" />
           <span>
-            This password reset link is missing a token or is invalid. Please request a new link.
+            This password reset session is missing or has expired. Please request a new verification code.
           </span>
         </div>
 
@@ -104,7 +104,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
           href="/forgot-password"
           className="flex h-12 w-full items-center justify-center rounded-2xl bg-[#3CA36E] px-5 text-sm font-semibold text-[#0B0F0E] shadow-[0_10px_28px_-6px_rgba(60,163,110,0.6)] transition-colors hover:bg-[#4CAF7D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]"
         >
-          Request new reset link
+          Request new verification code
         </Link>
 
         <div className="text-center">
@@ -214,7 +214,7 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
                 href="/forgot-password"
                 className="font-semibold text-[#F0F5F2] underline hover:text-[#4CAF7D]"
               >
-                Request a fresh reset link
+                Request a fresh verification code
               </Link>
             </div>
           )}

@@ -130,6 +130,29 @@ export const forgotPasswordRequestSchema = z
 export type ForgotPasswordRequest = z.infer<typeof forgotPasswordRequestSchema>;
 export const forgotPasswordResponseSchema = successEnvelopeSchema(z.null());
 
+export const verifyOtpRequestSchema = z
+  .object({
+    username: z
+      .string()
+      .trim()
+      .min(1, 'Username is required')
+      .max(64, 'Username must be 64 characters or fewer')
+      .optional(),
+    email: z.string().trim().email('Valid email is required').max(254),
+    otp: z
+      .string()
+      .trim()
+      .regex(/^\d{6}$/, 'Enter the 6-digit verification code'),
+    organizationSlug: z.string().trim().min(1).optional(),
+  })
+  .strict();
+
+export type VerifyOtpRequest = z.infer<typeof verifyOtpRequestSchema>;
+export const verifyOtpDataSchema = z.object({
+  resetToken: z.string().min(1),
+});
+export const verifyOtpResponseSchema = successEnvelopeSchema(verifyOtpDataSchema);
+
 export const resetPasswordRequestSchema = z
   .object({
     token: z.string().trim().min(1, 'Reset token is required').max(256).optional(),

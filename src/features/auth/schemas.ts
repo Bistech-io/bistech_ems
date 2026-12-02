@@ -10,8 +10,12 @@ export {
   resetPasswordRequestSchema,
   resetPasswordResponseSchema,
   strongPasswordSchema,
+  verifyOtpDataSchema,
+  verifyOtpRequestSchema,
+  verifyOtpResponseSchema,
   type AuthMeData,
   type ForgotPasswordRequest,
   type LoginRequest,
   type ResetPasswordRequest,
+  type VerifyOtpRequest,
 } from '@ems/contracts';
