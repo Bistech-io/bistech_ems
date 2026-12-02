@@ -503,10 +503,8 @@ export function Sidebar() {
           animate={{ width: isExpanded ? EXPANDED_WIDTH : COLLAPSED_WIDTH }}
           transition={{ duration: SIDEBAR_WIDTH_DURATION, ease: SIDEBAR_EASE }}
           className={cn(
-            'absolute top-0 left-0 h-full rounded-[2rem] border border-[#23302B] bg-[#131A17]/95 backdrop-blur-md',
-            isHovered && !isPinned
-              ? 'shadow-[0_28px_70px_-10px_rgba(0,0,0,0.82)]'
-              : 'shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)]',
+            'sidebar-overlay-panel absolute top-0 left-0 h-full rounded-[2rem] border border-[#23302B] bg-[#131A17]/95 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)] backdrop-blur-md',
+            isHovered && !isPinned && 'sidebar-overlay-elevated',
           )}
         >
           {renderSidebarBody(isExpanded)}
