@@ -112,7 +112,7 @@ export function Sidebar() {
   const renderSidebarBody = (expanded: boolean, onNavigate?: () => void) => (
     <div className="flex h-full flex-col justify-between overflow-hidden py-5">
       {/* Brand Header */}
-      <div className="px-3.5">
+      <div className="px-[15px]">
         <div className="flex items-center justify-between gap-2">
           <Link
             href="/dashboard"
@@ -187,7 +187,7 @@ export function Sidebar() {
       {/* Main RBAC-Filtered Navigation (implemented routes only) */}
       <nav
         aria-label="Primary Navigation"
-        className="sidebar-scroll flex-1 space-y-3 overflow-y-auto px-3.5"
+        className="sidebar-scroll flex-1 space-y-3 overflow-y-auto px-[15px]"
       >
         {navGroups.map((group) => (
           <div key={group.id} className="space-y-1">
@@ -327,7 +327,7 @@ export function Sidebar() {
       </nav>
 
       {/* Bottom Account & Sign Out Section */}
-      <div className="mt-3 space-y-1.5 border-t border-[#23302B]/80 px-3.5 pt-3">
+      <div className="mt-3 space-y-1.5 border-t border-[#23302B]/80 px-[15px] pt-3">
         <div className="flex h-5 items-center">
           {expanded ? (
             <motion.p
@@ -423,7 +423,7 @@ export function Sidebar() {
                 {active && (
                   <motion.span
                     layoutId="sidebar-active-pill"
-                    transition={{ duration: 0.28, ease: SIDEBAR_EASE }}
+                    transition={{ duration: 0.36, ease: SIDEBAR_EASE }}
                     className="absolute inset-0 rounded-2xl bg-[#2E8B57] shadow-[0_6px_20px_-4px_rgba(46,139,87,0.5)]"
                   />
                 )}
@@ -433,7 +433,7 @@ export function Sidebar() {
                   title={!expanded ? item.label : undefined}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'relative z-10 flex h-11 w-full items-center gap-3 rounded-2xl px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]',
+                    'relative z-10 flex h-11 w-full items-center gap-3 rounded-2xl px-3 text-sm font-medium transition-[background-color,color,transform] duration-200 ease-in-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]',
                     active
                       ? 'sidebar-nav-active text-[#F0F5F2]'
                       : 'text-[#A3B3AC] hover:bg-[#1A2420]/90 hover:text-[#F0F5F2]',
