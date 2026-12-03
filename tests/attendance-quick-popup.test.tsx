@@ -452,4 +452,178 @@ describe('AttendanceQuickPopup component', () => {
     expect(checkInBtn).toBeInTheDocument();
     expect(checkInBtn).toBeEnabled();
   });
+
+  it('opens popup on demand via ems:open-attendance-popup even outside automatic time window', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(dhakaTime('14:00'));
+
+    vi.mocked(attendanceApi.fetchMyAttendanceBoard).mockResolvedValue({
+      timezone: 'Asia/Dhaka',
+      workStart: '10:00',
+      workEnd: '18:30',
+      graceMinutes: 15,
+      from: '2026-12-01',
+      to: '2026-12-31',
+      today: {
+        workDate: '2026-12-01',
+        status: 'present',
+        checkInAt: '2026-12-01T03:55:00.000Z',
+        checkOutAt: null,
+        lateMinutes: 0,
+        source: 'web',
+      },
+      summary: {
+        presentDays: 1,
+        lateDays: 0,
+        absentDays: 0,
+        expectedWorkingDays: 22,
+        attendanceRatePercent: 100,
+      },
+      records: [],
+    });
+
+    vi.mocked(attendanceApi.postCheckOut).mockResolvedValue({
+      id: 'att-1',
+      workDate: '2026-12-01',
+      checkInAt: '2026-12-01T03:55:00.000Z',
+      checkOutAt: '2026-12-01T08:00:00.000Z',
+      status: 'present',
+      source: 'web',
+      lateMinutes: 0,
+      note: null,
+      isDerived: false,
+    });
+
+    render(<AttendanceQuickPopup />);
+
+    await waitFor(() => {
+      expect(attendanceApi.fetchMyAttendanceBoard).toHaveBeenCalledTimes(1);
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('ems:open-attendance-popup', { detail: { mode: 'check-out' } }),
+      );
+    });
+
+    const checkOutBtn = await screen.findByRole('button', {
+      name: /Check Out Now \(hold for 2\.5 seconds\)/i,
+    });
+    expect(checkOutBtn).toBeInTheDocument();
+
+    fireEvent.pointerDown(checkOutBtn, { button: 0, pointerType: 'touch' });
+    await act(async () => {
+      vi.advanceTimersByTime(2600);
+    });
+
+    await waitFor(() => {
+      expect(attendanceApi.postCheckOut).toHaveBeenCalledTimes(1);
+      expect(screen.getByText(/Checked Out Safely!/i)).toBeInTheDocument();
+    });
+  });
+
+  it('stays hidden while first-login password modal is open and syncs when external check-in fires', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(dhakaTime('09:45'));
+
+    let resolveBoard!: (data: attendanceApi.AttendanceBoardData) => void;
+    vi.mocked(attendanceApi.fetchMyAttendanceBoard).mockImplementationOnce(
+      () =>
+        new Promise((resolve) => {
+          resolveBoard = resolve;
+        }),
+    );
+
+    render(<AttendanceQuickPopup />);
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('ems:first-login-modal', { detail: { open: true } }),
+      );
+    });
+
+    await act(async () => {
+      resolveBoard({
+        timezone: 'Asia/Dhaka',
+        workStart: '10:00',
+        workEnd: '18:30',
+        graceMinutes: 15,
+        from: '2026-12-01',
+        to: '2026-12-31',
+        today: {
+          workDate: '2026-12-01',
+          status: 'not_checked_in',
+          checkInAt: null,
+          checkOutAt: null,
+          lateMinutes: 0,
+          source: null,
+        },
+        summary: {
+          presentDays: 0,
+          lateDays: 0,
+          absentDays: 0,
+          expectedWorkingDays: 22,
+          attendanceRatePercent: 0,
+        },
+        records: [],
+      });
+    });
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+
+    vi.mocked(attendanceApi.fetchMyAttendanceBoard).mockResolvedValue({
+      timezone: 'Asia/Dhaka',
+      workStart: '10:00',
+      workEnd: '18:30',
+      graceMinutes: 15,
+      from: '2026-12-01',
+      to: '2026-12-31',
+      today: {
+        workDate: '2026-12-01',
+        status: 'present',
+        checkInAt: '2026-12-01T03:45:00.000Z',
+        checkOutAt: null,
+        lateMinutes: 0,
+        source: 'web',
+      },
+      summary: {
+        presentDays: 1,
+        lateDays: 0,
+        absentDays: 0,
+        expectedWorkingDays: 22,
+        attendanceRatePercent: 100,
+      },
+      records: [],
+    });
+
+    act(() => {
+      window.dispatchEvent(
+        new CustomEvent('ems:attendance-checked-in', {
+          detail: {
+            mode: 'check-in',
+            record: {
+              id: 'att-first',
+              workDate: '2026-12-01',
+              checkInAt: '2026-12-01T03:45:00.000Z',
+              checkOutAt: null,
+              status: 'present',
+              source: 'web',
+              lateMinutes: 0,
+              note: 'First day check-in',
+              isDerived: false,
+            },
+          },
+        }),
+      );
+      window.dispatchEvent(
+        new CustomEvent('ems:first-login-modal', { detail: { open: false } }),
+      );
+    });
+
+    await waitFor(() => {
+      expect(attendanceApi.fetchMyAttendanceBoard).toHaveBeenCalledTimes(2);
+    });
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+  });
 });

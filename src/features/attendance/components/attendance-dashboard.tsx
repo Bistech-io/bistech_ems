@@ -4,9 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
+  ArrowUpRight,
   CalendarCheck,
   CheckCircle2,
   Clock,
+  Fingerprint,
   Settings2,
   ShieldAlert,
   ShieldCheck,
@@ -15,7 +17,6 @@ import {
   Wifi,
   X,
 } from 'lucide-react';
-import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
 import { can } from '@/lib/auth/permissions';
 import { useAuth } from '@/providers/auth-provider';
 import { cn } from '@/lib/utils';
@@ -24,13 +25,11 @@ import {
   fetchMyFirstCheckInDate,
   fetchOrganizationSettings,
   patchOrganizationSettings,
-  postCheckIn,
-  postCheckOut,
   type AttendanceBoardData,
+  type AttendanceRecordDto,
 } from '../api';
 import type { AttendanceDayRecord, OrganizationShiftSettings } from '../types';
 import { ATTENDANCE_STATUS_STYLE, AttendanceCalendar } from './attendance-calendar';
-import { HoldActionButton } from './hold-action-button';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -292,9 +291,6 @@ export function AttendanceDashboard() {
   const firstCheckInFetchedRef = useRef(false);
   const [localCheckIn, setLocalCheckIn] = useState<AttendanceDayRecord | null>(null);
   const [isLoadingBoard, setIsLoadingBoard] = useState<boolean>(true);
-  const [isCheckingIn, setIsCheckingIn] = useState<boolean>(false);
-  const [isCheckingOut, setIsCheckingOut] = useState<boolean>(false);
-  const [checkInError, setCheckInError] = useState<string | null>(null);
 
   // Dynamic Shift Settings (GET /organization/settings + PATCH /organization/settings)
   const [shiftSettings, setShiftSettings] = useState<OrganizationShiftSettings | null>(null);
@@ -365,7 +361,31 @@ export function AttendanceDashboard() {
   );
 
   useEffect(() => {
-    const handleAutoCheckIn = () => {
+    const handleAutoCheckIn = (e: Event) => {
+      const detail = (
+        e as CustomEvent<{
+          mode?: 'check-in' | 'check-out';
+          record?: AttendanceRecordDto;
+        }>
+      ).detail;
+
+      if (detail?.record) {
+        const rec = detail.record;
+        const tz = shiftSettings?.timezone ?? board?.timezone ?? 'Asia/Dhaka';
+        const checkInIso = rec.checkInAt ?? null;
+        const checkOutIso = rec.checkOutAt ?? null;
+        setLocalCheckIn({
+          date: rec.workDate || todayKey,
+          status: rec.status,
+          checkInIso: checkInIso ?? undefined,
+          checkInTime: formatTimeFromIso(checkInIso, tz),
+          checkOutIso,
+          checkOutTime: formatTimeFromIso(checkOutIso, tz),
+          lateMinutes: rec.lateMinutes,
+        });
+        setSelectedDateKey(rec.workDate || todayKey);
+      }
+
       void loadBoard(viewYear, viewMonth);
     };
     const handleShiftUpdated = (e: Event) => {
@@ -375,12 +395,14 @@ export function AttendanceDashboard() {
       }
     };
     window.addEventListener('ems:attendance-checked-in', handleAutoCheckIn);
+    window.addEventListener('ems:attendance-updated', handleAutoCheckIn);
     window.addEventListener('ems:shift-updated', handleShiftUpdated);
     return () => {
       window.removeEventListener('ems:attendance-checked-in', handleAutoCheckIn);
+      window.removeEventListener('ems:attendance-updated', handleAutoCheckIn);
       window.removeEventListener('ems:shift-updated', handleShiftUpdated);
     };
-  }, [loadBoard, viewYear, viewMonth]);
+  }, [board?.timezone, loadBoard, shiftSettings?.timezone, todayKey, viewYear, viewMonth]);
 
   useEffect(() => {
     if (isAuthLoading) return;
@@ -562,74 +584,13 @@ export function AttendanceDashboard() {
     }).format(now);
   }, [now]);
 
-  async function handleCheckIn() {
-    if (isCheckedInToday || isCheckingIn) return;
-    setIsCheckingIn(true);
-    setCheckInError(null);
-
-    try {
-      const record = await postCheckIn();
-      const checkInIso = record.checkInAt ?? new Date().toISOString();
-      setLocalCheckIn({
-        date: record.workDate || todayKey,
-        status: record.status,
-        checkInIso,
-        checkInTime: formatTimeFromIso(checkInIso, shiftSettings?.timezone ?? 'Asia/Dhaka'),
-        lateMinutes: record.lateMinutes,
-      });
-      setSelectedDateKey(record.workDate || todayKey);
-      await loadBoard(viewYear, viewMonth);
-      window.dispatchEvent(new CustomEvent('ems:attendance-updated'));
-    } catch (err) {
-      if (err instanceof ApiError) {
-        if (err.code === 'ALREADY_CHECKED_IN') {
-          await loadBoard(viewYear, viewMonth);
-        } else {
-          setCheckInError(err.message || getErrorMessageForCode(err.code));
-        }
-      } else {
-        setCheckInError('Unable to reach attendance server. Please try again.');
-      }
-    } finally {
-      setIsCheckingIn(false);
-    }
-  }
-
-  async function handleCheckOut() {
-    if (!isCheckedInToday || isCheckedOutToday || isCheckingOut) return;
-    setIsCheckingOut(true);
-    setCheckInError(null);
-
-    try {
-      const record = await postCheckOut();
-      const tz = shiftSettings?.timezone ?? board?.timezone ?? 'Asia/Dhaka';
-      const checkInIso = record.checkInAt ?? todayRecord?.checkInIso ?? null;
-      const checkOutIso = record.checkOutAt ?? new Date().toISOString();
-      setLocalCheckIn({
-        date: record.workDate || todayKey,
-        status: record.status,
-        checkInIso,
-        checkInTime: formatTimeFromIso(checkInIso, tz),
-        checkOutIso,
-        checkOutTime: formatTimeFromIso(checkOutIso, tz),
-        lateMinutes: record.lateMinutes,
-      });
-      setSelectedDateKey(record.workDate || todayKey);
-      await loadBoard(viewYear, viewMonth);
-      window.dispatchEvent(new CustomEvent('ems:attendance-updated'));
-    } catch (err) {
-      if (err instanceof ApiError) {
-        if ((err.code as string) === 'ALREADY_CHECKED_OUT') {
-          await loadBoard(viewYear, viewMonth);
-        } else {
-          setCheckInError(err.message || getErrorMessageForCode(err.code));
-        }
-      } else {
-        setCheckInError('Unable to reach attendance server. Please try again.');
-      }
-    } finally {
-      setIsCheckingOut(false);
-    }
+  function handleOpenAttendancePopup() {
+    if (isLoadingBoard || isOutsideOfficeNetwork || isCheckedOutToday) return;
+    window.dispatchEvent(
+      new CustomEvent('ems:open-attendance-popup', {
+        detail: { mode: isCheckedInToday ? 'check-out' : 'check-in' },
+      }),
+    );
   }
 
   function openShiftModal() {
@@ -768,12 +729,12 @@ export function AttendanceDashboard() {
                     isOutsideOfficeNetwork ? (
                       `Checked in at ${todayRecord.checkInTime ?? 'today'}. Connect to the office network to check out.`
                     ) : (
-                      `Checked in at ${todayRecord.checkInTime ?? 'today'}. Hold for 2.5s when ready to check out.`
+                      `Checked in at ${todayRecord.checkInTime ?? 'today'}. Open the attendance scanner when ready to check out.`
                     )
                   ) : isOutsideOfficeNetwork ? (
                     'Connect to the office Wi-Fi or LAN to enable daily check-in.'
                   ) : (
-                    'Press and hold for 2.5 seconds to record your daily check-in.'
+                    'Open the attendance scanner to record your daily check-in.'
                   )}
                 </p>
                 {!isWaitingForData && isOfficeNetworkVerified && (
@@ -785,32 +746,66 @@ export function AttendanceDashboard() {
               </div>
 
               {isWaitingForData ? (
-                <div className="h-12 w-[215px] animate-pulse rounded-2xl border border-[#23302B] bg-[#1A2420]/70" />
+                <div className="h-14 w-[216px] animate-pulse rounded-2xl border border-[#23302B] bg-[#1A2420]/70" />
               ) : isCheckedOutToday ? (
                 <div className="inline-flex h-12 items-center justify-center gap-2.5 rounded-2xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-6 text-sm font-semibold text-[#4CAF7D]">
                   <CheckCircle2 className="h-4 w-4" />
                   <span>Checked Out</span>
                 </div>
-              ) : isCheckedInToday ? (
-                <HoldActionButton
-                  variant="check-out"
-                  label="Hold to Check Out"
-                  loadingLabel="Checking out..."
-                  durationMs={2500}
-                  disabled={isLoadingBoard || isOutsideOfficeNetwork}
-                  isLoading={isCheckingOut}
-                  onComplete={handleCheckOut}
-                />
               ) : (
-                <HoldActionButton
-                  variant="check-in"
-                  label="Hold to Check In"
-                  loadingLabel="Checking in..."
-                  durationMs={2500}
+                <motion.button
+                  type="button"
+                  whileHover={
+                    !(isLoadingBoard || isOutsideOfficeNetwork)
+                      ? { y: -1.5, scale: 1.015 }
+                      : undefined
+                  }
+                  whileTap={
+                    !(isLoadingBoard || isOutsideOfficeNetwork)
+                      ? { scale: 0.98 }
+                      : undefined
+                  }
                   disabled={isLoadingBoard || isOutsideOfficeNetwork}
-                  isLoading={isCheckingIn}
-                  onComplete={handleCheckIn}
-                />
+                  onClick={handleOpenAttendancePopup}
+                  aria-label={
+                    isCheckedInToday
+                      ? 'Open Check Out attendance scanner'
+                      : 'Open Check In attendance scanner'
+                  }
+                  className={cn(
+                    'attendance-trigger-btn group inline-flex items-center gap-3.5 rounded-2xl py-2.5 pr-4 pl-2.5 text-left focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:grayscale',
+                    isCheckedInToday
+                      ? 'attendance-trigger-btn-checkout focus-visible:ring-[#F59E0B]/50'
+                      : 'attendance-trigger-btn-checkin focus-visible:ring-[#4CAF7D]/60',
+                  )}
+                >
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105',
+                      isCheckedInToday
+                        ? 'bg-[#F59E0B]/20 ring-1 ring-[#F59E0B]/35'
+                        : 'bg-[#0B0F0E]/20 ring-1 ring-white/25',
+                    )}
+                  >
+                    <Fingerprint className="h-5 w-5" strokeWidth={2} />
+                  </span>
+
+                  <span className="flex flex-col leading-tight">
+                    <span className="font-heading text-sm font-semibold tracking-[-0.01em]">
+                      {isCheckedInToday ? 'Check Out' : 'Check In'}
+                    </span>
+                    <span className="mt-0.5 text-[12px] opacity-80">
+                      Open scanner
+                    </span>
+                  </span>
+
+                  <ArrowUpRight
+                    aria-hidden="true"
+                    className="ml-1 h-4 w-4 shrink-0 opacity-75 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100"
+                    strokeWidth={2}
+                  />
+                </motion.button>
               )}
             </div>
 
@@ -823,16 +818,6 @@ export function AttendanceDashboard() {
                 <span>
                   <strong className="font-semibold">Outside Office Network:</strong> Check-in and check-out are locked outside approved office IPs. Connect to the office Wi-Fi or LAN and refresh.
                 </span>
-              </div>
-            )}
-
-            {checkInError && (
-              <div
-                role="alert"
-                className="mt-4 flex items-center gap-2 rounded-2xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-3.5 py-2.5 text-xs text-[#FCA5A5]"
-              >
-                <AlertCircle className="h-4 w-4 shrink-0 text-[#EF4444]" />
-                <span>{checkInError}</span>
               </div>
             )}
           </section>

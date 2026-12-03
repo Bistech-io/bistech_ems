@@ -59,20 +59,20 @@ export function MobileAppHeader() {
           ref={barRef}
           onPointerMove={handlePointerMove}
           onPointerLeave={handlePointerLeave}
-          className="liquid-dock-shell pointer-events-auto relative flex h-[48px] w-full items-center justify-between gap-2.5 overflow-hidden rounded-[18px] px-2.5 py-1.5 md:h-[56px] md:rounded-[22px] md:px-4 md:py-2"
+          className="topbar-glass-shell pointer-events-auto relative flex h-[48px] w-full items-center justify-between gap-2.5 overflow-hidden rounded-[18px] px-2.5 py-1.5 md:h-[56px] md:rounded-[22px] md:px-4 md:py-2"
         >
-          {/* Matching Liquid Glass optical layers */}
+          {/* Blended Liquid Glass optical layers */}
           <span
             aria-hidden="true"
-            className="liquid-dock-sheen pointer-events-none absolute inset-x-3 top-[1px] z-0 h-[42%] rounded-[14px]"
+            className="topbar-glass-sheen pointer-events-none absolute inset-x-3 top-[1px] z-0 h-[44%] rounded-[14px]"
           />
           <span
             aria-hidden="true"
-            className="liquid-dock-glint pointer-events-none absolute inset-x-6 top-0 z-0 h-[1px]"
+            className="topbar-glass-glint pointer-events-none absolute inset-x-6 top-0 z-0 h-[1px]"
           />
           <span
             aria-hidden="true"
-            className="liquid-dock-caustic pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
+            className="topbar-glass-caustic pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
           />
 
           {/* Left: <logo> [bistech on desktop] <<designation>> */}
