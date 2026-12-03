@@ -211,9 +211,12 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
 
     // Cancel closes dialog without signing out
     fireEvent.click(within(dialog).getByRole('button', { name: /^Cancel$/i }));
-    await waitFor(() => {
-      expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
-    });
+    await waitFor(
+      () => {
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
+      },
+      { timeout: 2500 },
+    );
     expect(mockSignOut).not.toHaveBeenCalled();
 
     // Re-open and confirm -> signOut is called

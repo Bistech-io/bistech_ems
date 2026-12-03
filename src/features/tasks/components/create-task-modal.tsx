@@ -16,6 +16,13 @@ import {
 import type { EmployeeItem } from '@/features/employees/types';
 import { BangladeshDateInput } from '@/components/ui/bangladesh-date-input';
 import { ApiError, formatApiErrorMessage } from '@/lib/api/errors';
+import {
+  BACKDROP_TRANSITION,
+  MODAL_ANIMATE,
+  MODAL_EXIT,
+  MODAL_INITIAL,
+  MODAL_TRANSITION,
+} from '@/lib/ui/motion';
 import { cn } from '@/lib/utils';
 import { assignTaskEmployee, createTask, createTaskSubTask } from '../api';
 import type {
@@ -27,7 +34,6 @@ import type {
   TaskPriority,
 } from '../types';
 
-const EASE = [0.22, 1, 0.36, 1] as const;
 
 interface CreateTaskModalProps {
   open: boolean;
@@ -263,20 +269,20 @@ export function CreateTaskModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
+          transition={BACKDROP_TRANSITION}
           className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="create-task-modal-title"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.97, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 8 }}
-            transition={{ duration: 0.2, ease: EASE }}
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
+            initial={MODAL_INITIAL}
+            animate={MODAL_ANIMATE}
+            exit={MODAL_EXIT}
+            transition={MODAL_TRANSITION}
+            className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-[#23302B] bg-[#131A17] shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-[#23302B] pb-4">
+            <div className="flex shrink-0 items-center justify-between border-b border-[#23302B] px-6 py-4">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 text-[#4CAF7D]">
                   <CheckSquare className="h-4 w-4" />
@@ -298,7 +304,10 @@ export function CreateTaskModal({
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            <form
+              onSubmit={handleSubmit}
+              className="flex-1 space-y-4 overflow-y-auto px-6 py-5"
+            >
               <div>
                 <label
                   htmlFor="task-title-input"

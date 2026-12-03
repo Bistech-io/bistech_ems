@@ -139,8 +139,8 @@ export function LoginForm({ nextPath }: LoginFormProps) {
           }
           setFormError(getErrorMessageForCode('VALIDATION_ERROR'));
         } else if (
-          err.code === 'ACCOUNT_LOCKED' &&
-          /try again in \d+\s+minute/i.test(err.message)
+          (err.code === 'INVALID_CREDENTIALS' && /\d+\s+attempt/i.test(err.message)) ||
+          (err.code === 'ACCOUNT_LOCKED' && /try again in \d+\s+minute/i.test(err.message))
         ) {
           setFormError(err.message);
         } else {

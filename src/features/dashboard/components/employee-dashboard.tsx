@@ -29,6 +29,7 @@ import {
 } from '@/lib/auth/permissions';
 import { useAuth } from '@/providers/auth-provider';
 import { fetchOrganizationSettings } from '@/features/attendance/api';
+import { hasOfficeHoursStarted } from '@/features/attendance/lib/attendance-popup-window';
 import type { OrganizationShiftSettings } from '@/features/attendance/types';
 import { fetchDashboardSummary, type SummaryDashboardData } from '../api';
 import type { EmployeeTaskItem } from '../types';
@@ -76,6 +77,16 @@ export function EmployeeDashboard() {
   const [summary, setSummary] = useState<SummaryDashboardData | null>(null);
   const [shiftSettings, setShiftSettings] = useState<OrganizationShiftSettings | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(true);
+  const [now, setNow] = useState<Date | null>(null);
+
+  useEffect(() => {
+    const initTimer = setTimeout(() => setNow(new Date()), 0);
+    const interval = setInterval(() => setNow(new Date()), 60_000);
+    return () => {
+      clearTimeout(initTimer);
+      clearInterval(interval);
+    };
+  }, []);
 
   const role: RoleName = activeRole ?? 'employee';
   const roleDisplayLabel = getRoleLabel(role);
@@ -812,7 +823,19 @@ export function EmployeeDashboard() {
                     <Clock className="h-4 w-4 text-[#4CAF7D]" />
                   </div>
                   <p className="mt-3 font-heading text-lg font-bold capitalize text-[#F0F5F2]">
-                    {(me?.todayAttendance.status ?? 'not_checked_in').replace(/_/g, ' ')}
+                    {(() => {
+                      const rawStatus = me?.todayAttendance.status ?? 'not_checked_in';
+                      const workStart = shiftSettings?.workStart ?? '10:00';
+                      const tz = shiftSettings?.timezone ?? 'Asia/Dhaka';
+                      if (
+                        rawStatus === 'not_checked_in' &&
+                        now &&
+                        !hasOfficeHoursStarted(now, tz, workStart)
+                      ) {
+                        return `Starts ${format24hTo12h(workStart)}`;
+                      }
+                      return rawStatus.replace(/_/g, ' ');
+                    })()}
                   </p>
                   <Link
                     href="/attendance"

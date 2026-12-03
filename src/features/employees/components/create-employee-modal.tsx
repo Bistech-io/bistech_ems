@@ -5,6 +5,13 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, Loader2, UserPlus, X } from 'lucide-react';
 import { BangladeshDateInput } from '@/components/ui/bangladesh-date-input';
 import { ApiError, formatApiErrorMessage, getErrorMessageForCode } from '@/lib/api/errors';
+import {
+  BACKDROP_TRANSITION,
+  MODAL_ANIMATE,
+  MODAL_EXIT,
+  MODAL_INITIAL,
+  MODAL_TRANSITION,
+} from '@/lib/ui/motion';
 import { createDesignation, createEmployee } from '../api';
 import type {
   CreateEmployeePayload,
@@ -14,7 +21,6 @@ import type {
   EmploymentType,
 } from '../types';
 
-const EASE = [0.22, 1, 0.36, 1] as const;
 const ALPHA_NAME_RE = /^[A-Za-z\s]+$/;
 const DIGITS_ONLY_RE = /^\d+$/;
 
@@ -254,15 +260,15 @@ export function CreateEmployeeModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.16 }}
+          transition={BACKDROP_TRANSITION}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-xs"
         >
           <motion.form
             onSubmit={handleSubmit}
-            initial={{ opacity: 0, scale: 0.98, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.98, y: 8 }}
-            transition={{ duration: 0.2, ease: EASE }}
+            initial={MODAL_INITIAL}
+            animate={MODAL_ANIMATE}
+            exit={MODAL_EXIT}
+            transition={MODAL_TRANSITION}
             className="flex max-h-[90vh] w-full max-w-3xl flex-col overflow-hidden rounded-3xl border border-[#23302B] bg-[#131A17] shadow-2xl"
           >
             {/* Header */}

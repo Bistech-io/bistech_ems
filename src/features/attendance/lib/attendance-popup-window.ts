@@ -81,6 +81,22 @@ export function getZonedClockParts(
 }
 
 /**
+ * Returns true once the current wall-clock time in the organization timezone
+ * has reached or passed `workStart` (HH:mm). Before office hours start,
+ * employees who have not checked in yet should not be labeled "Not Checked In".
+ */
+export function hasOfficeHoursStarted(
+  now: Date,
+  timezone: string,
+  workStart: string,
+): boolean {
+  const startMin = parseTimeToMinutes(workStart);
+  if (startMin === null) return true;
+  const { minutesOfDay } = getZonedClockParts(now, timezone);
+  return minutesOfDay >= startMin;
+}
+
+/**
  * Determines whether the Check-In or Check-Out popup should appear right now:
  * - Check-In: from 30 minutes before workStart until workEnd, ONLY if not checked in yet (and not weekend).
  * - Check-Out: from workEnd until 60 minutes after workEnd, ONLY if checked in and not checked out yet.

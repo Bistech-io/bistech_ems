@@ -11,6 +11,13 @@ import {
   X,
 } from 'lucide-react';
 import { formatApiErrorMessage } from '@/lib/api/errors';
+import {
+  BACKDROP_TRANSITION,
+  MODAL_ANIMATE,
+  MODAL_EXIT,
+  MODAL_INITIAL,
+  MODAL_TRANSITION,
+} from '@/lib/ui/motion';
 import { cn } from '@/lib/utils';
 import { createBoardPost } from '../api';
 import {
@@ -20,7 +27,6 @@ import {
   type BoardPostItem,
 } from '../types';
 
-const EASE = [0.22, 1, 0.36, 1] as const;
 
 interface CreateBoardPostModalProps {
   open: boolean;
@@ -130,16 +136,16 @@ export function CreateBoardPostModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={BACKDROP_TRANSITION}
             onClick={() => !isSubmitting && resetAndClose()}
             className="fixed inset-0 bg-black/60 backdrop-blur-sm"
           />
 
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 12 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 12 }}
-            transition={{ duration: 0.24, ease: EASE }}
+            initial={MODAL_INITIAL}
+            animate={MODAL_ANIMATE}
+            exit={MODAL_EXIT}
+            transition={MODAL_TRANSITION}
             className="relative z-10 flex max-h-[90dvh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-[#23302B] bg-[#131A17] shadow-2xl"
           >
             {/* Header */}
