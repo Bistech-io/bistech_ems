@@ -39,6 +39,11 @@ export const ATTENDANCE_STATUS_STYLE: Record<
     badge: 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[#F59E0B]',
     label: 'Late',
   },
+  first_day: {
+    dot: 'bg-[#A855F7]',
+    badge: 'border-[#A855F7]/40 bg-[#A855F7]/15 text-[#C084FC]',
+    label: 'First Day',
+  },
   absent: {
     dot: 'bg-[#EF4444]',
     badge: 'border-[#EF4444]/40 bg-[#EF4444]/15 text-[#EF4444]',
@@ -305,7 +310,11 @@ export function AttendanceCalendar({
                       <span
                         className={cn(
                           'font-mono font-semibold',
-                          rec.status === 'late' ? 'text-[#F59E0B]' : 'text-[#4CAF7D]',
+                          rec.status === 'late'
+                            ? 'text-[#F59E0B]'
+                            : rec.status === 'first_day'
+                              ? 'text-[#C084FC]'
+                              : 'text-[#4CAF7D]',
                         )}
                       >
                         {rec.checkInTime ?? '—'}
@@ -376,7 +385,10 @@ export function AttendanceCalendar({
 
             if (isDetailed) {
               const hasAttendanceMetrics =
-                status === 'present' || status === 'late' || Boolean(record?.checkInTime);
+                status === 'present' ||
+                status === 'late' ||
+                status === 'first_day' ||
+                Boolean(record?.checkInTime);
               const checkInLabel = record?.checkInTime ?? '—';
               const checkOutLabel = record?.checkOutTime ?? '—';
               const workedLabel = record?.workedDuration ?? '—';
@@ -425,11 +437,19 @@ export function AttendanceCalendar({
                       <span
                         className={cn(
                           'truncate font-mono text-[10.5px] font-semibold leading-none',
-                          status === 'late' ? 'text-[#F59E0B]' : 'text-[#4CAF7D]',
+                          status === 'late'
+                            ? 'text-[#F59E0B]'
+                            : status === 'first_day'
+                              ? 'text-[#C084FC]'
+                              : 'text-[#4CAF7D]',
                         )}
                       >
                         {formatCompactWorked(record?.workedMinutes) ??
-                          (status === 'late' ? 'Late' : 'In')}
+                          (status === 'late'
+                            ? 'Late'
+                            : status === 'first_day'
+                              ? '1st Day'
+                              : 'In')}
                       </span>
                     ) : status === 'absent' ? (
                       <span className="text-[10.5px] font-semibold text-[#EF4444]">Abs</span>
@@ -449,7 +469,11 @@ export function AttendanceCalendar({
                           <span
                             className={cn(
                               'truncate font-mono font-semibold',
-                              status === 'late' ? 'text-[#F59E0B]' : 'text-[#4CAF7D]',
+                              status === 'late'
+                                ? 'text-[#F59E0B]'
+                                : status === 'first_day'
+                                  ? 'text-[#C084FC]'
+                                  : 'text-[#4CAF7D]',
                             )}
                           >
                             {checkInLabel}
@@ -520,6 +544,10 @@ export function AttendanceCalendar({
 
       {/* Legend */}
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#23302B]/80 pt-3 text-[12.5px] text-[#A3B3AC] sm:mt-5 sm:pt-3.5">
+        <span className="inline-flex items-center gap-1.5">
+          <span className="h-2 w-2 rounded-full bg-[#A855F7]" />
+          First Day
+        </span>
         <span className="inline-flex items-center gap-1.5">
           <span className="h-2 w-2 rounded-full bg-[#4CAF7D]" />
           Present

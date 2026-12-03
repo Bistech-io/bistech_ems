@@ -350,7 +350,7 @@ export function LeadershipDashboard() {
 
       const att = attendanceMap[employeeId];
       const hasCheckedInToday = Boolean(
-        att && (att.status === 'present' || att.status === 'late'),
+        att && (att.status === 'present' || att.status === 'late' || att.status === 'first_day'),
       );
 
       const currentMinutes = now ? now.getHours() * 60 + now.getMinutes() : 10 * 60;

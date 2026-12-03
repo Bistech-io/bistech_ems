@@ -9,7 +9,7 @@ export const attendanceRecordDtoSchema = z.object({
   workDate: z.string(),
   checkInAt: z.string().nullable(),
   checkOutAt: z.string().nullable().optional(),
-  status: z.enum(['present', 'late', 'absent']),
+  status: z.enum(['present', 'late', 'first_day', 'absent']),
   source: z.enum(['web', 'hr_correction']).nullable(),
   lateMinutes: z.number(),
   note: z.string().nullable(),
@@ -20,7 +20,7 @@ export type AttendanceRecordDto = z.infer<typeof attendanceRecordDtoSchema>;
 
 export const todayAttendanceDtoSchema = z.object({
   workDate: z.string(),
-  status: z.enum(['present', 'late', 'absent', 'not_checked_in']),
+  status: z.enum(['present', 'late', 'first_day', 'absent', 'not_checked_in']),
   checkInAt: z.string().nullable(),
   checkOutAt: z.string().nullable().optional(),
   lateMinutes: z.number(),
@@ -99,7 +99,10 @@ export async function fetchMyFirstCheckInDate(): Promise<string | null> {
   for (const record of board.records) {
     if (
       !record.isDerived &&
-      (record.status === 'present' || record.status === 'late' || Boolean(record.checkInAt))
+      (record.status === 'present' ||
+        record.status === 'late' ||
+        record.status === 'first_day' ||
+        Boolean(record.checkInAt))
     ) {
       if (!earliest || record.workDate < earliest) {
         earliest = record.workDate;
@@ -110,6 +113,7 @@ export async function fetchMyFirstCheckInDate(): Promise<string | null> {
   if (
     board.today.status === 'present' ||
     board.today.status === 'late' ||
+    board.today.status === 'first_day' ||
     Boolean(board.today.checkInAt)
   ) {
     if (!earliest || board.today.workDate < earliest) {
@@ -149,7 +153,7 @@ export const orgAttendanceListItemSchema = z.object({
   workDate: z.string(),
   checkInAt: z.string().nullable().optional(),
   checkOutAt: z.string().nullable().optional(),
-  status: z.enum(['present', 'late', 'absent']),
+  status: z.enum(['present', 'late', 'first_day', 'absent']),
   source: z.enum(['web', 'hr_correction']).nullable().optional(),
   lateMinutes: z.number().default(0),
   note: z.string().nullable().optional(),
@@ -176,7 +180,7 @@ export async function fetchOrgAttendanceRange(params: {
   to: string;
   employeeId?: string;
   departmentId?: string;
-  status?: 'present' | 'late' | 'absent';
+  status?: 'present' | 'late' | 'first_day' | 'absent';
   limit?: number;
 }): Promise<OrgAttendanceListItem[]> {
   const search = new URLSearchParams();

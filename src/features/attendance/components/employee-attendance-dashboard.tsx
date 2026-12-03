@@ -298,7 +298,13 @@ export function EmployeeAttendanceDashboard() {
     for (const rec of fiveDayRecords) {
       const empId = rec.employee?.id ?? rec.employeeId;
       if (!empId) continue;
-      if (!rec.isDerived && (rec.status === 'present' || rec.status === 'late' || Boolean(rec.checkInAt))) {
+      if (
+        !rec.isDerived &&
+        (rec.status === 'present' ||
+          rec.status === 'late' ||
+          rec.status === 'first_day' ||
+          Boolean(rec.checkInAt))
+      ) {
         const current = map.get(empId);
         if (!current || rec.workDate < current) {
           map.set(empId, rec.workDate);
@@ -313,7 +319,13 @@ export function EmployeeAttendanceDashboard() {
     let earliest: string | null =
       drawerFirstCheckInDate ?? firstCheckInByEmployee.get(selectedEmployee.id) ?? null;
     for (const rec of drawerMonthRecords) {
-      if (!rec.isDerived && (rec.status === 'present' || rec.status === 'late' || Boolean(rec.checkInAt))) {
+      if (
+        !rec.isDerived &&
+        (rec.status === 'present' ||
+          rec.status === 'late' ||
+          rec.status === 'first_day' ||
+          Boolean(rec.checkInAt))
+      ) {
         if (!earliest || rec.workDate < earliest) {
           earliest = rec.workDate;
         }
@@ -397,7 +409,9 @@ export function EmployeeAttendanceDashboard() {
 
   const drawerSummary = useMemo(() => {
     const values = Object.values(drawerCalendarMap);
-    const present = values.filter((r) => r.status === 'present').length;
+    const present = values.filter(
+      (r) => r.status === 'present' || r.status === 'first_day',
+    ).length;
     const late = values.filter((r) => r.status === 'late').length;
     const absent = values.filter((r) => r.status === 'absent').length;
     const attended = present + late;
