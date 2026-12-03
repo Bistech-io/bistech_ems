@@ -4,6 +4,13 @@ import { useEffect, useSyncExternalStore } from 'react';
 import { createPortal } from 'react-dom';
 import { AnimatePresence, motion } from 'framer-motion';
 import { Loader2, LogOut, X } from 'lucide-react';
+import {
+  BACKDROP_TRANSITION,
+  MODAL_ANIMATE,
+  MODAL_EXIT,
+  MODAL_INITIAL,
+  MODAL_TRANSITION,
+} from '@/lib/ui/motion';
 
 interface LogoutConfirmModalProps {
   open: boolean;
@@ -13,7 +20,6 @@ interface LogoutConfirmModalProps {
   onConfirm: () => void;
 }
 
-const MODAL_EASE = [0.22, 1, 0.36, 1] as const;
 const EMPTY_SUBSCRIBE = () => () => {};
 
 export function LogoutConfirmModal({
@@ -61,7 +67,7 @@ export function LogoutConfirmModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            transition={BACKDROP_TRANSITION}
             onClick={() => {
               if (!isPending) onCancel();
             }}
@@ -70,10 +76,10 @@ export function LogoutConfirmModal({
 
           {/* Modal panel */}
           <motion.div
-            initial={{ opacity: 0, scale: 0.94, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.95, y: 8 }}
-            transition={{ duration: 0.22, ease: MODAL_EASE }}
+            initial={MODAL_INITIAL}
+            animate={MODAL_ANIMATE}
+            exit={MODAL_EXIT}
+            transition={MODAL_TRANSITION}
             className="relative z-10 w-full max-w-[360px] rounded-3xl border border-[#23302B] bg-[#131A17] p-6 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.75)]"
           >
             <button

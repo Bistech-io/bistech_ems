@@ -15,6 +15,7 @@ import {
     type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
+import { SMOOTH_EASE_IN_OUT } from "@/lib/ui/motion";
 import { cn } from "@/lib/utils";
 
 interface MobileBottomNavProps {
@@ -45,7 +46,7 @@ const CUTE_SPRING = {
     mass: 0.65,
 };
 
-const DOCK_EASE = [0.22, 1, 0.36, 1] as const;
+const DOCK_EASE = SMOOTH_EASE_IN_OUT;
 
 function normalizePath(path: string): string {
     if (!path) return "/";
@@ -191,10 +192,10 @@ export function MobileBottomNav({
                         ref={dockRef}
                         onPointerMove={handlePointerMove}
                         onPointerLeave={handlePointerLeave}
-                        initial={{ y: 64, opacity: 0, scale: 0.9 }}
+                        initial={{ y: 64, opacity: 0, scale: 0.92 }}
                         animate={{ y: 0, opacity: 1, scale: 1 }}
-                        exit={{ y: 64, opacity: 0, scale: 0.9 }}
-                        transition={{ duration: 0.26, ease: DOCK_EASE }}
+                        exit={{ y: 64, opacity: 0, scale: 0.92 }}
+                        transition={{ duration: 0.38, ease: DOCK_EASE }}
                         className="liquid-dock-shell pointer-events-auto relative h-[48px] w-fit overflow-hidden rounded-full px-2 py-1"
                     >
                         {/* Specular curved top highlight arc */}

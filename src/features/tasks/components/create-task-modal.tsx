@@ -16,6 +16,13 @@ import {
 import type { EmployeeItem } from '@/features/employees/types';
 import { BangladeshDateInput } from '@/components/ui/bangladesh-date-input';
 import { ApiError, formatApiErrorMessage } from '@/lib/api/errors';
+import {
+  BACKDROP_TRANSITION,
+  MODAL_ANIMATE,
+  MODAL_EXIT,
+  MODAL_INITIAL,
+  MODAL_TRANSITION,
+} from '@/lib/ui/motion';
 import { cn } from '@/lib/utils';
 import { assignTaskEmployee, createTask, createTaskSubTask } from '../api';
 import type {
@@ -27,7 +34,6 @@ import type {
   TaskPriority,
 } from '../types';
 
-const EASE = [0.22, 1, 0.36, 1] as const;
 
 interface CreateTaskModalProps {
   open: boolean;
@@ -263,17 +269,17 @@ export function CreateTaskModal({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.18 }}
+          transition={BACKDROP_TRANSITION}
           className="fixed inset-0 z-[60] flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
           role="dialog"
           aria-modal="true"
           aria-labelledby="create-task-modal-title"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.97, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.97, y: 8 }}
-            transition={{ duration: 0.2, ease: EASE }}
+            initial={MODAL_INITIAL}
+            animate={MODAL_ANIMATE}
+            exit={MODAL_EXIT}
+            transition={MODAL_TRANSITION}
             className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
           >
             <div className="flex items-center justify-between border-b border-[#23302B] pb-4">

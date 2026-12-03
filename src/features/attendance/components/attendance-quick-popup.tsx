@@ -21,6 +21,14 @@ import {
 } from "lucide-react";
 import { ApiError, getErrorMessageForCode } from "@/lib/api/errors";
 import { can } from "@/lib/auth/permissions";
+import {
+    BACKDROP_TRANSITION,
+    MODAL_ANIMATE,
+    MODAL_EXIT,
+    MODAL_INITIAL,
+    MODAL_TRANSITION,
+    SMOOTH_EASE_IN_OUT,
+} from "@/lib/ui/motion";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/auth-provider";
 import {
@@ -39,7 +47,7 @@ import {
 } from "../lib/attendance-popup-window";
 
 const EMPTY_SUBSCRIBE = () => () => {};
-const MODAL_EASE = [0.22, 1, 0.36, 1] as const;
+const MODAL_EASE = SMOOTH_EASE_IN_OUT;
 const HOLD_DURATION_MS = 2500;
 
 function getDismissKey(
@@ -549,22 +557,17 @@ export function AttendanceQuickPopup() {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        transition={{ duration: 0.2 }}
+                        transition={BACKDROP_TRANSITION}
                         onClick={handleDismiss}
                         className="fixed inset-0 bg-black/55 backdrop-blur-sm"
                     />
 
                     {/* Cute Squircle Popup Card */}
                     <motion.div
-                        initial={{ opacity: 0, scale: 0.9, y: 18 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.92, y: 14 }}
-                        transition={{
-                            type: "spring",
-                            stiffness: 360,
-                            damping: 28,
-                            mass: 0.8,
-                        }}
+                        initial={MODAL_INITIAL}
+                        animate={MODAL_ANIMATE}
+                        exit={MODAL_EXIT}
+                        transition={MODAL_TRANSITION}
                         className={cn(
                             "attendance-popup-card relative z-10 w-full max-w-[360px] overflow-hidden rounded-[34px] p-6 text-center sm:max-w-[392px] sm:p-7",
                             isCheckOut

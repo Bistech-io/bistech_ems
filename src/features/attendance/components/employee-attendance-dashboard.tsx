@@ -11,6 +11,13 @@ import {
 import { fetchDepartments, fetchEmployees } from '@/features/employees/api';
 import type { DepartmentOption, EmployeeItem } from '@/features/employees/types';
 import { useRegisterRightDrawer } from '@/lib/ui/right-drawer';
+import {
+  BACKDROP_TRANSITION,
+  DRAWER_RIGHT_ANIMATE,
+  DRAWER_RIGHT_EXIT,
+  DRAWER_RIGHT_INITIAL,
+  SIDE_PANEL_TRANSITION,
+} from '@/lib/ui/motion';
 import { cn } from '@/lib/utils';
 import {
   fetchEmployeeFirstCheckInDate,
@@ -635,17 +642,17 @@ export function EmployeeAttendanceDashboard() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.2 }}
+              transition={BACKDROP_TRANSITION}
               onClick={() => setSelectedEmployee(null)}
               className="fixed inset-0 bg-black/55 backdrop-blur-sm"
             />
 
             <motion.aside
               ref={drawerAsideRef}
-              initial={{ x: '100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '100%' }}
-              transition={{ duration: 0.26, ease: EASE }}
+              initial={DRAWER_RIGHT_INITIAL}
+              animate={DRAWER_RIGHT_ANIMATE}
+              exit={DRAWER_RIGHT_EXIT}
+              transition={SIDE_PANEL_TRANSITION}
               className="relative z-10 flex h-full w-full flex-col overflow-y-auto border-l border-[#23302B] bg-[#131A17] p-4 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] shadow-2xl sm:p-6 md:w-[82vw] lg:w-[66.6667vw] lg:min-w-[780px] xl:max-w-[1240px]"
             >
               <div className="flex items-start justify-between gap-3 border-b border-[#23302B] pb-4">

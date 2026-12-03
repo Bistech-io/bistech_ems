@@ -27,6 +27,17 @@ import {
 import { can, getRoleLabel, isCustomRoleName } from '@/lib/auth/permissions';
 import { ApiError, formatApiErrorMessage } from '@/lib/api/errors';
 import { useRegisterRightDrawer } from '@/lib/ui/right-drawer';
+import {
+  BACKDROP_TRANSITION,
+  DRAWER_RIGHT_ANIMATE,
+  DRAWER_RIGHT_EXIT,
+  DRAWER_RIGHT_INITIAL,
+  MODAL_ANIMATE,
+  MODAL_EXIT,
+  MODAL_INITIAL,
+  MODAL_TRANSITION,
+  SIDE_PANEL_TRANSITION,
+} from '@/lib/ui/motion';
 import { cn } from '@/lib/utils';
 import { useOptionalAuth } from '@/providers/auth-provider';
 import {
@@ -41,7 +52,6 @@ import type {
   EmployeeLiveStatus,
 } from '../types';
 
-const EASE = [0.22, 1, 0.36, 1] as const;
 
 export type TeamRoleAssignment = 'team_member' | 'department_manager' | 'hr_manager';
 
@@ -313,17 +323,17 @@ export function EmployeeProfileModal({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={BACKDROP_TRANSITION}
             onClick={onClose}
             className="fixed inset-0 bg-black/55 backdrop-blur-sm"
           />
 
           {/* Slide Drawer from Right */}
           <motion.aside
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ duration: 0.26, ease: EASE }}
+            initial={DRAWER_RIGHT_INITIAL}
+            animate={DRAWER_RIGHT_ANIMATE}
+            exit={DRAWER_RIGHT_EXIT}
+            transition={SIDE_PANEL_TRANSITION}
             className="relative z-10 flex h-full w-full max-w-lg flex-col overflow-y-auto border-l border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
           >
             {/* Header */}
@@ -748,22 +758,27 @@ export function EmployeeProfileModal({
             )}
           </motion.aside>
 
-          {confirmFreezeModal && (
-            <div
-              role="dialog"
-              aria-modal="true"
-              aria-labelledby="freeze-confirm-title"
-              className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0F0E]/80 p-4 backdrop-blur-sm"
-              onClick={() => !isTogglingFreeze && setConfirmFreezeModal(null)}
-            >
+          <AnimatePresence>
+            {confirmFreezeModal && (
               <motion.div
-                initial={{ opacity: 0, scale: 0.96 }}
-                animate={{ opacity: 1, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.96 }}
-                transition={{ duration: 0.18, ease: EASE }}
-                onClick={(e) => e.stopPropagation()}
-                className="w-full max-w-md rounded-3xl border border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
+                role="dialog"
+                aria-modal="true"
+                aria-labelledby="freeze-confirm-title"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={BACKDROP_TRANSITION}
+                className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0F0E]/80 p-4 backdrop-blur-sm"
+                onClick={() => !isTogglingFreeze && setConfirmFreezeModal(null)}
               >
+                <motion.div
+                  initial={MODAL_INITIAL}
+                  animate={MODAL_ANIMATE}
+                  exit={MODAL_EXIT}
+                  transition={MODAL_TRANSITION}
+                  onClick={(e) => e.stopPropagation()}
+                  className="w-full max-w-md rounded-3xl border border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
+                >
                 <div className="flex items-start gap-3">
                   <span
                     className={cn(
@@ -857,8 +872,9 @@ export function EmployeeProfileModal({
                   </button>
                 </div>
               </motion.div>
-            </div>
+            </motion.div>
           )}
+          </AnimatePresence>
         </div>
       )}
     </AnimatePresence>

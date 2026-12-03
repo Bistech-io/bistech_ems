@@ -21,9 +21,14 @@ import {
 } from '@/features/attendance/api';
 import { ApiError, formatApiErrorMessage } from '@/lib/api/errors';
 import { useAuth } from '@/providers/auth-provider';
+import {
+  BACKDROP_TRANSITION,
+  MODAL_ANIMATE,
+  MODAL_EXIT,
+  MODAL_INITIAL,
+  MODAL_TRANSITION,
+} from '@/lib/ui/motion';
 import { cn } from '@/lib/utils';
-
-const EASE = [0.22, 1, 0.36, 1] as const;
 
 type FirstLoginCheckInOutcome = 'checked_in' | 'already_checked_in' | 'outside_office';
 
@@ -211,17 +216,21 @@ export function FirstLoginPasswordModal() {
   return (
     <AnimatePresence>
       {isOpen && (
-        <div
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={BACKDROP_TRANSITION}
           className="fixed inset-0 z-[75] flex items-center justify-center bg-[#0B0F0E]/85 p-4 backdrop-blur-md"
           role="dialog"
           aria-modal="true"
           aria-labelledby="first-login-password-title"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 10 }}
-            transition={{ duration: 0.2, ease: EASE }}
+            initial={MODAL_INITIAL}
+            animate={MODAL_ANIMATE}
+            exit={MODAL_EXIT}
+            transition={MODAL_TRANSITION}
             className="w-full max-w-md rounded-3xl border border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
           >
             {isSuccess ? (
@@ -424,7 +433,7 @@ export function FirstLoginPasswordModal() {
               </div>
             )}
           </motion.div>
-        </div>
+        </motion.div>
       )}
     </AnimatePresence>
   );
