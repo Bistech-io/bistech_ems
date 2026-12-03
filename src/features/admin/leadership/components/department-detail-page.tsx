@@ -17,7 +17,7 @@ import {
 import { fetchEmployees } from '@/features/employees/api';
 import { EmployeeDetailPage } from '@/features/employees/components/employee-detail-page';
 import type { EmployeeItem } from '@/features/employees/types';
-import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
+import { formatApiErrorMessage } from '@/lib/api/errors';
 import { cn } from '@/lib/utils';
 import {
   deleteLeadershipDepartment,
@@ -100,11 +100,7 @@ export function DepartmentDetailPage({ departmentId }: { departmentId: string })
       })
       .catch((err) => {
         if (cancelled) return;
-        if (err instanceof ApiError) {
-          setLoadError(err.message || getErrorMessageForCode(err.code));
-        } else {
-          setLoadError(err instanceof Error ? err.message : 'Failed to load department.');
-        }
+        setLoadError(formatApiErrorMessage(err, 'Failed to load department.'));
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
@@ -144,11 +140,7 @@ export function DepartmentDetailPage({ departmentId }: { departmentId: string })
       await loadData();
       setHeadNotice('Department head updated successfully.');
     } catch (err) {
-      if (err instanceof ApiError) {
-        setHeadError(err.message || getErrorMessageForCode(err.code));
-      } else {
-        setHeadError('Failed to assign department head.');
-      }
+      setHeadError(formatApiErrorMessage(err, 'Failed to assign department head.'));
     } finally {
       setIsSavingHead(false);
     }
@@ -162,11 +154,7 @@ export function DepartmentDetailPage({ departmentId }: { departmentId: string })
       await deleteLeadershipDepartment(department.id);
       router.push('/admin/leadership');
     } catch (err) {
-      if (err instanceof ApiError) {
-        setDeleteError(err.message || getErrorMessageForCode(err.code));
-      } else {
-        setDeleteError('Failed to delete department.');
-      }
+      setDeleteError(formatApiErrorMessage(err, 'Failed to delete department.'));
       setIsDeleting(false);
     }
   }

@@ -23,7 +23,7 @@ import {
   resolveEmployeeAvatarUrl,
   useEmployeeAvatars,
 } from '@/features/account/lib/use-employee-avatars';
-import { ApiError } from '@/lib/api/errors';
+import { formatApiErrorMessage } from '@/lib/api/errors';
 import { useRegisterRightDrawer } from '@/lib/ui/right-drawer';
 import { cn } from '@/lib/utils';
 import { deleteCustomRole } from '../api';
@@ -108,11 +108,7 @@ export function RoleMembersDrawer({
       onRoleDeleted?.(role, res.detachedUsersCount);
       onClose();
     } catch (err) {
-      if (err instanceof ApiError) {
-        setDrawerError(err.message || 'Could not delete custom role.');
-      } else {
-        setDrawerError('Could not delete custom role. Please try again.');
-      }
+      setDrawerError(formatApiErrorMessage(err, 'Could not delete custom role. Please try again.'));
     } finally {
       setIsDeleting(false);
     }
@@ -131,11 +127,9 @@ export function RoleMembersDrawer({
       onUserRolesUpdated?.(targetUser.id, updated.roles);
       setSelectedUserIdToAdd('');
     } catch (err) {
-      if (err instanceof ApiError) {
-        setDrawerError(err.message || 'Could not assign user to this role.');
-      } else {
-        setDrawerError('Could not assign user to this role. Please try again.');
-      }
+      setDrawerError(
+        formatApiErrorMessage(err, 'Could not assign user to this role. Please try again.'),
+      );
     } finally {
       setMutatingUserId(null);
     }
@@ -157,11 +151,9 @@ export function RoleMembersDrawer({
       const updated = await putUserRoles(targetUser.id, nextRoles);
       onUserRolesUpdated?.(targetUser.id, updated.roles);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setDrawerError(err.message || 'Could not remove user from this role.');
-      } else {
-        setDrawerError('Could not remove user from this role. Please try again.');
-      }
+      setDrawerError(
+        formatApiErrorMessage(err, 'Could not remove user from this role. Please try again.'),
+      );
     } finally {
       setMutatingUserId(null);
     }

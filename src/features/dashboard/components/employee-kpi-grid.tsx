@@ -30,27 +30,33 @@ export function EmployeeKpiGrid({
       ? 'Present'
       : todayAttendance.status === 'late'
         ? 'Late'
-        : todayAttendance.status === 'absent'
-          ? 'Absent'
-          : 'Pending';
+        : todayAttendance.status === 'first_day'
+          ? 'First Day'
+          : todayAttendance.status === 'absent'
+            ? 'Absent'
+            : 'Pending';
 
   const todayBadgeTone =
     todayAttendance.status === 'present'
       ? 'success'
       : todayAttendance.status === 'late'
         ? 'warning'
-        : todayAttendance.status === 'absent'
-          ? 'danger'
-          : 'neutral';
+        : todayAttendance.status === 'first_day'
+          ? 'purple'
+          : todayAttendance.status === 'absent'
+            ? 'danger'
+            : 'neutral';
 
   const todayBadgeText =
     todayAttendance.status === 'present'
       ? 'On-time'
       : todayAttendance.status === 'late'
         ? `+${todayAttendance.lateMinutes}m late`
-        : todayAttendance.status === 'absent'
-          ? 'Absent'
-          : 'Before cutoff';
+        : todayAttendance.status === 'first_day'
+          ? 'First Day'
+          : todayAttendance.status === 'absent'
+            ? 'Absent'
+            : 'Before cutoff';
 
   return (
     <section
@@ -64,9 +70,11 @@ export function EmployeeKpiGrid({
         iconTone={
           todayAttendance.status === 'late'
             ? 'warning'
-            : todayAttendance.status === 'present'
-              ? 'success'
-              : 'primary'
+            : todayAttendance.status === 'first_day'
+              ? 'purple'
+              : todayAttendance.status === 'present'
+                ? 'success'
+                : 'primary'
         }
         badgeText={todayBadgeText}
         badgeTone={todayBadgeTone}

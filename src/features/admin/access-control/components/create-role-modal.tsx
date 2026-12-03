@@ -11,7 +11,7 @@ import {
   X,
 } from 'lucide-react';
 import { SCOPE_LEVELS, type ScopeLevel } from '@ems/contracts';
-import { ApiError } from '@/lib/api/errors';
+import { formatApiErrorMessage } from '@/lib/api/errors';
 import { cn } from '@/lib/utils';
 import { createCustomRole, updateCustomRole } from '../api';
 import {
@@ -228,18 +228,14 @@ export function CreateRoleModal({
       }
       resetAndClose();
     } catch (err) {
-      if (err instanceof ApiError) {
-        setErrorMessage(
-          err.message ||
-            (isEditMode ? 'Could not update custom role.' : 'Could not create custom role.'),
-        );
-      } else {
-        setErrorMessage(
+      setErrorMessage(
+        formatApiErrorMessage(
+          err,
           isEditMode
             ? 'Could not update custom role. Please try again.'
             : 'Could not create custom role. Please try again.',
-        );
-      }
+        ),
+      );
     } finally {
       setIsSubmitting(false);
     }

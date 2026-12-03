@@ -6,9 +6,9 @@ interface StatCardProps {
   value: string | number;
   unit?: string;
   icon: ReactNode;
-  iconTone?: 'primary' | 'success' | 'warning' | 'info';
+  iconTone?: 'primary' | 'success' | 'warning' | 'info' | 'purple';
   badgeText?: string;
-  badgeTone?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral';
+  badgeTone?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral' | 'purple';
   footerText?: string;
   progressPercent?: number;
 }
@@ -18,6 +18,7 @@ const ICON_TONE_CLASSES: Record<NonNullable<StatCardProps['iconTone']>, string> 
   success: 'bg-[#1F5C3A]/45 text-[#4CAF7D] border border-[#4CAF7D]/30',
   warning: 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30',
   info: 'bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/30',
+  purple: 'bg-[#A855F7]/15 text-[#C084FC] border border-[#A855F7]/30',
 };
 
 const BADGE_TONE_CLASSES: Record<NonNullable<StatCardProps['badgeTone']>, string> = {
@@ -26,6 +27,7 @@ const BADGE_TONE_CLASSES: Record<NonNullable<StatCardProps['badgeTone']>, string
   warning: 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30',
   danger: 'bg-[#EF4444]/15 text-[#EF4444] border border-[#EF4444]/30',
   neutral: 'bg-[#1A2420] text-[#A3B3AC] border border-[#23302B]',
+  purple: 'bg-[#A855F7]/15 text-[#C084FC] border border-[#A855F7]/40',
 };
 
 export function StatCard({

@@ -22,7 +22,7 @@ import {
 import { BangladeshDateInput } from '@/components/ui/bangladesh-date-input';
 import { fetchDepartments } from '@/features/employees/api';
 import type { DepartmentOption, EmployeeItem } from '@/features/employees/types';
-import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
+import { formatApiErrorMessage } from '@/lib/api/errors';
 import { can } from '@/lib/auth/permissions';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
@@ -589,13 +589,7 @@ export function TasksDashboard() {
       const res = await updateTaskAssignmentStatus(task.id, targetAssignmentId, nextStatus);
       handleStatusChanged(task.id, res.status ?? nextStatus, targetAssignmentId);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setActionError(err.message || getErrorMessageForCode(err.code));
-      } else if (err instanceof Error && err.message) {
-        setActionError(err.message);
-      } else {
-        setActionError('Failed to save task status.');
-      }
+      setActionError(formatApiErrorMessage(err, 'Failed to save task status.'));
     } finally {
       setUpdatingInlineTaskId(null);
     }
@@ -708,11 +702,7 @@ export function TasksDashboard() {
       setPurgeOldModalOpen(false);
     } catch (err) {
       setPurgeOldModalOpen(false);
-      if (err instanceof ApiError) {
-        setActionError(err.message || getErrorMessageForCode(err.code));
-      } else {
-        setActionError('Failed to delete matching old tasks.');
-      }
+      setActionError(formatApiErrorMessage(err, 'Failed to delete matching old tasks.'));
     } finally {
       setIsPurgingOld(false);
     }
@@ -1200,11 +1190,7 @@ export function TasksDashboard() {
                               try {
                                 await handleTaskAssignedToEmployee(task.id, emp);
                               } catch (err) {
-                                if (err instanceof ApiError) {
-                                  setActionError(err.message || getErrorMessageForCode(err.code));
-                                } else {
-                                  setActionError('Failed to assign task.');
-                                }
+                                setActionError(formatApiErrorMessage(err, 'Failed to assign task.'));
                               }
                             }}
                             aria-label={`Assign ${task.title}`}

@@ -5,6 +5,14 @@ import * as leadershipApi from '@/features/admin/leadership/api';
 import * as employeesApi from '@/features/employees/api';
 import * as attendanceApi from '@/features/attendance/api';
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    refresh: vi.fn(),
+  }),
+}));
+
 vi.mock('@/providers/auth-provider', () => {
   const mockAuth = {
     user: {
@@ -184,17 +192,18 @@ describe('LeadershipDashboard Integration', () => {
     expect(screen.getByText('Management')).toBeInTheDocument();
   });
 
-  it('opens "Create or Change on Departments" modal and displays departments', async () => {
+  it('opens "Create Departments" modal and displays creation form', async () => {
     render(<LeadershipDashboard />);
 
     await waitFor(() => {
-      expect(screen.getByText('Create or Change on Departments')).toBeInTheDocument();
+      expect(screen.getByText('Create Departments')).toBeInTheDocument();
     });
 
-    const openBtn = screen.getByRole('button', { name: /create or change on departments/i });
+    const openBtn = screen.getByRole('button', { name: /create departments/i });
     fireEvent.click(openBtn);
 
-    expect(screen.getByText('New Department')).toBeInTheDocument();
-    expect(screen.getAllByText('5 staff').length).toBeGreaterThanOrEqual(1);
+    expect(screen.getByLabelText(/department name/i)).toBeInTheDocument();
+    expect(screen.getByText(/assign department head \/ manager/i)).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /^create department$/i })).toBeInTheDocument();
   });
 });

@@ -40,7 +40,7 @@ const employeeDashboardSchema = z.object({
   }),
   todayAttendance: z.object({
     workDate: z.string(),
-    status: z.enum(['present', 'late', 'absent', 'not_checked_in']),
+    status: z.enum(['present', 'late', 'first_day', 'absent', 'not_checked_in']),
     checkInAt: z.string().nullable().optional().default(null),
     lateMinutes: z.number().default(0),
     source: z.enum(['web', 'hr_correction']).nullable().optional().default(null),

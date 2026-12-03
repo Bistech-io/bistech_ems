@@ -35,7 +35,7 @@ import {
   putUserRoles,
   type OrgRoleItem,
 } from '@/features/admin/leadership/api';
-import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
+import { formatApiErrorMessage } from '@/lib/api/errors';
 import { can, getRoleLabel, isCustomRoleName } from '@/lib/auth/permissions';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
@@ -264,11 +264,7 @@ export function EmployeeDetailPage({
       })
       .catch((err) => {
         if (cancelled) return;
-        if (err instanceof ApiError) {
-          setLoadError(err.message || getErrorMessageForCode(err.code));
-        } else {
-          setLoadError('Failed to load employee profile.');
-        }
+        setLoadError(formatApiErrorMessage(err, 'Failed to load employee profile.'));
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
@@ -328,11 +324,7 @@ export function EmployeeDetailPage({
       });
       setWorkSavedNotice(true);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setWorkError(err.message || getErrorMessageForCode(err.code));
-      } else {
-        setWorkError('Failed to update work & identity details.');
-      }
+      setWorkError(formatApiErrorMessage(err, 'Failed to update work & identity details.'));
     } finally {
       setIsSavingWork(false);
     }
@@ -381,11 +373,7 @@ export function EmployeeDetailPage({
       });
       setPersonalSavedNotice(true);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setPersonalError(err.message || getErrorMessageForCode(err.code));
-      } else {
-        setPersonalError('Failed to update personal details.');
-      }
+      setPersonalError(formatApiErrorMessage(err, 'Failed to update personal details.'));
     } finally {
       setIsSavingPersonal(false);
     }
@@ -423,11 +411,7 @@ export function EmployeeDetailPage({
       setDesignationInput(updated.designation.title);
       setSavedDesignationNotice(true);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setDesignationError(err.message || getErrorMessageForCode(err.code));
-      } else {
-        setDesignationError('Failed to update designation.');
-      }
+      setDesignationError(formatApiErrorMessage(err, 'Failed to update designation.'));
     } finally {
       setIsSavingDesignation(false);
     }
@@ -448,11 +432,7 @@ export function EmployeeDetailPage({
       setSelectedDepartmentId(updated.department.id);
       setSavedDepartmentNotice(true);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setDepartmentError(err.message || getErrorMessageForCode(err.code));
-      } else {
-        setDepartmentError('Failed to update department.');
-      }
+      setDepartmentError(formatApiErrorMessage(err, 'Failed to update department.'));
     } finally {
       setIsSavingDepartment(false);
     }
@@ -495,7 +475,7 @@ export function EmployeeDetailPage({
       );
       setSavedRoleNotice(true);
     } catch (err) {
-      setRoleError(err instanceof Error ? err.message : 'Failed to update role');
+      setRoleError(formatApiErrorMessage(err, 'Failed to update role'));
     } finally {
       setIsSavingRole(false);
     }
@@ -523,7 +503,7 @@ export function EmployeeDetailPage({
       setSelectedRoleAssignment(resolveInitialRoleAssignment(nextRoles));
       setSavedRoleNotice(true);
     } catch (err) {
-      setRoleError(err instanceof Error ? err.message : 'Failed to revoke HR role');
+      setRoleError(formatApiErrorMessage(err, 'Failed to revoke HR role'));
     } finally {
       setIsRevokingHr(false);
     }
@@ -550,7 +530,7 @@ export function EmployeeDetailPage({
       setConfirmFreezeModal(null);
     } catch (err) {
       setFreezeError(
-        err instanceof Error ? err.message : 'Failed to update account access status',
+        formatApiErrorMessage(err, 'Failed to update account access status'),
       );
     } finally {
       setIsTogglingFreeze(false);

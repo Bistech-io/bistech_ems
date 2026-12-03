@@ -1,6 +1,7 @@
 export type AttendanceDayStatus =
   | 'present'
   | 'late'
+  | 'first_day'
   | 'absent'
   | 'weekend'
   | 'holiday'

@@ -43,7 +43,7 @@ import type {
   EmployeeItem,
   EmployeeLiveStatus,
 } from '@/features/employees/types';
-import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
+import { formatApiErrorMessage } from '@/lib/api/errors';
 import { can } from '@/lib/auth/permissions';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
@@ -350,7 +350,7 @@ export function LeadershipDashboard() {
 
       const att = attendanceMap[employeeId];
       const hasCheckedInToday = Boolean(
-        att && (att.status === 'present' || att.status === 'late'),
+        att && (att.status === 'present' || att.status === 'late' || att.status === 'first_day'),
       );
 
       const currentMinutes = now ? now.getHours() * 60 + now.getMinutes() : 10 * 60;
@@ -520,11 +520,7 @@ export function LeadershipDashboard() {
       setManagerSearchInput('');
       setDeptManagerModalOpen(false);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setActionError(err.message || getErrorMessageForCode(err.code));
-      } else {
-        setActionError('Failed to create department.');
-      }
+      setActionError(formatApiErrorMessage(err, 'Failed to create department.'));
     } finally {
       setIsCreatingDept(false);
     }
@@ -542,11 +538,7 @@ export function LeadershipDashboard() {
       await loadAll();
       setActiveSlideDeptId(null);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setActionError(err.message || getErrorMessageForCode(err.code));
-      } else {
-        setActionError('Failed to assign department head.');
-      }
+      setActionError(formatApiErrorMessage(err, 'Failed to assign department head.'));
     } finally {
       setIsConfirmingManager(false);
     }
@@ -568,11 +560,7 @@ export function LeadershipDashboard() {
       setAssignHrOpen(false);
       setSelectedHrUserId('');
     } catch (err) {
-      if (err instanceof ApiError) {
-        setActionError(err.message || getErrorMessageForCode(err.code));
-      } else {
-        setActionError('Failed to assign HR Manager role.');
-      }
+      setActionError(formatApiErrorMessage(err, 'Failed to assign HR Manager role.'));
     } finally {
       setIsAssigningHr(false);
     }
@@ -592,11 +580,7 @@ export function LeadershipDashboard() {
       await loadAll();
       setRevokeHrTarget(null);
     } catch (err) {
-      if (err instanceof ApiError) {
-        setActionError(err.message || getErrorMessageForCode(err.code));
-      } else {
-        setActionError('Failed to revoke HR Manager role.');
-      }
+      setActionError(formatApiErrorMessage(err, 'Failed to revoke HR Manager role.'));
     } finally {
       setIsRevokingHr(false);
     }

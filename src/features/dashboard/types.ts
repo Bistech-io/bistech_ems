@@ -1,4 +1,4 @@
-export type AttendanceStatus = 'present' | 'late' | 'absent' | 'not_checked_in';
+export type AttendanceStatus = 'present' | 'late' | 'first_day' | 'absent' | 'not_checked_in';
 
 export type TaskAssignmentStatus =
   | 'todo'
@@ -44,7 +44,7 @@ export interface MonthlyAttendanceSummary {
 export interface AttendanceChartPoint {
   dateLabel: string;
   dayShort: string;
-  status: 'present' | 'late' | 'absent' | 'weekend';
+  status: 'present' | 'late' | 'first_day' | 'absent' | 'weekend';
   checkInTime: string | null;
   lateMinutes: number;
   barHeight: number;
@@ -71,7 +71,7 @@ export interface ScheduleDayItem {
   isWeekend: boolean;
   isHoliday: boolean;
   holidayName?: string;
-  attendanceStatus?: 'present' | 'late' | 'absent';
+  attendanceStatus?: 'present' | 'late' | 'first_day' | 'absent';
   tasksDueCount: number;
 }
 

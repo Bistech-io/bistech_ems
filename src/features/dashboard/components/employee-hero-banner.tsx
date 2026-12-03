@@ -14,7 +14,10 @@ export function EmployeeHeroBanner({
   todayAttendance,
   onCheckIn,
 }: EmployeeHeroBannerProps) {
-  const isCheckedIn = todayAttendance.status === 'present' || todayAttendance.status === 'late';
+  const isCheckedIn =
+    todayAttendance.status === 'present' ||
+    todayAttendance.status === 'late' ||
+    todayAttendance.status === 'first_day';
 
   return (
     <section className="relative overflow-hidden rounded-[2rem] border border-[#23302B] bg-gradient-to-br from-[#131A17] via-[#15241D] to-[#1A2E24] p-6 md:p-8">
@@ -59,7 +62,9 @@ export function EmployeeHeroBanner({
                   </strong>
                   {todayAttendance.status === 'late' && todayAttendance.lateMinutes > 0
                     ? ` (${todayAttendance.lateMinutes}m late)`
-                    : ' (On-time)'}
+                    : todayAttendance.status === 'first_day'
+                      ? ' (First Day)'
+                      : ' (On-time)'}
                 </>
               ) : (
                 'Not checked in yet today'

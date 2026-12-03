@@ -57,13 +57,15 @@ export function ScheduleCalendarStrip({
           const dotColor =
             day.attendanceStatus === 'present'
               ? 'bg-[#4CAF7D]'
-              : day.attendanceStatus === 'late'
-                ? 'bg-[#F59E0B]'
-                : day.attendanceStatus === 'absent'
-                  ? 'bg-[#EF4444]'
-                  : day.tasksDueCount > 0
-                    ? 'bg-[#38BDF8]'
-                    : null;
+              : day.attendanceStatus === 'first_day'
+                ? 'bg-[#A855F7]'
+                : day.attendanceStatus === 'late'
+                  ? 'bg-[#F59E0B]'
+                  : day.attendanceStatus === 'absent'
+                    ? 'bg-[#EF4444]'
+                    : day.tasksDueCount > 0
+                      ? 'bg-[#38BDF8]'
+                      : null;
 
           return (
             <button

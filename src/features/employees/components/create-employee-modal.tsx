@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { AlertCircle, Loader2, UserPlus, X } from 'lucide-react';
 import { BangladeshDateInput } from '@/components/ui/bangladesh-date-input';
-import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
+import { ApiError, formatApiErrorMessage, getErrorMessageForCode } from '@/lib/api/errors';
 import { createDesignation, createEmployee } from '../api';
 import type {
   CreateEmployeePayload,
@@ -156,11 +156,12 @@ export function CreateEmployeeModal({
       resolvedDesignationId = await resolveDesignationId(trimmedDesignation);
     } catch (err) {
       setIsSubmitting(false);
-      if (err instanceof ApiError) {
-        setErrorMessage(err.message || 'Failed to create new designation.');
-      } else {
-        setErrorMessage('Failed to create or verify designation. Please check your network and try again.');
-      }
+      setErrorMessage(
+        formatApiErrorMessage(
+          err,
+          'Failed to create or verify designation. Please check your network and try again.',
+        ),
+      );
       return;
     }
 
