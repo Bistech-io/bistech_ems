@@ -195,7 +195,7 @@ export function MobileBottomNav({
                         initial={{ y: 64, opacity: 0, scale: 0.92 }}
                         animate={{ y: 0, opacity: 1, scale: 1 }}
                         exit={{ y: 64, opacity: 0, scale: 0.92 }}
-                        transition={{ duration: 1, ease: DOCK_EASE }}
+                        transition={{ duration: 0.75, ease: DOCK_EASE }}
                         className="liquid-dock-shell pointer-events-auto relative h-[48px] w-fit overflow-hidden rounded-full px-2 py-1"
                     >
                         {/* Specular curved top highlight arc */}

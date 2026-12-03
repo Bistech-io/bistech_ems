@@ -221,7 +221,7 @@ export function Sidebar() {
                       {active && (
                         <motion.span
                           layoutId="sidebar-active-pill"
-                          transition={{ duration: 0.85, ease: SIDEBAR_EASE }}
+                          transition={{ duration: 0.62, ease: SIDEBAR_EASE }}
                           className="absolute inset-0 rounded-2xl bg-[#2E8B57] shadow-[0_6px_20px_-4px_rgba(46,139,87,0.5)]"
                         />
                       )}
@@ -423,7 +423,7 @@ export function Sidebar() {
                 {active && (
                   <motion.span
                     layoutId="sidebar-active-pill"
-                    transition={{ duration: 0.85, ease: SIDEBAR_EASE }}
+                    transition={{ duration: 0.62, ease: SIDEBAR_EASE }}
                     className="absolute inset-0 rounded-2xl bg-[#2E8B57] shadow-[0_6px_20px_-4px_rgba(46,139,87,0.5)]"
                   />
                 )}
