@@ -59,7 +59,7 @@ export function MobileAppHeader() {
           ref={barRef}
           onPointerMove={handlePointerMove}
           onPointerLeave={handlePointerLeave}
-          className="liquid-dock-shell topbar-dark-glass pointer-events-auto relative flex h-[48px] w-full items-center justify-between gap-2.5 overflow-hidden rounded-[18px] px-2.5 py-1.5 md:h-[56px] md:rounded-[22px] md:px-4 md:py-2"
+          className="liquid-dock-shell pointer-events-auto relative flex h-[48px] w-full items-center justify-between gap-2.5 overflow-hidden rounded-[18px] px-2.5 py-1.5 md:h-[56px] md:rounded-[22px] md:px-4 md:py-2"
         >
           {/* Matching Liquid Glass optical layers */}
           <span
