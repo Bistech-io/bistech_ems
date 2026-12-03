@@ -24,11 +24,22 @@ import {
 import { useSignOut } from '@/features/auth/hooks';
 import { useAuth } from '@/providers/auth-provider';
 import { useTheme } from '@/providers/theme-provider';
+import {
+  BACKDROP_TRANSITION,
+  DRAWER_LEFT_ANIMATE,
+  DRAWER_LEFT_EXIT,
+  DRAWER_LEFT_INITIAL,
+  SIDE_PANEL_TRANSITION,
+  SIDEBAR_LABEL_TRANSITION,
+  SIDEBAR_WIDTH_TRANSITION,
+  SMOOTH_EASE_IN_OUT,
+  SUBMENU_TRANSITION,
+} from '@/lib/ui/motion';
 import { cn } from '@/lib/utils';
 
-const SIDEBAR_EASE = [0.22, 1, 0.36, 1] as const;
-const SIDEBAR_WIDTH_DURATION = 0.55;
-const SIDEBAR_LABEL_DURATION = 0.42;
+const SIDEBAR_EASE = SMOOTH_EASE_IN_OUT;
+const SIDEBAR_WIDTH_DURATION = SIDEBAR_WIDTH_TRANSITION.duration;
+const SIDEBAR_LABEL_DURATION = SIDEBAR_LABEL_TRANSITION.duration;
 const COLLAPSED_WIDTH = 76;
 const EXPANDED_WIDTH = 264;
 
@@ -101,7 +112,7 @@ export function Sidebar() {
   const renderSidebarBody = (expanded: boolean, onNavigate?: () => void) => (
     <div className="flex h-full flex-col justify-between overflow-hidden py-5">
       {/* Brand Header */}
-      <div className="px-3.5">
+      <div className="px-[15px]">
         <div className="flex items-center justify-between gap-2">
           <Link
             href="/dashboard"
@@ -176,7 +187,7 @@ export function Sidebar() {
       {/* Main RBAC-Filtered Navigation (implemented routes only) */}
       <nav
         aria-label="Primary Navigation"
-        className="sidebar-scroll flex-1 space-y-3 overflow-y-auto px-3.5"
+        className="sidebar-scroll flex-1 space-y-3 overflow-y-auto px-[15px]"
       >
         {navGroups.map((group) => (
           <div key={group.id} className="space-y-1">
@@ -210,7 +221,7 @@ export function Sidebar() {
                       {active && (
                         <motion.span
                           layoutId="sidebar-active-pill"
-                          transition={{ duration: 0.28, ease: SIDEBAR_EASE }}
+                          transition={{ duration: 0.54, ease: SIDEBAR_EASE }}
                           className="absolute inset-0 rounded-2xl bg-[#2E8B57] shadow-[0_6px_20px_-4px_rgba(46,139,87,0.5)]"
                         />
                       )}
@@ -221,7 +232,7 @@ export function Sidebar() {
                         title={!expanded ? item.label : undefined}
                         aria-current={active ? 'page' : undefined}
                         className={cn(
-                          'relative z-10 flex h-11 w-full items-center gap-3 rounded-2xl px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]',
+                          'relative z-10 flex h-11 w-full items-center gap-3 rounded-2xl px-3 text-sm font-medium transition-[background-color,color,transform] duration-200 ease-in-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]',
                           active
                             ? 'sidebar-nav-active text-[#F0F5F2]'
                             : 'text-[#A3B3AC] hover:bg-[#1A2420]/90 hover:text-[#F0F5F2]',
@@ -279,7 +290,7 @@ export function Sidebar() {
                           initial={{ opacity: 0, height: 0 }}
                           animate={{ opacity: 1, height: 'auto' }}
                           exit={{ opacity: 0, height: 0 }}
-                          transition={{ duration: 0.18, ease: SIDEBAR_EASE }}
+                          transition={SUBMENU_TRANSITION}
                           className="mt-1 ml-5 space-y-0.5 overflow-hidden border-l border-[#23302B] pl-3"
                         >
                           {item.children.map((sub) => {
@@ -316,7 +327,7 @@ export function Sidebar() {
       </nav>
 
       {/* Bottom Account & Sign Out Section */}
-      <div className="mt-3 space-y-1.5 border-t border-[#23302B]/80 px-3.5 pt-3">
+      <div className="mt-3 space-y-1.5 border-t border-[#23302B]/80 px-[15px] pt-3">
         <div className="flex h-5 items-center">
           {expanded ? (
             <motion.p
@@ -412,7 +423,7 @@ export function Sidebar() {
                 {active && (
                   <motion.span
                     layoutId="sidebar-active-pill"
-                    transition={{ duration: 0.28, ease: SIDEBAR_EASE }}
+                    transition={{ duration: 0.54, ease: SIDEBAR_EASE }}
                     className="absolute inset-0 rounded-2xl bg-[#2E8B57] shadow-[0_6px_20px_-4px_rgba(46,139,87,0.5)]"
                   />
                 )}
@@ -422,7 +433,7 @@ export function Sidebar() {
                   title={!expanded ? item.label : undefined}
                   aria-current={active ? 'page' : undefined}
                   className={cn(
-                    'relative z-10 flex h-11 w-full items-center gap-3 rounded-2xl px-3 text-sm font-medium transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]',
+                    'relative z-10 flex h-11 w-full items-center gap-3 rounded-2xl px-3 text-sm font-medium transition-[background-color,color,transform] duration-200 ease-in-out active:scale-[0.97] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]',
                     active
                       ? 'sidebar-nav-active text-[#F0F5F2]'
                       : 'text-[#A3B3AC] hover:bg-[#1A2420]/90 hover:text-[#F0F5F2]',
@@ -525,16 +536,16 @@ export function Sidebar() {
               initial={{ opacity: 0 }}
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
-              transition={{ duration: 0.18 }}
+              transition={BACKDROP_TRANSITION}
               onClick={() => setMobileOpen(false)}
               className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs md:hidden"
             />
             <motion.aside
               aria-label="Mobile Navigation Drawer"
-              initial={{ x: '-100%' }}
-              animate={{ x: 0 }}
-              exit={{ x: '-100%' }}
-              transition={{ duration: 0.24, ease: SIDEBAR_EASE }}
+              initial={DRAWER_LEFT_INITIAL}
+              animate={DRAWER_LEFT_ANIMATE}
+              exit={DRAWER_LEFT_EXIT}
+              transition={SIDE_PANEL_TRANSITION}
               className="fixed top-3 bottom-3 left-3 z-50 w-[276px] rounded-[2rem] border border-[#23302B] bg-[#131A17] shadow-2xl md:hidden"
             >
               <button

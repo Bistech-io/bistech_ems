@@ -21,6 +21,14 @@ import {
 } from "lucide-react";
 import { ApiError, getErrorMessageForCode } from "@/lib/api/errors";
 import { can } from "@/lib/auth/permissions";
+import {
+    BACKDROP_TRANSITION,
+    MODAL_ANIMATE,
+    MODAL_EXIT,
+    MODAL_INITIAL,
+    MODAL_TRANSITION,
+    SMOOTH_EASE_IN_OUT,
+} from "@/lib/ui/motion";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/auth-provider";
 import {
@@ -28,16 +36,18 @@ import {
     postCheckIn,
     postCheckOut,
     type AttendanceBoardData,
+    type AttendanceRecordDto,
 } from "../api";
 import {
     evaluateAttendancePopupMode,
     format24hTo12h,
     getZonedClockParts,
+    parseTimeToMinutes,
     type AttendancePopupMode,
 } from "../lib/attendance-popup-window";
 
 const EMPTY_SUBSCRIBE = () => () => {};
-const MODAL_EASE = [0.22, 1, 0.36, 1] as const;
+const MODAL_EASE = SMOOTH_EASE_IN_OUT;
 const HOLD_DURATION_MS = 2500;
 
 function getDismissKey(
@@ -120,6 +130,8 @@ export function AttendanceQuickPopup() {
     const [board, setBoard] = useState<AttendanceBoardData | null>(null);
     const [now, setNow] = useState<Date | null>(null);
     const [dismissedKey, setDismissedKey] = useState<string | null>(null);
+    const [manualOpen, setManualOpen] = useState(false);
+    const [isFirstLoginModalOpen, setIsFirstLoginModalOpen] = useState(false);
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errorMessage, setErrorMessage] = useState<string | null>(null);
     const [successInfo, setSuccessInfo] = useState<{
@@ -138,7 +150,7 @@ export function AttendanceQuickPopup() {
     const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
     const closeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-    // Initial load + listen for attendance/shift updates elsewhere in the app
+    // Initial load + listen for attendance/shift updates & manual trigger elsewhere in the app
     useEffect(() => {
         if (isAuthLoading || !canSelfAttend) return;
 
@@ -156,9 +168,77 @@ export function AttendanceQuickPopup() {
                 });
         };
 
+        const handleExternalAttendanceSync = (event: Event) => {
+            const detail = (
+                event as CustomEvent<{
+                    mode?: AttendancePopupMode;
+                    record?: AttendanceRecordDto;
+                }>
+            ).detail;
+
+            if (detail?.record) {
+                const rec = detail.record;
+                setBoard((prev) =>
+                    prev
+                        ? {
+                              ...prev,
+                              today: {
+                                  ...prev.today,
+                                  status: rec.status ?? prev.today.status,
+                                  checkInAt:
+                                      rec.checkInAt !== undefined
+                                          ? rec.checkInAt
+                                          : prev.today.checkInAt,
+                                  checkOutAt:
+                                      rec.checkOutAt !== undefined
+                                          ? rec.checkOutAt
+                                          : prev.today.checkOutAt,
+                                  lateMinutes:
+                                      rec.lateMinutes !== undefined
+                                          ? rec.lateMinutes
+                                          : prev.today.lateMinutes,
+                                  source:
+                                      rec.source !== undefined
+                                          ? rec.source
+                                          : prev.today.source,
+                              },
+                          }
+                        : prev,
+                );
+            }
+
+            loadLatest();
+        };
+
+        const handleManualOpen = () => {
+            setNow(new Date());
+            setErrorMessage(null);
+            setShowEarlyHint(false);
+            setSuccessInfo(null);
+            setManualOpen(true);
+            loadLatest();
+        };
+
+        const handleFirstLoginModalToggle = (event: Event) => {
+            const detail = (event as CustomEvent<{ open?: boolean }>).detail;
+            setIsFirstLoginModalOpen(Boolean(detail?.open));
+        };
+
         loadLatest();
 
-        window.addEventListener("ems:attendance-updated", loadLatest);
+        window.addEventListener(
+            "ems:attendance-checked-in",
+            handleExternalAttendanceSync,
+        );
+        window.addEventListener(
+            "ems:attendance-updated",
+            handleExternalAttendanceSync,
+        );
+        window.addEventListener("ems:open-attendance-popup", handleManualOpen);
+        window.addEventListener(
+            "ems:first-login-modal",
+            handleFirstLoginModalToggle,
+        );
         window.addEventListener("ems:shift-updated", loadLatest);
         window.addEventListener("online", loadLatest);
 
@@ -169,7 +249,22 @@ export function AttendanceQuickPopup() {
 
         return () => {
             cancelled = true;
-            window.removeEventListener("ems:attendance-updated", loadLatest);
+            window.removeEventListener(
+                "ems:attendance-checked-in",
+                handleExternalAttendanceSync,
+            );
+            window.removeEventListener(
+                "ems:attendance-updated",
+                handleExternalAttendanceSync,
+            );
+            window.removeEventListener(
+                "ems:open-attendance-popup",
+                handleManualOpen,
+            );
+            window.removeEventListener(
+                "ems:first-login-modal",
+                handleFirstLoginModalToggle,
+            );
             window.removeEventListener("ems:shift-updated", loadLatest);
             window.removeEventListener("online", loadLatest);
             clearInterval(clockInterval);
@@ -222,13 +317,26 @@ export function AttendanceQuickPopup() {
         board?.networkStatus?.isRestricted && !board?.networkStatus?.isAllowed,
     );
 
-    // Show popup only if inside an eligible window, on an allowed office IP (when IP restriction is active),
-    // and not dismissed — or briefly while playing the post-action success celebration
+    const manualMode: AttendancePopupMode | null =
+        manualOpen && canSelfAttend && !hasCheckedOut
+            ? hasCheckedIn
+                ? "check-out"
+                : "check-in"
+            : null;
+
+    const effectiveMode: AttendancePopupMode | null = manualMode ?? activeMode;
+
+    // Show popup when triggered manually (on allowed IP), inside an eligible automatic window
+    // (on allowed IP and not dismissed), or briefly while playing the post-action celebration.
+    // Stay suppressed while the first-login password setup modal is open.
     const isOpen = Boolean(
-        successInfo || (activeMode && !isDismissed && !isIpBlocked),
+        !isFirstLoginModalOpen &&
+            (successInfo ||
+                (manualMode && !isIpBlocked) ||
+                (activeMode && !isDismissed && !isIpBlocked)),
     );
     const displayMode: AttendancePopupMode =
-        successInfo?.mode ?? activeMode ?? "check-in";
+        successInfo?.mode ?? effectiveMode ?? "check-in";
     const isCheckOut = displayMode === "check-out";
 
     const timezone = board?.timezone || "Asia/Dhaka";
@@ -238,8 +346,14 @@ export function AttendanceQuickPopup() {
     );
     const formattedTime = clockParts?.formattedTime ?? "";
 
+    const workEndMinutes = parseTimeToMinutes(board?.workEnd ?? "18:30");
+    const hasShiftEnded =
+        clockParts !== null &&
+        workEndMinutes !== null &&
+        clockParts.minutesOfDay >= workEndMinutes;
+
     const isActionDisabled =
-        isSubmitting || isIpBlocked || Boolean(successInfo) || !activeMode;
+        isSubmitting || isIpBlocked || Boolean(successInfo) || !effectiveMode;
 
     const stopHolding = useCallback((showHintIfIncomplete: boolean) => {
         if (rafRef.current !== null) {
@@ -263,13 +377,14 @@ export function AttendanceQuickPopup() {
     }, []);
 
     const handleAction = useCallback(async () => {
-        if (isSubmitting || isIpBlocked || successInfo || !activeMode) return;
+        if (isSubmitting || isIpBlocked || successInfo || !effectiveMode) return;
+        const actionMode = effectiveMode;
         setErrorMessage(null);
         setIsSubmitting(true);
 
         try {
             let updatedRecord: Awaited<ReturnType<typeof postCheckIn>>;
-            if (activeMode === "check-in") {
+            if (actionMode === "check-in") {
                 const record = await postCheckIn();
                 updatedRecord = record;
                 const timeLabel =
@@ -316,13 +431,14 @@ export function AttendanceQuickPopup() {
 
             window.dispatchEvent(
                 new CustomEvent("ems:attendance-checked-in", {
-                    detail: { mode: activeMode, record: updatedRecord },
+                    detail: { mode: actionMode, record: updatedRecord },
                 }),
             );
 
             if (closeTimerRef.current) clearTimeout(closeTimerRef.current);
             closeTimerRef.current = setTimeout(() => {
                 setSuccessInfo(null);
+                setManualOpen(false);
                 setHoldProgress(0);
             }, 1350);
         } catch (err) {
@@ -340,7 +456,7 @@ export function AttendanceQuickPopup() {
             setIsSubmitting(false);
         }
     }, [
-        activeMode,
+        effectiveMode,
         formattedTime,
         isIpBlocked,
         isSubmitting,
@@ -388,6 +504,7 @@ export function AttendanceQuickPopup() {
     const handleDismiss = useCallback(() => {
         if (isSubmitting) return;
         stopHolding(false);
+        setManualOpen(false);
         setSuccessInfo(null);
         setErrorMessage(null);
         if (activeMode && userId && workDate) {
@@ -440,22 +557,17 @@ export function AttendanceQuickPopup() {
                         initial={{ opacity: 0 }}
                         animate={{ opacity: 1 }}
                         exit={{ opacity: 0 }}
-                        transition={{ duration: 0.2 }}
+                        transition={BACKDROP_TRANSITION}
                         onClick={handleDismiss}
                         className="fixed inset-0 bg-black/55 backdrop-blur-sm"
                     />
 
                     {/* Cute Squircle Popup Card */}
                     <motion.div
-                        initial={{ opacity: 0, scale: 0.9, y: 18 }}
-                        animate={{ opacity: 1, scale: 1, y: 0 }}
-                        exit={{ opacity: 0, scale: 0.92, y: 14 }}
-                        transition={{
-                            type: "spring",
-                            stiffness: 360,
-                            damping: 28,
-                            mass: 0.8,
-                        }}
+                        initial={MODAL_INITIAL}
+                        animate={MODAL_ANIMATE}
+                        exit={MODAL_EXIT}
+                        transition={MODAL_TRANSITION}
                         className={cn(
                             "attendance-popup-card relative z-10 w-full max-w-[360px] overflow-hidden rounded-[34px] p-6 text-center sm:max-w-[392px] sm:p-7",
                             isCheckOut
@@ -491,7 +603,7 @@ export function AttendanceQuickPopup() {
                                 )}
                                 <span>
                                     {isCheckOut
-                                        ? `Shift ended · ${format24hTo12h(board?.workEnd ?? "18:30")}`
+                                        ? `${hasShiftEnded ? "Shift ended" : "Shift ends"} · ${format24hTo12h(board?.workEnd ?? "18:30")}`
                                         : `Shift starts · ${format24hTo12h(board?.workStart ?? "10:00")}`}
                                 </span>
                             </div>

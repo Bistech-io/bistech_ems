@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
@@ -14,12 +14,23 @@ import {
 } from 'lucide-react';
 import { resetPassword } from '@/features/auth/api';
 import { strongPasswordSchema } from '@/features/auth/schemas';
-import { postCheckIn, queryHasUserEverCheckedIn } from '@/features/attendance/api';
+import {
+  postCheckIn,
+  queryHasUserEverCheckedIn,
+  type AttendanceRecordDto,
+} from '@/features/attendance/api';
 import { ApiError, formatApiErrorMessage } from '@/lib/api/errors';
 import { useAuth } from '@/providers/auth-provider';
+import {
+  BACKDROP_TRANSITION,
+  MODAL_ANIMATE,
+  MODAL_EXIT,
+  MODAL_INITIAL,
+  MODAL_TRANSITION,
+} from '@/lib/ui/motion';
 import { cn } from '@/lib/utils';
 
-const EASE = [0.22, 1, 0.36, 1] as const;
+type FirstLoginCheckInOutcome = 'checked_in' | 'already_checked_in' | 'outside_office';
 
 export function FirstLoginPasswordModal() {
   const { user, session, isAuthenticated } = useAuth();
@@ -32,9 +43,24 @@ export function FirstLoginPasswordModal() {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [checkInOutcome, setCheckInOutcome] = useState<FirstLoginCheckInOutcome>('checked_in');
+  const [passwordSaved, setPasswordSaved] = useState(false);
+  const passwordSavedRef = useRef(false);
 
   const userId = session?.user.id ?? user?.userId ?? null;
   const employeeId = session?.employeeId ?? null;
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    window.dispatchEvent(
+      new CustomEvent('ems:first-login-modal', { detail: { open: isOpen } }),
+    );
+    return () => {
+      window.dispatchEvent(
+        new CustomEvent('ems:first-login-modal', { detail: { open: false } }),
+      );
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isAuthenticated || !userId || !employeeId) {
@@ -138,29 +164,50 @@ export function FirstLoginPasswordModal() {
     setIsSubmitting(true);
 
     try {
-      await resetPassword({ newPassword });
+      if (!passwordSavedRef.current) {
+        await resetPassword({ newPassword });
+        passwordSavedRef.current = true;
+        setPasswordSaved(true);
+      }
+
+      let checkedInRecord: AttendanceRecordDto | null = null;
+      let outcome: FirstLoginCheckInOutcome = 'checked_in';
 
       try {
-        await postCheckIn('First day check-in');
+        checkedInRecord = await postCheckIn('First day check-in');
       } catch (checkInErr) {
-        if (
-          !(
-            checkInErr instanceof ApiError &&
-            (checkInErr.code === 'ALREADY_CHECKED_IN' ||
-              checkInErr.code === 'OUTSIDE_OFFICE_NETWORK')
-          )
+        if (checkInErr instanceof ApiError && checkInErr.code === 'ALREADY_CHECKED_IN') {
+          outcome = 'already_checked_in';
+        } else if (
+          checkInErr instanceof ApiError &&
+          checkInErr.code === 'OUTSIDE_OFFICE_NETWORK'
         ) {
+          outcome = 'outside_office';
+        } else {
           throw checkInErr;
         }
       }
 
-      if (typeof window !== 'undefined') {
-        window.dispatchEvent(new CustomEvent('ems:attendance-checked-in'));
+      setCheckInOutcome(outcome);
+
+      if (typeof window !== 'undefined' && outcome !== 'outside_office') {
+        const detail = checkedInRecord
+          ? { mode: 'check-in' as const, record: checkedInRecord }
+          : { mode: 'check-in' as const };
+        window.dispatchEvent(new CustomEvent('ems:attendance-checked-in', { detail }));
+        window.dispatchEvent(new CustomEvent('ems:attendance-updated', { detail }));
       }
 
       setIsSuccess(true);
     } catch (err) {
-      setErrorMessage(formatApiErrorMessage(err, 'Failed to set password. Please try again.'));
+      setErrorMessage(
+        formatApiErrorMessage(
+          err,
+          passwordSavedRef.current
+            ? 'Your password was saved, but automatic check-in could not complete. Please try again.'
+            : 'Failed to set password. Please try again.',
+        ),
+      );
     } finally {
       setIsSubmitting(false);
     }
@@ -169,17 +216,21 @@ export function FirstLoginPasswordModal() {
   return (
     <AnimatePresence>
       {isOpen && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-[#0B0F0E]/85 p-4 backdrop-blur-md"
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={BACKDROP_TRANSITION}
+          className="fixed inset-0 z-[75] flex items-center justify-center bg-[#0B0F0E]/85 p-4 backdrop-blur-md"
           role="dialog"
           aria-modal="true"
           aria-labelledby="first-login-password-title"
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.96, y: 10 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={{ opacity: 0, scale: 0.96, y: 10 }}
-            transition={{ duration: 0.2, ease: EASE }}
+            initial={MODAL_INITIAL}
+            animate={MODAL_ANIMATE}
+            exit={MODAL_EXIT}
+            transition={MODAL_TRANSITION}
             className="w-full max-w-md rounded-3xl border border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
           >
             {isSuccess ? (
@@ -193,10 +244,14 @@ export function FirstLoginPasswordModal() {
                     id="first-login-password-title"
                     className="font-heading text-xl font-bold text-[#F0F5F2]"
                   >
-                    Password Set &amp; Checked In
+                    {checkInOutcome === 'outside_office'
+                      ? 'Password Set'
+                      : 'Password Set & Checked In'}
                   </h2>
                   <p className="mt-2 text-sm text-[#A3B3AC]">
-                    Your password has been updated and your first day check-in is confirmed.
+                    {checkInOutcome === 'outside_office'
+                      ? 'Your password has been updated. Connect to the office network when ready to record your check-in.'
+                      : 'Your password has been updated and your first day check-in is confirmed.'}
                   </p>
                 </div>
 
@@ -363,12 +418,14 @@ export function FirstLoginPasswordModal() {
                     {isSubmitting ? (
                       <>
                         <Loader2 className="h-4 w-4 animate-spin" />
-                        <span>Saving...</span>
+                        <span>{passwordSaved ? 'Checking in...' : 'Saving...'}</span>
                       </>
                     ) : (
                       <>
                         <ShieldCheck className="h-4 w-4" />
-                        <span>Set Password &amp; Check In</span>
+                        <span>
+                          {passwordSaved ? 'Complete Check In' : 'Set Password & Check In'}
+                        </span>
                       </>
                     )}
                   </button>
@@ -376,7 +433,7 @@ export function FirstLoginPasswordModal() {
               </div>
             )}
           </motion.div>
-        </div>
+        </motion.div>
       )}
     </AnimatePresence>
   );

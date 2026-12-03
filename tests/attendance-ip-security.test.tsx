@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { AttendanceDashboard } from '@/features/attendance/components/attendance-dashboard';
 import * as attendanceApi from '@/features/attendance/api';
@@ -55,7 +55,7 @@ describe('AttendanceDashboard Office IP Security Guard', () => {
     vi.clearAllMocks();
   });
 
-  it('disables Hold to Check In and shows Outside Office Network alert when outside allowed office IPs', async () => {
+  it('disables Check In popup trigger and shows Outside Office Network alert when outside allowed office IPs', async () => {
     vi.mocked(attendanceApi.fetchMyAttendanceBoard).mockResolvedValue({
       timezone: 'Asia/Dhaka',
       workStart: '10:00',
@@ -88,11 +88,13 @@ describe('AttendanceDashboard Office IP Security Guard', () => {
       expect(screen.getByText(/Outside Office Network:/i)).toBeInTheDocument();
     });
 
-    const checkInBtn = screen.getByRole('button', { name: /Hold to Check In/i });
+    const checkInBtn = screen.getByRole('button', {
+      name: /Open Check In attendance scanner/i,
+    });
     expect(checkInBtn).toBeDisabled();
   });
 
-  it('enables Hold to Check In and shows Office Network Verified badge when inside office IP', async () => {
+  it('enables Check In popup trigger, dispatches ems:open-attendance-popup on click, and shows Office Network Verified badge when inside office IP', async () => {
     vi.mocked(attendanceApi.fetchMyAttendanceBoard).mockResolvedValue({
       timezone: 'Asia/Dhaka',
       workStart: '10:00',
@@ -119,13 +121,72 @@ describe('AttendanceDashboard Office IP Security Guard', () => {
       records: [],
     });
 
+    const onOpenPopup = vi.fn();
+    window.addEventListener('ems:open-attendance-popup', onOpenPopup);
+
     render(<AttendanceDashboard />);
 
     await waitFor(() => {
       expect(screen.getByText('Office Network Verified')).toBeInTheDocument();
     });
 
-    const checkInBtn = screen.getByRole('button', { name: /Hold to Check In/i });
+    const checkInBtn = screen.getByRole('button', {
+      name: /Open Check In attendance scanner/i,
+    });
     expect(checkInBtn).not.toBeDisabled();
+
+    fireEvent.click(checkInBtn);
+    expect(onOpenPopup).toHaveBeenCalledTimes(1);
+
+    window.removeEventListener('ems:open-attendance-popup', onOpenPopup);
+  });
+
+  it('hides Not Checked In label before office hours start and shows it once office hours begin', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date('2026-12-03T09:15:00+06:00'));
+
+    vi.mocked(attendanceApi.fetchMyAttendanceBoard).mockResolvedValue({
+      timezone: 'Asia/Dhaka',
+      workStart: '10:00',
+      graceMinutes: 15,
+      workEnd: '18:30',
+      from: '2026-12-01',
+      to: '2026-12-31',
+      networkStatus: { isRestricted: false, isAllowed: true },
+      today: {
+        workDate: '2026-12-03',
+        status: 'not_checked_in',
+        checkInAt: null,
+        checkOutAt: null,
+        lateMinutes: 0,
+        source: null,
+      },
+      summary: {
+        presentDays: 1,
+        lateDays: 0,
+        absentDays: 0,
+        expectedWorkingDays: 2,
+        attendanceRatePercent: 50,
+      },
+      records: [],
+    });
+
+    const { unmount } = render(<AttendanceDashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Starts at 10:00 AM/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/Not Checked In Yet/i)).not.toBeInTheDocument();
+
+    unmount();
+
+    vi.setSystemTime(new Date('2026-12-03T10:05:00+06:00'));
+    render(<AttendanceDashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Not Checked In Yet/i)).toBeInTheDocument();
+    });
+
+    vi.useRealTimers();
   });
 });

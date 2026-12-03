@@ -25,6 +25,13 @@ import {
 } from '@/features/account/lib/use-employee-avatars';
 import { formatApiErrorMessage } from '@/lib/api/errors';
 import { useRegisterRightDrawer } from '@/lib/ui/right-drawer';
+import {
+  BACKDROP_TRANSITION,
+  DRAWER_RIGHT_ANIMATE,
+  DRAWER_RIGHT_EXIT,
+  DRAWER_RIGHT_INITIAL,
+  SIDE_PANEL_TRANSITION,
+} from '@/lib/ui/motion';
 import { cn } from '@/lib/utils';
 import { deleteCustomRole } from '../api';
 import {
@@ -38,7 +45,6 @@ import {
   type RolePermissionGrant,
 } from '../types';
 
-const EASE = [0.22, 1, 0.36, 1] as const;
 
 interface RoleMembersDrawerProps {
   role: AccessControlRole | null;
@@ -200,16 +206,16 @@ export function RoleMembersDrawer({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
+            transition={BACKDROP_TRANSITION}
             onClick={onClose}
             className="fixed inset-0 bg-black/55 backdrop-blur-sm"
           />
 
           <motion.aside
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ duration: 0.26, ease: EASE }}
+            initial={DRAWER_RIGHT_INITIAL}
+            animate={DRAWER_RIGHT_ANIMATE}
+            exit={DRAWER_RIGHT_EXIT}
+            transition={SIDE_PANEL_TRANSITION}
             className="relative z-10 flex h-full w-full max-w-xl flex-col overflow-hidden border-l border-[#23302B] bg-[#131A17] shadow-2xl"
           >
             {/* Header */}

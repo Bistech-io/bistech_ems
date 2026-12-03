@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
-import { motion } from 'framer-motion';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
   ArrowLeft,
@@ -37,6 +37,13 @@ import {
 } from '@/features/admin/leadership/api';
 import { formatApiErrorMessage } from '@/lib/api/errors';
 import { can, getRoleLabel, isCustomRoleName } from '@/lib/auth/permissions';
+import {
+  BACKDROP_TRANSITION,
+  MODAL_ANIMATE,
+  MODAL_EXIT,
+  MODAL_INITIAL,
+  MODAL_TRANSITION,
+} from '@/lib/ui/motion';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import {
@@ -1503,20 +1510,29 @@ export function EmployeeDetailPage({
       </div>
 
       {/* Freeze / Unfreeze Confirmation Modal */}
-      {confirmFreezeModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="confirm-freeze-title"
-          onClick={() => {
-            if (!isTogglingFreeze) setConfirmFreezeModal(null);
-          }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            className="w-full max-w-md rounded-2xl border border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
+      <AnimatePresence>
+        {confirmFreezeModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={BACKDROP_TRANSITION}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="confirm-freeze-title"
+            onClick={() => {
+              if (!isTogglingFreeze) setConfirmFreezeModal(null);
+            }}
           >
+            <motion.div
+              initial={MODAL_INITIAL}
+              animate={MODAL_ANIMATE}
+              exit={MODAL_EXIT}
+              transition={MODAL_TRANSITION}
+              onClick={(e) => e.stopPropagation()}
+              className="w-full max-w-md rounded-2xl border border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
+            >
             <div className="flex items-start gap-3">
               <div
                 className={cn(
@@ -1580,9 +1596,10 @@ export function EmployeeDetailPage({
                 {confirmFreezeModal === 'freeze' ? 'Confirm Freeze' : 'Confirm Unfreeze'}
               </button>
             </div>
-          </div>
-        </div>
-      )}
+          </motion.div>
+        </motion.div>
+        )}
+      </AnimatePresence>
     </motion.div>
   );
 }

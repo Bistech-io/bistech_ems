@@ -4,9 +4,11 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
+  ArrowUpRight,
   CalendarCheck,
   CheckCircle2,
   Clock,
+  Fingerprint,
   Settings2,
   ShieldAlert,
   ShieldCheck,
@@ -15,22 +17,27 @@ import {
   Wifi,
   X,
 } from 'lucide-react';
-import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
 import { can } from '@/lib/auth/permissions';
 import { useAuth } from '@/providers/auth-provider';
+import {
+  BACKDROP_TRANSITION,
+  MODAL_ANIMATE,
+  MODAL_EXIT,
+  MODAL_INITIAL,
+  MODAL_TRANSITION,
+} from '@/lib/ui/motion';
 import { cn } from '@/lib/utils';
 import {
   fetchMyAttendanceBoard,
   fetchMyFirstCheckInDate,
   fetchOrganizationSettings,
   patchOrganizationSettings,
-  postCheckIn,
-  postCheckOut,
   type AttendanceBoardData,
+  type AttendanceRecordDto,
 } from '../api';
 import type { AttendanceDayRecord, OrganizationShiftSettings } from '../types';
+import { hasOfficeHoursStarted } from '../lib/attendance-popup-window';
 import { ATTENDANCE_STATUS_STYLE, AttendanceCalendar } from './attendance-calendar';
-import { HoldActionButton } from './hold-action-button';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -159,6 +166,8 @@ function buildCalendarRecordsMap(
   board: AttendanceBoardData | null,
   localCheckIn: AttendanceDayRecord | null,
   firstCheckInDate: string | null,
+  officeHoursStarted: boolean,
+  workStartLabel: string,
 ): Record<string, AttendanceDayRecord> {
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const records: Record<string, AttendanceDayRecord> = {};
@@ -234,6 +243,14 @@ function buildCalendarRecordsMap(
         };
         continue;
       }
+      if (!officeHoursStarted) {
+        records[key] = {
+          date: key,
+          status: 'future',
+          note: `Office hours start at ${workStartLabel}`,
+        };
+        continue;
+      }
       records[key] = {
         date: key,
         status: 'pending',
@@ -292,9 +309,6 @@ export function AttendanceDashboard() {
   const firstCheckInFetchedRef = useRef(false);
   const [localCheckIn, setLocalCheckIn] = useState<AttendanceDayRecord | null>(null);
   const [isLoadingBoard, setIsLoadingBoard] = useState<boolean>(true);
-  const [isCheckingIn, setIsCheckingIn] = useState<boolean>(false);
-  const [isCheckingOut, setIsCheckingOut] = useState<boolean>(false);
-  const [checkInError, setCheckInError] = useState<string | null>(null);
 
   // Dynamic Shift Settings (GET /organization/settings + PATCH /organization/settings)
   const [shiftSettings, setShiftSettings] = useState<OrganizationShiftSettings | null>(null);
@@ -365,7 +379,31 @@ export function AttendanceDashboard() {
   );
 
   useEffect(() => {
-    const handleAutoCheckIn = () => {
+    const handleAutoCheckIn = (e: Event) => {
+      const detail = (
+        e as CustomEvent<{
+          mode?: 'check-in' | 'check-out';
+          record?: AttendanceRecordDto;
+        }>
+      ).detail;
+
+      if (detail?.record) {
+        const rec = detail.record;
+        const tz = shiftSettings?.timezone ?? board?.timezone ?? 'Asia/Dhaka';
+        const checkInIso = rec.checkInAt ?? null;
+        const checkOutIso = rec.checkOutAt ?? null;
+        setLocalCheckIn({
+          date: rec.workDate || todayKey,
+          status: rec.status,
+          checkInIso: checkInIso ?? undefined,
+          checkInTime: formatTimeFromIso(checkInIso, tz),
+          checkOutIso,
+          checkOutTime: formatTimeFromIso(checkOutIso, tz),
+          lateMinutes: rec.lateMinutes,
+        });
+        setSelectedDateKey(rec.workDate || todayKey);
+      }
+
       void loadBoard(viewYear, viewMonth);
     };
     const handleShiftUpdated = (e: Event) => {
@@ -375,12 +413,14 @@ export function AttendanceDashboard() {
       }
     };
     window.addEventListener('ems:attendance-checked-in', handleAutoCheckIn);
+    window.addEventListener('ems:attendance-updated', handleAutoCheckIn);
     window.addEventListener('ems:shift-updated', handleShiftUpdated);
     return () => {
       window.removeEventListener('ems:attendance-checked-in', handleAutoCheckIn);
+      window.removeEventListener('ems:attendance-updated', handleAutoCheckIn);
       window.removeEventListener('ems:shift-updated', handleShiftUpdated);
     };
-  }, [loadBoard, viewYear, viewMonth]);
+  }, [board?.timezone, loadBoard, shiftSettings?.timezone, todayKey, viewYear, viewMonth]);
 
   useEffect(() => {
     if (isAuthLoading) return;
@@ -475,6 +515,14 @@ export function AttendanceDashboard() {
     return earliest;
   }, [firstCheckInDate, localCheckIn, board]);
 
+  const effectiveTimezone = shiftSettings?.timezone ?? board?.timezone ?? 'Asia/Dhaka';
+  const effectiveWorkStart = shiftSettings?.workStart ?? board?.workStart ?? '10:00';
+  const formattedWorkStart = format24hTo12h(effectiveWorkStart);
+  const officeHoursStarted = useMemo(
+    () => (now ? hasOfficeHoursStarted(now, effectiveTimezone, effectiveWorkStart) : false),
+    [now, effectiveTimezone, effectiveWorkStart],
+  );
+
   const recordsByDate = useMemo(
     () =>
       buildCalendarRecordsMap(
@@ -484,8 +532,19 @@ export function AttendanceDashboard() {
         board,
         localCheckIn,
         effectiveFirstCheckInDate,
+        officeHoursStarted,
+        formattedWorkStart,
       ),
-    [viewYear, viewMonth, todayKey, board, localCheckIn, effectiveFirstCheckInDate],
+    [
+      viewYear,
+      viewMonth,
+      todayKey,
+      board,
+      localCheckIn,
+      effectiveFirstCheckInDate,
+      officeHoursStarted,
+      formattedWorkStart,
+    ],
   );
 
   const todayRecord = recordsByDate[todayKey];
@@ -562,74 +621,13 @@ export function AttendanceDashboard() {
     }).format(now);
   }, [now]);
 
-  async function handleCheckIn() {
-    if (isCheckedInToday || isCheckingIn) return;
-    setIsCheckingIn(true);
-    setCheckInError(null);
-
-    try {
-      const record = await postCheckIn();
-      const checkInIso = record.checkInAt ?? new Date().toISOString();
-      setLocalCheckIn({
-        date: record.workDate || todayKey,
-        status: record.status,
-        checkInIso,
-        checkInTime: formatTimeFromIso(checkInIso, shiftSettings?.timezone ?? 'Asia/Dhaka'),
-        lateMinutes: record.lateMinutes,
-      });
-      setSelectedDateKey(record.workDate || todayKey);
-      await loadBoard(viewYear, viewMonth);
-      window.dispatchEvent(new CustomEvent('ems:attendance-updated'));
-    } catch (err) {
-      if (err instanceof ApiError) {
-        if (err.code === 'ALREADY_CHECKED_IN') {
-          await loadBoard(viewYear, viewMonth);
-        } else {
-          setCheckInError(err.message || getErrorMessageForCode(err.code));
-        }
-      } else {
-        setCheckInError('Unable to reach attendance server. Please try again.');
-      }
-    } finally {
-      setIsCheckingIn(false);
-    }
-  }
-
-  async function handleCheckOut() {
-    if (!isCheckedInToday || isCheckedOutToday || isCheckingOut) return;
-    setIsCheckingOut(true);
-    setCheckInError(null);
-
-    try {
-      const record = await postCheckOut();
-      const tz = shiftSettings?.timezone ?? board?.timezone ?? 'Asia/Dhaka';
-      const checkInIso = record.checkInAt ?? todayRecord?.checkInIso ?? null;
-      const checkOutIso = record.checkOutAt ?? new Date().toISOString();
-      setLocalCheckIn({
-        date: record.workDate || todayKey,
-        status: record.status,
-        checkInIso,
-        checkInTime: formatTimeFromIso(checkInIso, tz),
-        checkOutIso,
-        checkOutTime: formatTimeFromIso(checkOutIso, tz),
-        lateMinutes: record.lateMinutes,
-      });
-      setSelectedDateKey(record.workDate || todayKey);
-      await loadBoard(viewYear, viewMonth);
-      window.dispatchEvent(new CustomEvent('ems:attendance-updated'));
-    } catch (err) {
-      if (err instanceof ApiError) {
-        if ((err.code as string) === 'ALREADY_CHECKED_OUT') {
-          await loadBoard(viewYear, viewMonth);
-        } else {
-          setCheckInError(err.message || getErrorMessageForCode(err.code));
-        }
-      } else {
-        setCheckInError('Unable to reach attendance server. Please try again.');
-      }
-    } finally {
-      setIsCheckingOut(false);
-    }
+  function handleOpenAttendancePopup() {
+    if (isLoadingBoard || isOutsideOfficeNetwork || isCheckedOutToday) return;
+    window.dispatchEvent(
+      new CustomEvent('ems:open-attendance-popup', {
+        detail: { mode: isCheckedInToday ? 'check-out' : 'check-in' },
+      }),
+    );
   }
 
   function openShiftModal() {
@@ -718,12 +716,12 @@ export function AttendanceDashboard() {
         {/* Left Column */}
         <div className="space-y-6 lg:col-span-7">
           {/* Check-In Action Card */}
-          <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-6">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
+          <section className="@container rounded-3xl border border-[#23302B] bg-[#131A17] p-5 sm:p-6">
+            <div className="flex flex-col gap-4 @[540px]:flex-row @[540px]:items-center @[540px]:justify-between @[540px]:gap-5">
+              <div className="min-w-0 flex-1">
                 <span className="text-xs font-medium text-[#A3B3AC]">Today&apos;s Status</span>
-                <div className="mt-1.5 flex items-baseline gap-3">
-                  <span className="min-h-[36px] font-heading text-3xl font-bold tracking-[-0.02em] text-[#F0F5F2]">
+                <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
+                  <span className="min-h-[36px] shrink-0 whitespace-nowrap font-heading text-2xl font-bold tracking-[-0.02em] text-[#F0F5F2] sm:text-3xl">
                     {formattedTime || (
                       <span className="inline-block h-8 w-28 animate-pulse rounded-lg bg-[#1A2420] align-middle" />
                     )}
@@ -731,14 +729,14 @@ export function AttendanceDashboard() {
                   {isWaitingForData ? (
                     <span className="inline-block h-6 w-28 animate-pulse rounded-full bg-[#1A2420]" />
                   ) : isCheckedOutToday && todayRecord ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-2.5 py-0.5 text-xs font-medium text-[#38BDF8]">
+                    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-2.5 py-0.5 text-xs font-medium text-[#38BDF8]">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       Checked Out
                     </span>
                   ) : isCheckedInToday && todayRecord ? (
                     <span
                       className={cn(
-                        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium',
+                        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium',
                         todayRecord.status === 'late'
                           ? 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[#F59E0B]'
                           : todayRecord.status === 'first_day'
@@ -753,13 +751,18 @@ export function AttendanceDashboard() {
                           ? 'Checked In (First Day)'
                           : 'Checked In'}
                     </span>
-                  ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#23302B] bg-[#1A2420] px-2.5 py-0.5 text-xs font-medium text-[#A3B3AC]">
+                  ) : officeHoursStarted ? (
+                    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#23302B] bg-[#1A2420] px-2.5 py-0.5 text-xs font-medium text-[#A3B3AC]">
                       Not Checked In Yet
+                    </span>
+                  ) : (
+                    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#2E8B57]/30 bg-[#1F5C3A]/20 px-2.5 py-0.5 text-xs font-medium text-[#A3B3AC]">
+                      <Clock className="h-3.5 w-3.5 text-[#4CAF7D]" />
+                      Starts at {formattedWorkStart}
                     </span>
                   )}
                 </div>
-                <p className="mt-2 min-h-[16px] text-xs text-[#6E8078]">
+                <p className="mt-2 min-h-[16px] text-xs leading-relaxed text-[#6E8078]">
                   {isWaitingForData ? (
                     <span className="inline-block h-3.5 w-60 animate-pulse rounded bg-[#1A2420]" />
                   ) : isCheckedOutToday && todayRecord ? (
@@ -768,12 +771,14 @@ export function AttendanceDashboard() {
                     isOutsideOfficeNetwork ? (
                       `Checked in at ${todayRecord.checkInTime ?? 'today'}. Connect to the office network to check out.`
                     ) : (
-                      `Checked in at ${todayRecord.checkInTime ?? 'today'}. Hold for 2.5s when ready to check out.`
+                      `Checked in at ${todayRecord.checkInTime ?? 'today'}. Open the attendance scanner when ready to check out.`
                     )
                   ) : isOutsideOfficeNetwork ? (
                     'Connect to the office Wi-Fi or LAN to enable daily check-in.'
+                  ) : officeHoursStarted ? (
+                    'Open the attendance scanner to record your daily check-in.'
                   ) : (
-                    'Press and hold for 2.5 seconds to record your daily check-in.'
+                    `Office hours begin at ${formattedWorkStart}. You can check in early using the scanner.`
                   )}
                 </p>
                 {!isWaitingForData && isOfficeNetworkVerified && (
@@ -785,32 +790,72 @@ export function AttendanceDashboard() {
               </div>
 
               {isWaitingForData ? (
-                <div className="h-12 w-[215px] animate-pulse rounded-2xl border border-[#23302B] bg-[#1A2420]/70" />
+                <div className="h-[58px] w-full animate-pulse rounded-2xl border border-[#23302B] bg-[#1A2420]/70 @[540px]:w-[228px] @[540px]:shrink-0" />
               ) : isCheckedOutToday ? (
-                <div className="inline-flex h-12 items-center justify-center gap-2.5 rounded-2xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-6 text-sm font-semibold text-[#4CAF7D]">
-                  <CheckCircle2 className="h-4 w-4" />
+                <div className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-5 text-sm font-semibold text-[#4CAF7D] @[540px]:w-auto @[540px]:min-w-[200px] @[540px]:shrink-0">
+                  <CheckCircle2 className="h-4.5 w-4.5" />
                   <span>Checked Out</span>
                 </div>
-              ) : isCheckedInToday ? (
-                <HoldActionButton
-                  variant="check-out"
-                  label="Hold to Check Out"
-                  loadingLabel="Checking out..."
-                  durationMs={2500}
-                  disabled={isLoadingBoard || isOutsideOfficeNetwork}
-                  isLoading={isCheckingOut}
-                  onComplete={handleCheckOut}
-                />
               ) : (
-                <HoldActionButton
-                  variant="check-in"
-                  label="Hold to Check In"
-                  loadingLabel="Checking in..."
-                  durationMs={2500}
+                <motion.button
+                  type="button"
+                  whileHover={
+                    !(isLoadingBoard || isOutsideOfficeNetwork)
+                      ? { y: -1.5, scale: 1.01 }
+                      : undefined
+                  }
+                  whileTap={
+                    !(isLoadingBoard || isOutsideOfficeNetwork)
+                      ? { scale: 0.98 }
+                      : undefined
+                  }
                   disabled={isLoadingBoard || isOutsideOfficeNetwork}
-                  isLoading={isCheckingIn}
-                  onComplete={handleCheckIn}
-                />
+                  onClick={handleOpenAttendancePopup}
+                  aria-label={
+                    isCheckedInToday
+                      ? 'Open Check Out attendance scanner'
+                      : 'Open Check In attendance scanner'
+                  }
+                  className={cn(
+                    'attendance-trigger-btn group flex min-h-[58px] w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:grayscale @[540px]:w-auto @[540px]:min-w-[228px] @[540px]:shrink-0',
+                    isCheckedInToday
+                      ? 'attendance-trigger-btn-checkout focus-visible:ring-[#F59E0B]/50'
+                      : 'attendance-trigger-btn-checkin focus-visible:ring-[#4CAF7D]/60',
+                  )}
+                >
+                  <span className="flex min-w-0 items-center gap-3">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105',
+                        isCheckedInToday
+                          ? 'bg-[#F59E0B]/20 ring-1 ring-[#F59E0B]/35'
+                          : 'bg-[#0B0F0E]/20 ring-1 ring-white/25',
+                      )}
+                    >
+                      <Fingerprint className="h-5 w-5" strokeWidth={2} />
+                    </span>
+
+                    <span className="flex min-w-0 flex-col leading-tight">
+                      <span className="whitespace-nowrap font-heading text-[15px] font-bold tracking-[-0.01em]">
+                        {isCheckedInToday ? 'Check Out' : 'Check In'}
+                      </span>
+                      <span className="mt-0.5 whitespace-nowrap text-[12px] opacity-85">
+                        Open scanner
+                      </span>
+                    </span>
+                  </span>
+
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5',
+                      isCheckedInToday ? 'bg-[#F59E0B]/15' : 'bg-[#0B0F0E]/18',
+                    )}
+                  >
+                    <ArrowUpRight className="h-4 w-4" strokeWidth={2.2} />
+                  </span>
+                </motion.button>
               )}
             </div>
 
@@ -823,16 +868,6 @@ export function AttendanceDashboard() {
                 <span>
                   <strong className="font-semibold">Outside Office Network:</strong> Check-in and check-out are locked outside approved office IPs. Connect to the office Wi-Fi or LAN and refresh.
                 </span>
-              </div>
-            )}
-
-            {checkInError && (
-              <div
-                role="alert"
-                className="mt-4 flex items-center gap-2 rounded-2xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-3.5 py-2.5 text-xs text-[#FCA5A5]"
-              >
-                <AlertCircle className="h-4 w-4 shrink-0 text-[#EF4444]" />
-                <span>{checkInError}</span>
               </div>
             )}
           </section>
@@ -985,8 +1020,8 @@ export function AttendanceDashboard() {
           {/* Separate Day / Today's Check-In Status Card with Stopwatch */}
           <section className="flex flex-1 flex-col justify-between rounded-3xl border border-[#23302B] bg-[#131A17] p-5 md:p-6">
             <div>
-              <div className="flex items-center justify-between gap-2">
-                <div>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
                   <p className="text-[12.5px] font-semibold tracking-[0.06em] text-[#4CAF7D] uppercase">
                     {isViewingToday ? "Today's Check-In Status" : 'Selected Day Status'}
                   </p>
@@ -1000,18 +1035,18 @@ export function AttendanceDashboard() {
                 </div>
 
                 {isWaitingForData ? (
-                  <span className="h-6 w-20 animate-pulse rounded-full bg-[#1A2420]" />
+                  <span className="h-6 w-20 shrink-0 animate-pulse rounded-full bg-[#1A2420]" />
                 ) : selectedRecord ? (
                   <span
                     className={cn(
-                      'inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium',
+                      'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium',
                       ATTENDANCE_STATUS_STYLE[selectedRecord.status].badge,
                     )}
                   >
                     {ATTENDANCE_STATUS_STYLE[selectedRecord.status].label}
                   </span>
                 ) : (
-                  <span className="rounded-full border border-[#23302B] bg-[#1A2420] px-3 py-1 text-xs text-[#6E8078]">
+                  <span className="shrink-0 whitespace-nowrap rounded-full border border-[#23302B] bg-[#1A2420] px-3 py-1 text-xs text-[#6E8078]">
                     No Record
                   </span>
                 )}
@@ -1126,15 +1161,15 @@ export function AttendanceDashboard() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.16 }}
+            transition={BACKDROP_TRANSITION}
             className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
           >
             <motion.form
               onSubmit={handleSaveShiftSettings}
-              initial={{ opacity: 0, scale: 0.97, y: 6 }}
-              animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.97, y: 6 }}
-              transition={{ duration: 0.18, ease: EASE }}
+              initial={MODAL_INITIAL}
+              animate={MODAL_ANIMATE}
+              exit={MODAL_EXIT}
+              transition={MODAL_TRANSITION}
               className="w-full max-w-md rounded-3xl border border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
             >
               <div className="flex items-center justify-between">
