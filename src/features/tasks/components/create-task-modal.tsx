@@ -280,9 +280,9 @@ export function CreateTaskModal({
             animate={MODAL_ANIMATE}
             exit={MODAL_EXIT}
             transition={MODAL_TRANSITION}
-            className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-3xl border border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
+            className="flex max-h-[90vh] w-full max-w-lg flex-col overflow-hidden rounded-3xl border border-[#23302B] bg-[#131A17] shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-[#23302B] pb-4">
+            <div className="flex shrink-0 items-center justify-between border-b border-[#23302B] px-6 py-4">
               <div className="flex items-center gap-2.5">
                 <span className="flex h-9 w-9 items-center justify-center rounded-xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 text-[#4CAF7D]">
                   <CheckSquare className="h-4 w-4" />
@@ -304,7 +304,10 @@ export function CreateTaskModal({
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="mt-5 space-y-4">
+            <form
+              onSubmit={handleSubmit}
+              className="flex-1 space-y-4 overflow-y-auto px-6 py-5"
+            >
               <div>
                 <label
                   htmlFor="task-title-input"

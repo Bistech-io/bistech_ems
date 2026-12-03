@@ -399,7 +399,56 @@ html.light .sidebar-overlay-elevated {
         0 0 0 1px rgba(46, 139, 87, 0.14) !important;
 }
 
-/* Subtle custom scrollbar */
+/* Global sleek custom scrollbars (no chunky track or arrow buttons — Dark + Light) */
+*::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+*::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+*::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+}
+
+*::-webkit-scrollbar-corner {
+    background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+    background: rgba(110, 134, 124, 0.3);
+    border-radius: 9999px;
+    transition: background-color 180ms ease;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+    background: rgba(76, 175, 125, 0.58);
+}
+
+html.light *::-webkit-scrollbar-thumb {
+    background: rgba(132, 124, 112, 0.34);
+}
+
+html.light *::-webkit-scrollbar-thumb:hover {
+    background: rgba(46, 139, 87, 0.58);
+}
+
+@supports not selector(::-webkit-scrollbar) {
+    * {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(110, 134, 124, 0.32) transparent;
+    }
+
+    html.light * {
+        scrollbar-color: rgba(132, 124, 112, 0.36) transparent;
+    }
+}
+
+/* Extra-slim scrollbar for compact sidebar navigation */
 .sidebar-scroll::-webkit-scrollbar {
     width: 4px;
 }
