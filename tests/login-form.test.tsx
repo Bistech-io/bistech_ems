@@ -179,4 +179,28 @@ describe('LoginForm', () => {
       await screen.findByText(/please try again in 15 minutes/i),
     ).toBeInTheDocument();
   });
+
+  it('displays server remaining-attempts message after wrong credentials', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post('*/api/v1/auth/login', () =>
+        HttpResponse.json(
+          buildErrorEnvelope(
+            'INVALID_CREDENTIALS',
+            'Invalid username or password. 4 attempts remaining before a 15-minute lockout.',
+          ),
+          { status: 401 },
+        ),
+      ),
+    );
+
+    renderLoginForm();
+    await user.type(screen.getByLabelText(/username/i), 'ashik');
+    await user.type(screen.getByLabelText(/^password$/i), 'WrongPassword!');
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+    expect(
+      await screen.findByText(/4 attempts remaining before a 15-minute lockout/i),
+    ).toBeInTheDocument();
+  });
 });
