@@ -369,7 +369,7 @@ export function EmployeeDashboard() {
               <span className="font-heading text-lg font-semibold tracking-[-0.01em] text-[#F0F5F2] md:text-xl">
                 {persona.fullName}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2E8B57]/50 bg-gradient-to-r from-[#1F5C3A]/60 to-[#2E8B57]/25 px-3 py-1 text-xs font-semibold tracking-wide text-[#4CAF7D] shadow-[0_4px_14px_-4px_rgba(46,139,87,0.45)]">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-3 py-1 text-xs font-semibold tracking-wide text-[#4CAF7D]">
                 <span className="h-1.5 w-1.5 rounded-full bg-[#4CAF7D]" />
                 {persona.designation}
               </span>
