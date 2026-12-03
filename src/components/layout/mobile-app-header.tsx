@@ -80,7 +80,7 @@ export function MobileAppHeader() {
             href="/dashboard"
             className="group relative z-10 flex min-w-0 flex-1 items-center gap-2 rounded-[12px] pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D] md:flex-none md:gap-2.5"
           >
-            <div className="mobile-header-logo relative flex h-8 w-8 shrink-0 items-center justify-center rounded-[11px] p-1.5 transition-transform duration-200 group-active:scale-95 md:h-9 md:w-9 md:rounded-[12px]">
+            <div className="mobile-header-logo relative flex h-8 w-8 shrink-0 items-center justify-center rounded-[11px] p-[7px] transition-transform duration-200 group-active:scale-95 md:h-9 md:w-9 md:rounded-[12px] md:p-2">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/bistech-logo.png"
