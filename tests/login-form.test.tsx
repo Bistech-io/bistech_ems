@@ -1,11 +1,12 @@
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { http, HttpResponse } from 'msw';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { setupServer } from 'msw/node';
 import { LoginForm } from '@/features/auth/components/login-form';
 import { getErrorMessageForCode } from '@/lib/api/errors';
 import { authHandlers, resetMockSessionState } from '@/mocks/handlers';
-import { DEV_PASSWORD, MOCK_ACCOUNTS } from '@/mocks/scenarios';
+import { buildErrorEnvelope, DEV_PASSWORD, MOCK_ACCOUNTS } from '@/mocks/scenarios';
 import { AuthProvider } from '@/providers/auth-provider';
 import { QueryProvider } from '@/providers/query-provider';
 
@@ -153,5 +154,29 @@ describe('LoginForm', () => {
 
     await user.keyboard('{Enter}');
     expect(passwordInput).toHaveFocus();
+  });
+
+  it('displays server lockout countdown message when provided by backend', async () => {
+    const user = userEvent.setup();
+    server.use(
+      http.post('*/api/v1/auth/login', () =>
+        HttpResponse.json(
+          buildErrorEnvelope(
+            'ACCOUNT_LOCKED',
+            'Account temporarily locked due to multiple failed login attempts. Please try again in 15 minutes.',
+          ),
+          { status: 401 },
+        ),
+      ),
+    );
+
+    renderLoginForm();
+    await user.type(screen.getByLabelText(/username/i), 'ashik');
+    await user.type(screen.getByLabelText(/^password$/i), 'WrongPassword!');
+    await user.click(screen.getByRole('button', { name: /sign in/i }));
+
+    expect(
+      await screen.findByText(/please try again in 15 minutes/i),
+    ).toBeInTheDocument();
   });
 });
