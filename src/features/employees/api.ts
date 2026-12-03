@@ -71,7 +71,7 @@ export const orgAttendanceItemSchema = z
       })
       .optional(),
     workDate: z.string(),
-    status: z.enum(['present', 'late', 'absent']),
+    status: z.enum(['present', 'late', 'first_day', 'absent']),
     checkInAt: z.string().nullable().optional(),
   })
   .transform((val) => ({

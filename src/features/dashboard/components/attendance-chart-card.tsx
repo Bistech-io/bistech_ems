@@ -41,22 +41,20 @@ export function AttendanceChartCard({
           <button
             type="button"
             onClick={() => setRange('7d')}
-            className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-              range === '7d'
-                ? 'bg-[#2E8B57] text-[#F0F5F2]'
-                : 'text-[#A3B3AC] hover:text-[#F0F5F2]'
-            }`}
+            className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors ${range === '7d'
+              ? 'bg-[#2E8B57] text-[#F0F5F2]'
+              : 'text-[#A3B3AC] hover:text-[#F0F5F2]'
+              }`}
           >
             7 Days
           </button>
           <button
             type="button"
             onClick={() => setRange('14d')}
-            className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors ${
-              range === '14d'
-                ? 'bg-[#2E8B57] text-[#F0F5F2]'
-                : 'text-[#A3B3AC] hover:text-[#F0F5F2]'
-            }`}
+            className={`cursor-pointer rounded-full px-3 py-1 text-xs font-semibold transition-colors ${range === '14d'
+              ? 'bg-[#2E8B57] text-[#F0F5F2]'
+              : 'text-[#A3B3AC] hover:text-[#F0F5F2]'
+              }`}
           >
             14 Days
           </button>
@@ -67,6 +65,10 @@ export function AttendanceChartCard({
         <div className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-[#4CAF7D]" />
           <span>On-time</span>
+        </div>
+        <div className="flex items-center gap-1.5">
+          <span className="h-2.5 w-2.5 rounded-full bg-[#A855F7]" />
+          <span>First Day</span>
         </div>
         <div className="flex items-center gap-1.5">
           <span className="h-2.5 w-2.5 rounded-full bg-[#F59E0B]" />
@@ -95,11 +97,13 @@ export function AttendanceChartCard({
             const barColor =
               point.status === 'present'
                 ? 'bg-gradient-to-t from-[#1F5C3A] via-[#2E8B57] to-[#4CAF7D]'
-                : point.status === 'late'
-                  ? 'bg-gradient-to-t from-[#B45309] to-[#F59E0B]'
-                  : point.status === 'absent'
-                    ? 'bg-gradient-to-t from-[#991B1B] to-[#EF4444]'
-                    : 'border border-[#23302B] bg-[#1A2420]';
+                : point.status === 'first_day'
+                  ? 'bg-gradient-to-t from-[#7E22CE] to-[#A855F7]'
+                  : point.status === 'late'
+                    ? 'bg-gradient-to-t from-[#B45309] to-[#F59E0B]'
+                    : point.status === 'absent'
+                      ? 'bg-gradient-to-t from-[#991B1B] to-[#EF4444]'
+                      : 'border border-[#23302B] bg-[#1A2420]';
 
             return (
               <div

@@ -438,7 +438,9 @@ export function AttendanceDashboard() {
     let earliest = firstCheckInDate;
     if (
       localCheckIn &&
-      (localCheckIn.status === 'present' || localCheckIn.status === 'late')
+      (localCheckIn.status === 'present' ||
+        localCheckIn.status === 'late' ||
+        localCheckIn.status === 'first_day')
     ) {
       if (!earliest || localCheckIn.date < earliest) {
         earliest = localCheckIn.date;
@@ -448,6 +450,7 @@ export function AttendanceDashboard() {
       board?.today &&
       (board.today.status === 'present' ||
         board.today.status === 'late' ||
+        board.today.status === 'first_day' ||
         Boolean(board.today.checkInAt))
     ) {
       if (!earliest || board.today.workDate < earliest) {
@@ -458,7 +461,10 @@ export function AttendanceDashboard() {
       for (const rec of board.records) {
         if (
           !rec.isDerived &&
-          (rec.status === 'present' || rec.status === 'late' || Boolean(rec.checkInAt))
+          (rec.status === 'present' ||
+            rec.status === 'late' ||
+            rec.status === 'first_day' ||
+            Boolean(rec.checkInAt))
         ) {
           if (!earliest || rec.workDate < earliest) {
             earliest = rec.workDate;
@@ -484,7 +490,9 @@ export function AttendanceDashboard() {
 
   const todayRecord = recordsByDate[todayKey];
   const isCheckedInToday =
-    todayRecord?.status === 'present' || todayRecord?.status === 'late';
+    todayRecord?.status === 'present' ||
+    todayRecord?.status === 'late' ||
+    todayRecord?.status === 'first_day';
   const isCheckedOutToday = Boolean(todayRecord?.checkOutIso);
 
   const selectedRecord = recordsByDate[selectedDateKey];
@@ -503,7 +511,9 @@ export function AttendanceDashboard() {
 
   const summary = useMemo(() => {
     const values = Object.values(recordsByDate);
-    const present = values.filter((r) => r.status === 'present').length;
+    const present = values.filter(
+      (r) => r.status === 'present' || r.status === 'first_day',
+    ).length;
     const late = values.filter((r) => r.status === 'late').length;
     const absent = values.filter((r) => r.status === 'absent').length;
     const total = present + late + absent;
@@ -514,7 +524,13 @@ export function AttendanceDashboard() {
   // Recent 5 days (per requirement: 5 days, not 6)
   const recentLogs = useMemo(() => {
     return Object.values(recordsByDate)
-      .filter((r) => r.status === 'present' || r.status === 'late' || r.status === 'absent')
+      .filter(
+        (r) =>
+          r.status === 'present' ||
+          r.status === 'late' ||
+          r.status === 'first_day' ||
+          r.status === 'absent',
+      )
       .sort((a, b) => b.date.localeCompare(a.date))
       .slice(0, 5);
   }, [recordsByDate]);
@@ -725,11 +741,17 @@ export function AttendanceDashboard() {
                         'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium',
                         todayRecord.status === 'late'
                           ? 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[#F59E0B]'
-                          : 'border-[#2E8B57]/40 bg-[#1F5C3A]/40 text-[#4CAF7D]',
+                          : todayRecord.status === 'first_day'
+                            ? 'border-[#A855F7]/40 bg-[#A855F7]/15 text-[#C084FC]'
+                            : 'border-[#2E8B57]/40 bg-[#1F5C3A]/40 text-[#4CAF7D]',
                       )}
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
-                      {todayRecord.status === 'late' ? 'Checked In (Late)' : 'Checked In'}
+                      {todayRecord.status === 'late'
+                        ? 'Checked In (Late)'
+                        : todayRecord.status === 'first_day'
+                          ? 'Checked In (First Day)'
+                          : 'Checked In'}
                     </span>
                   ) : (
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-[#23302B] bg-[#1A2420] px-2.5 py-0.5 text-xs font-medium text-[#A3B3AC]">
@@ -926,11 +948,13 @@ export function AttendanceDashboard() {
                           'border-[#2E8B57]/40 bg-[#1F5C3A]/40 text-[#4CAF7D]',
                         log.status === 'late' &&
                           'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[#F59E0B]',
+                        log.status === 'first_day' &&
+                          'border-[#A855F7]/40 bg-[#A855F7]/15 text-[#C084FC]',
                         log.status === 'absent' &&
                           'border-[#EF4444]/40 bg-[#EF4444]/15 text-[#EF4444]',
                       )}
                     >
-                      {log.status}
+                      {log.status === 'first_day' ? 'First Day' : log.status}
                     </span>
                   </div>
                 ))

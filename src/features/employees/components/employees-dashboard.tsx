@@ -256,7 +256,7 @@ export function EmployeesDashboard() {
 
       const att = attendanceMap[emp.id];
       const hasCheckedInToday = Boolean(
-        att && (att.status === 'present' || att.status === 'late'),
+        att && (att.status === 'present' || att.status === 'late' || att.status === 'first_day'),
       );
 
       const currentMinutes = now
