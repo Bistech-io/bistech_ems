@@ -28,6 +28,12 @@ afterEach(() => {
   resetMockSessionState();
   replaceMock.mockReset();
   refreshMock.mockReset();
+  try {
+    window.localStorage?.clear?.();
+    window.sessionStorage?.clear?.();
+  } catch {
+    // Ignore when storage is unavailable
+  }
 });
 afterAll(() => server.close());
 
