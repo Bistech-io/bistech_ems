@@ -29,6 +29,7 @@ import {
   type AttendanceRecordDto,
 } from '../api';
 import type { AttendanceDayRecord, OrganizationShiftSettings } from '../types';
+import { hasOfficeHoursStarted } from '../lib/attendance-popup-window';
 import { ATTENDANCE_STATUS_STYLE, AttendanceCalendar } from './attendance-calendar';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
@@ -158,6 +159,8 @@ function buildCalendarRecordsMap(
   board: AttendanceBoardData | null,
   localCheckIn: AttendanceDayRecord | null,
   firstCheckInDate: string | null,
+  officeHoursStarted: boolean,
+  workStartLabel: string,
 ): Record<string, AttendanceDayRecord> {
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const records: Record<string, AttendanceDayRecord> = {};
@@ -230,6 +233,14 @@ function buildCalendarRecordsMap(
           checkOutIso: todayCheckOutIso,
           checkOutTime: formatTimeFromIso(todayCheckOutIso, tz),
           lateMinutes: board.today.lateMinutes,
+        };
+        continue;
+      }
+      if (!officeHoursStarted) {
+        records[key] = {
+          date: key,
+          status: 'future',
+          note: `Office hours start at ${workStartLabel}`,
         };
         continue;
       }
@@ -497,6 +508,14 @@ export function AttendanceDashboard() {
     return earliest;
   }, [firstCheckInDate, localCheckIn, board]);
 
+  const effectiveTimezone = shiftSettings?.timezone ?? board?.timezone ?? 'Asia/Dhaka';
+  const effectiveWorkStart = shiftSettings?.workStart ?? board?.workStart ?? '10:00';
+  const formattedWorkStart = format24hTo12h(effectiveWorkStart);
+  const officeHoursStarted = useMemo(
+    () => (now ? hasOfficeHoursStarted(now, effectiveTimezone, effectiveWorkStart) : false),
+    [now, effectiveTimezone, effectiveWorkStart],
+  );
+
   const recordsByDate = useMemo(
     () =>
       buildCalendarRecordsMap(
@@ -506,8 +525,19 @@ export function AttendanceDashboard() {
         board,
         localCheckIn,
         effectiveFirstCheckInDate,
+        officeHoursStarted,
+        formattedWorkStart,
       ),
-    [viewYear, viewMonth, todayKey, board, localCheckIn, effectiveFirstCheckInDate],
+    [
+      viewYear,
+      viewMonth,
+      todayKey,
+      board,
+      localCheckIn,
+      effectiveFirstCheckInDate,
+      officeHoursStarted,
+      formattedWorkStart,
+    ],
   );
 
   const todayRecord = recordsByDate[todayKey];
@@ -679,11 +709,11 @@ export function AttendanceDashboard() {
         {/* Left Column */}
         <div className="space-y-6 lg:col-span-7">
           {/* Check-In Action Card */}
-          <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-6">
-            <div className="flex flex-wrap items-center justify-between gap-4">
-              <div>
+          <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-5 sm:p-6">
+            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="min-w-0">
                 <span className="text-xs font-medium text-[#A3B3AC]">Today&apos;s Status</span>
-                <div className="mt-1.5 flex items-baseline gap-3">
+                <div className="mt-1.5 flex flex-wrap items-baseline gap-3">
                   <span className="min-h-[36px] font-heading text-3xl font-bold tracking-[-0.02em] text-[#F0F5F2]">
                     {formattedTime || (
                       <span className="inline-block h-8 w-28 animate-pulse rounded-lg bg-[#1A2420] align-middle" />
@@ -714,9 +744,14 @@ export function AttendanceDashboard() {
                           ? 'Checked In (First Day)'
                           : 'Checked In'}
                     </span>
-                  ) : (
+                  ) : officeHoursStarted ? (
                     <span className="inline-flex items-center gap-1.5 rounded-full border border-[#23302B] bg-[#1A2420] px-2.5 py-0.5 text-xs font-medium text-[#A3B3AC]">
                       Not Checked In Yet
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2E8B57]/30 bg-[#1F5C3A]/20 px-2.5 py-0.5 text-xs font-medium text-[#A3B3AC]">
+                      <Clock className="h-3.5 w-3.5 text-[#4CAF7D]" />
+                      Starts at {formattedWorkStart}
                     </span>
                   )}
                 </div>
@@ -733,8 +768,10 @@ export function AttendanceDashboard() {
                     )
                   ) : isOutsideOfficeNetwork ? (
                     'Connect to the office Wi-Fi or LAN to enable daily check-in.'
-                  ) : (
+                  ) : officeHoursStarted ? (
                     'Open the attendance scanner to record your daily check-in.'
+                  ) : (
+                    `Office hours begin at ${formattedWorkStart}. You can check in early using the scanner.`
                   )}
                 </p>
                 {!isWaitingForData && isOfficeNetworkVerified && (
@@ -746,10 +783,10 @@ export function AttendanceDashboard() {
               </div>
 
               {isWaitingForData ? (
-                <div className="h-14 w-[216px] animate-pulse rounded-2xl border border-[#23302B] bg-[#1A2420]/70" />
+                <div className="h-[68px] w-full animate-pulse rounded-2xl border border-[#23302B] bg-[#1A2420]/70 sm:w-[260px] sm:shrink-0" />
               ) : isCheckedOutToday ? (
-                <div className="inline-flex h-12 items-center justify-center gap-2.5 rounded-2xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-6 text-sm font-semibold text-[#4CAF7D]">
-                  <CheckCircle2 className="h-4 w-4" />
+                <div className="inline-flex min-h-[64px] w-full items-center justify-center gap-2.5 rounded-2xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-6 text-base font-semibold text-[#4CAF7D] sm:w-auto sm:min-w-[230px] sm:shrink-0">
+                  <CheckCircle2 className="h-5 w-5" />
                   <span>Checked Out</span>
                 </div>
               ) : (
@@ -757,12 +794,12 @@ export function AttendanceDashboard() {
                   type="button"
                   whileHover={
                     !(isLoadingBoard || isOutsideOfficeNetwork)
-                      ? { y: -1.5, scale: 1.015 }
+                      ? { y: -1.5, scale: 1.01 }
                       : undefined
                   }
                   whileTap={
                     !(isLoadingBoard || isOutsideOfficeNetwork)
-                      ? { scale: 0.98 }
+                      ? { scale: 0.985 }
                       : undefined
                   }
                   disabled={isLoadingBoard || isOutsideOfficeNetwork}
@@ -773,38 +810,44 @@ export function AttendanceDashboard() {
                       : 'Open Check In attendance scanner'
                   }
                   className={cn(
-                    'attendance-trigger-btn group inline-flex items-center gap-3.5 rounded-2xl py-2.5 pr-4 pl-2.5 text-left focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:grayscale',
+                    'attendance-trigger-btn group flex min-h-[68px] w-full items-center justify-between gap-4 rounded-2xl px-4 py-3.5 text-left focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:grayscale sm:w-auto sm:min-w-[260px] sm:shrink-0',
                     isCheckedInToday
                       ? 'attendance-trigger-btn-checkout focus-visible:ring-[#F59E0B]/50'
                       : 'attendance-trigger-btn-checkin focus-visible:ring-[#4CAF7D]/60',
                   )}
                 >
+                  <span className="flex min-w-0 items-center gap-3.5">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105',
+                        isCheckedInToday
+                          ? 'bg-[#F59E0B]/20 ring-1 ring-[#F59E0B]/35'
+                          : 'bg-[#0B0F0E]/20 ring-1 ring-white/25',
+                      )}
+                    >
+                      <Fingerprint className="h-6 w-6" strokeWidth={2} />
+                    </span>
+
+                    <span className="flex min-w-0 flex-col leading-tight">
+                      <span className="font-heading text-base font-bold tracking-[-0.01em]">
+                        {isCheckedInToday ? 'Check Out' : 'Check In'}
+                      </span>
+                      <span className="mt-0.5 text-[12.5px] opacity-85">
+                        Open fingerprint scanner
+                      </span>
+                    </span>
+                  </span>
+
                   <span
                     aria-hidden="true"
                     className={cn(
-                      'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105',
-                      isCheckedInToday
-                        ? 'bg-[#F59E0B]/20 ring-1 ring-[#F59E0B]/35'
-                        : 'bg-[#0B0F0E]/20 ring-1 ring-white/25',
+                      'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5',
+                      isCheckedInToday ? 'bg-[#F59E0B]/15' : 'bg-[#0B0F0E]/18',
                     )}
                   >
-                    <Fingerprint className="h-5 w-5" strokeWidth={2} />
+                    <ArrowUpRight className="h-4.5 w-4.5" strokeWidth={2.2} />
                   </span>
-
-                  <span className="flex flex-col leading-tight">
-                    <span className="font-heading text-sm font-semibold tracking-[-0.01em]">
-                      {isCheckedInToday ? 'Check Out' : 'Check In'}
-                    </span>
-                    <span className="mt-0.5 text-[12px] opacity-80">
-                      Open scanner
-                    </span>
-                  </span>
-
-                  <ArrowUpRight
-                    aria-hidden="true"
-                    className="ml-1 h-4 w-4 shrink-0 opacity-75 transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:opacity-100"
-                    strokeWidth={2}
-                  />
                 </motion.button>
               )}
             </div>

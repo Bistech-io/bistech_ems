@@ -2,7 +2,10 @@ import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as attendanceApi from '@/features/attendance/api';
 import { AttendanceQuickPopup } from '@/features/attendance/components/attendance-quick-popup';
-import { evaluateAttendancePopupMode } from '@/features/attendance/lib/attendance-popup-window';
+import {
+  evaluateAttendancePopupMode,
+  hasOfficeHoursStarted,
+} from '@/features/attendance/lib/attendance-popup-window';
 import * as authProvider from '@/providers/auth-provider';
 
 vi.mock('@/providers/auth-provider', () => ({
@@ -133,6 +136,12 @@ describe('evaluateAttendancePopupMode timing windows', () => {
         hasCheckedOut: false,
       }),
     ).toBeNull();
+  });
+
+  it('reports hasOfficeHoursStarted only at or after workStart', () => {
+    expect(hasOfficeHoursStarted(dhakaTime('09:59'), 'Asia/Dhaka', '10:00')).toBe(false);
+    expect(hasOfficeHoursStarted(dhakaTime('10:00'), 'Asia/Dhaka', '10:00')).toBe(true);
+    expect(hasOfficeHoursStarted(dhakaTime('10:30'), 'Asia/Dhaka', '10:00')).toBe(true);
   });
 });
 

@@ -726,122 +726,78 @@ html.light .mobile-header-top-veil {
 .mobile-header-logo {
     background: linear-gradient(
         145deg,
-        rgba(31, 46, 40, 0.92) 0%,
-        rgba(17, 25, 22, 0.92) 100%
+        rgba(255, 255, 255, 0.1) 0%,
+        rgba(255, 255, 255, 0.03) 100%
     );
-    border: 1px solid rgba(56, 86, 73, 0.55);
+    border: 1px solid rgba(163, 217, 186, 0.18);
     box-shadow:
-        0 4px 10px -4px rgba(0, 0, 0, 0.58),
-        inset 0 1px 0 rgba(76, 175, 125, 0.14);
+        0 4px 12px -4px rgba(0, 0, 0, 0.55),
+        inset 0 1px 0 rgba(163, 217, 186, 0.14);
 }
 
 .topbar-designation-pill {
-    background: rgba(24, 36, 31, 0.72);
-    border: 1px solid rgba(46, 139, 87, 0.24);
-    color: #c7d6cf;
+    background: rgba(255, 255, 255, 0.06);
+    border: 1px solid rgba(163, 217, 186, 0.16);
+    color: rgba(240, 245, 242, 0.88);
 }
 
 .mobile-header-icon-btn {
-    color: #a3b3ac;
+    color: rgba(255, 255, 255, 0.76);
 }
 
 .mobile-header-icon-btn:hover,
 .mobile-header-icon-btn:active {
-    background-color: rgba(46, 139, 87, 0.16);
-    color: #f0f5f2;
+    background-color: rgba(255, 255, 255, 0.1);
+    color: #ffffff;
 }
 
-/* Blended Obsidian & Sea Green Glass Topbar (Dark Mode — zero white glow/shadow) */
-.topbar-glass-shell {
-    isolation: isolate;
+/* Dark-mode-only refinement for the sticky Liquid Glass topbar:
+   keeps the translucent glass bar intact while replacing the harsh whitish shadow
+   with a dark-background-suited depth shadow and soft emerald-slate rim. */
+html:not(.light) .liquid-dock-shell.topbar-dark-glass {
     background: linear-gradient(
         180deg,
-        rgba(23, 33, 29, 0.86) 0%,
-        rgba(15, 22, 19, 0.78) 54%,
-        rgba(12, 18, 16, 0.88) 100%
+        rgba(34, 48, 42, 0.52) 0%,
+        rgba(18, 27, 23, 0.4) 50%,
+        rgba(24, 35, 30, 0.5) 100%
     );
-    backdrop-filter: blur(20px) saturate(155%);
-    -webkit-backdrop-filter: blur(20px) saturate(155%);
-    border: 1px solid rgba(52, 80, 68, 0.52);
+    backdrop-filter: blur(22px) saturate(185%) brightness(1.04);
+    -webkit-backdrop-filter: blur(22px) saturate(185%) brightness(1.04);
+    border: 1px solid rgba(130, 176, 154, 0.22);
     box-shadow:
-        0 14px 32px -12px rgba(0, 0, 0, 0.74),
-        0 4px 12px -4px rgba(0, 0, 0, 0.48),
-        inset 0 1px 0 rgba(76, 175, 125, 0.14),
-        inset 0 -1px 0 rgba(0, 0, 0, 0.44);
+        0 18px 36px -12px rgba(0, 0, 0, 0.86),
+        0 6px 16px -4px rgba(0, 0, 0, 0.62),
+        0 0 0 0.75px rgba(46, 139, 87, 0.12),
+        inset 0 1px 1px rgba(163, 217, 186, 0.16),
+        inset 0 -1.5px 2px rgba(0, 0, 0, 0.48),
+        inset 0 0 14px rgba(11, 15, 14, 0.24);
 }
 
-.topbar-glass-sheen {
+html:not(.light) .topbar-dark-glass .liquid-dock-sheen {
     background: linear-gradient(
         180deg,
-        rgba(76, 175, 125, 0.085) 0%,
-        rgba(46, 139, 87, 0.025) 62%,
+        rgba(163, 217, 186, 0.1) 0%,
+        rgba(76, 175, 125, 0.025) 68%,
         transparent 100%
     );
 }
 
-.topbar-glass-glint {
-    background: linear-gradient(
-        90deg,
-        transparent 8%,
-        rgba(76, 175, 125, 0.28) 50%,
-        transparent 92%
-    );
-}
-
-.topbar-glass-caustic {
-    opacity: var(--lg-caustic, 0);
-    transition: opacity 260ms ease;
-    background: radial-gradient(
-        120px circle at var(--lg-x, 50%) var(--lg-y, 24%),
-        rgba(76, 175, 125, 0.14) 0%,
-        rgba(46, 139, 87, 0.04) 52%,
-        transparent 76%
-    );
-}
-
-html.light .topbar-glass-shell {
-    background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.38) 0%,
-        rgba(255, 255, 255, 0.18) 52%,
-        rgba(245, 243, 238, 0.32) 100%
-    ) !important;
-    backdrop-filter: blur(16px) saturate(190%) brightness(1.04) !important;
-    -webkit-backdrop-filter: blur(16px) saturate(190%) brightness(1.04) !important;
-    border: 1px solid rgba(255, 255, 255, 0.88) !important;
-    box-shadow:
-        0 14px 32px -8px rgba(24, 28, 25, 0.22),
-        0 4px 12px -3px rgba(24, 28, 25, 0.12),
-        0 0 0 1px rgba(24, 28, 25, 0.1),
-        inset 0 1.5px 1px rgba(255, 255, 255, 0.96),
-        inset 0 -1.5px 3px rgba(24, 28, 25, 0.09) !important;
-}
-
-html.light .topbar-glass-sheen {
-    background: linear-gradient(
-        180deg,
-        rgba(255, 255, 255, 0.45) 0%,
-        rgba(255, 255, 255, 0.06) 66%,
-        transparent 100%
-    ) !important;
-}
-
-html.light .topbar-glass-glint {
+html:not(.light) .topbar-dark-glass .liquid-dock-glint {
     background: linear-gradient(
         90deg,
         transparent 0%,
-        rgba(255, 255, 255, 0.95) 50%,
+        rgba(163, 217, 186, 0.3) 50%,
         transparent 100%
-    ) !important;
+    );
 }
 
-html.light .topbar-glass-caustic {
+html:not(.light) .topbar-dark-glass .liquid-dock-caustic {
     background: radial-gradient(
-        90px circle at var(--lg-x, 50%) var(--lg-y, 24%),
-        rgba(255, 255, 255, 0.52) 0%,
-        rgba(255, 255, 255, 0.1) 50%,
+        95px circle at var(--lg-x, 50%) var(--lg-y, 24%),
+        rgba(110, 231, 183, 0.16) 0%,
+        rgba(76, 175, 125, 0.04) 50%,
         transparent 74%
-    ) !important;
+    );
 }
 
 /* Eye-Pleasing Attendance Popup Trigger Button (Own Attendance Dashboard) */

@@ -140,4 +140,53 @@ describe('AttendanceDashboard Office IP Security Guard', () => {
 
     window.removeEventListener('ems:open-attendance-popup', onOpenPopup);
   });
+
+  it('hides Not Checked In label before office hours start and shows it once office hours begin', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date('2026-12-03T09:15:00+06:00'));
+
+    vi.mocked(attendanceApi.fetchMyAttendanceBoard).mockResolvedValue({
+      timezone: 'Asia/Dhaka',
+      workStart: '10:00',
+      graceMinutes: 15,
+      workEnd: '18:30',
+      from: '2026-12-01',
+      to: '2026-12-31',
+      networkStatus: { isRestricted: false, isAllowed: true },
+      today: {
+        workDate: '2026-12-03',
+        status: 'not_checked_in',
+        checkInAt: null,
+        checkOutAt: null,
+        lateMinutes: 0,
+        source: null,
+      },
+      summary: {
+        presentDays: 1,
+        lateDays: 0,
+        absentDays: 0,
+        expectedWorkingDays: 2,
+        attendanceRatePercent: 50,
+      },
+      records: [],
+    });
+
+    const { unmount } = render(<AttendanceDashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Starts at 10:00 AM/i)).toBeInTheDocument();
+    });
+    expect(screen.queryByText(/Not Checked In Yet/i)).not.toBeInTheDocument();
+
+    unmount();
+
+    vi.setSystemTime(new Date('2026-12-03T10:05:00+06:00'));
+    render(<AttendanceDashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByText(/Not Checked In Yet/i)).toBeInTheDocument();
+    });
+
+    vi.useRealTimers();
+  });
 });
