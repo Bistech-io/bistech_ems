@@ -716,12 +716,12 @@ export function AttendanceDashboard() {
         {/* Left Column */}
         <div className="space-y-6 lg:col-span-7">
           {/* Check-In Action Card */}
-          <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-5 sm:p-6">
-            <div className="flex flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="min-w-0">
+          <section className="@container rounded-3xl border border-[#23302B] bg-[#131A17] p-5 sm:p-6">
+            <div className="flex flex-col gap-4 @[540px]:flex-row @[540px]:items-center @[540px]:justify-between @[540px]:gap-5">
+              <div className="min-w-0 flex-1">
                 <span className="text-xs font-medium text-[#A3B3AC]">Today&apos;s Status</span>
-                <div className="mt-1.5 flex flex-wrap items-baseline gap-3">
-                  <span className="min-h-[36px] font-heading text-3xl font-bold tracking-[-0.02em] text-[#F0F5F2]">
+                <div className="mt-1.5 flex flex-wrap items-center gap-2.5">
+                  <span className="min-h-[36px] shrink-0 whitespace-nowrap font-heading text-2xl font-bold tracking-[-0.02em] text-[#F0F5F2] sm:text-3xl">
                     {formattedTime || (
                       <span className="inline-block h-8 w-28 animate-pulse rounded-lg bg-[#1A2420] align-middle" />
                     )}
@@ -729,14 +729,14 @@ export function AttendanceDashboard() {
                   {isWaitingForData ? (
                     <span className="inline-block h-6 w-28 animate-pulse rounded-full bg-[#1A2420]" />
                   ) : isCheckedOutToday && todayRecord ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-2.5 py-0.5 text-xs font-medium text-[#38BDF8]">
+                    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#38BDF8]/40 bg-[#38BDF8]/15 px-2.5 py-0.5 text-xs font-medium text-[#38BDF8]">
                       <CheckCircle2 className="h-3.5 w-3.5" />
                       Checked Out
                     </span>
                   ) : isCheckedInToday && todayRecord ? (
                     <span
                       className={cn(
-                        'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-xs font-medium',
+                        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium',
                         todayRecord.status === 'late'
                           ? 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[#F59E0B]'
                           : todayRecord.status === 'first_day'
@@ -752,17 +752,17 @@ export function AttendanceDashboard() {
                           : 'Checked In'}
                     </span>
                   ) : officeHoursStarted ? (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#23302B] bg-[#1A2420] px-2.5 py-0.5 text-xs font-medium text-[#A3B3AC]">
+                    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#23302B] bg-[#1A2420] px-2.5 py-0.5 text-xs font-medium text-[#A3B3AC]">
                       Not Checked In Yet
                     </span>
                   ) : (
-                    <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2E8B57]/30 bg-[#1F5C3A]/20 px-2.5 py-0.5 text-xs font-medium text-[#A3B3AC]">
+                    <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#2E8B57]/30 bg-[#1F5C3A]/20 px-2.5 py-0.5 text-xs font-medium text-[#A3B3AC]">
                       <Clock className="h-3.5 w-3.5 text-[#4CAF7D]" />
                       Starts at {formattedWorkStart}
                     </span>
                   )}
                 </div>
-                <p className="mt-2 min-h-[16px] text-xs text-[#6E8078]">
+                <p className="mt-2 min-h-[16px] text-xs leading-relaxed text-[#6E8078]">
                   {isWaitingForData ? (
                     <span className="inline-block h-3.5 w-60 animate-pulse rounded bg-[#1A2420]" />
                   ) : isCheckedOutToday && todayRecord ? (
@@ -790,10 +790,10 @@ export function AttendanceDashboard() {
               </div>
 
               {isWaitingForData ? (
-                <div className="h-[68px] w-full animate-pulse rounded-2xl border border-[#23302B] bg-[#1A2420]/70 sm:w-[260px] sm:shrink-0" />
+                <div className="h-[58px] w-full animate-pulse rounded-2xl border border-[#23302B] bg-[#1A2420]/70 @[540px]:w-[228px] @[540px]:shrink-0" />
               ) : isCheckedOutToday ? (
-                <div className="inline-flex min-h-[64px] w-full items-center justify-center gap-2.5 rounded-2xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-6 text-base font-semibold text-[#4CAF7D] sm:w-auto sm:min-w-[230px] sm:shrink-0">
-                  <CheckCircle2 className="h-5 w-5" />
+                <div className="inline-flex min-h-[56px] w-full items-center justify-center gap-2 rounded-2xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-5 text-sm font-semibold text-[#4CAF7D] @[540px]:w-auto @[540px]:min-w-[200px] @[540px]:shrink-0">
+                  <CheckCircle2 className="h-4.5 w-4.5" />
                   <span>Checked Out</span>
                 </div>
               ) : (
@@ -806,7 +806,7 @@ export function AttendanceDashboard() {
                   }
                   whileTap={
                     !(isLoadingBoard || isOutsideOfficeNetwork)
-                      ? { scale: 0.985 }
+                      ? { scale: 0.98 }
                       : undefined
                   }
                   disabled={isLoadingBoard || isOutsideOfficeNetwork}
@@ -817,31 +817,31 @@ export function AttendanceDashboard() {
                       : 'Open Check In attendance scanner'
                   }
                   className={cn(
-                    'attendance-trigger-btn group flex min-h-[68px] w-full items-center justify-between gap-4 rounded-2xl px-4 py-3.5 text-left focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:grayscale sm:w-auto sm:min-w-[260px] sm:shrink-0',
+                    'attendance-trigger-btn group flex min-h-[58px] w-full items-center justify-between gap-3 rounded-2xl px-3.5 py-2.5 text-left focus-visible:outline-none focus-visible:ring-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:grayscale @[540px]:w-auto @[540px]:min-w-[228px] @[540px]:shrink-0',
                     isCheckedInToday
                       ? 'attendance-trigger-btn-checkout focus-visible:ring-[#F59E0B]/50'
                       : 'attendance-trigger-btn-checkin focus-visible:ring-[#4CAF7D]/60',
                   )}
                 >
-                  <span className="flex min-w-0 items-center gap-3.5">
+                  <span className="flex min-w-0 items-center gap-3">
                     <span
                       aria-hidden="true"
                       className={cn(
-                        'flex h-12 w-12 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105',
+                        'flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:scale-105',
                         isCheckedInToday
                           ? 'bg-[#F59E0B]/20 ring-1 ring-[#F59E0B]/35'
                           : 'bg-[#0B0F0E]/20 ring-1 ring-white/25',
                       )}
                     >
-                      <Fingerprint className="h-6 w-6" strokeWidth={2} />
+                      <Fingerprint className="h-5 w-5" strokeWidth={2} />
                     </span>
 
                     <span className="flex min-w-0 flex-col leading-tight">
-                      <span className="font-heading text-base font-bold tracking-[-0.01em]">
+                      <span className="whitespace-nowrap font-heading text-[15px] font-bold tracking-[-0.01em]">
                         {isCheckedInToday ? 'Check Out' : 'Check In'}
                       </span>
-                      <span className="mt-0.5 text-[12.5px] opacity-85">
-                        Open fingerprint scanner
+                      <span className="mt-0.5 whitespace-nowrap text-[12px] opacity-85">
+                        Open scanner
                       </span>
                     </span>
                   </span>
@@ -849,11 +849,11 @@ export function AttendanceDashboard() {
                   <span
                     aria-hidden="true"
                     className={cn(
-                      'flex h-9 w-9 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5',
+                      'flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5',
                       isCheckedInToday ? 'bg-[#F59E0B]/15' : 'bg-[#0B0F0E]/18',
                     )}
                   >
-                    <ArrowUpRight className="h-4.5 w-4.5" strokeWidth={2.2} />
+                    <ArrowUpRight className="h-4 w-4" strokeWidth={2.2} />
                   </span>
                 </motion.button>
               )}
@@ -1020,8 +1020,8 @@ export function AttendanceDashboard() {
           {/* Separate Day / Today's Check-In Status Card with Stopwatch */}
           <section className="flex flex-1 flex-col justify-between rounded-3xl border border-[#23302B] bg-[#131A17] p-5 md:p-6">
             <div>
-              <div className="flex items-center justify-between gap-2">
-                <div>
+              <div className="flex flex-wrap items-start justify-between gap-2">
+                <div className="min-w-0">
                   <p className="text-[12.5px] font-semibold tracking-[0.06em] text-[#4CAF7D] uppercase">
                     {isViewingToday ? "Today's Check-In Status" : 'Selected Day Status'}
                   </p>
@@ -1035,18 +1035,18 @@ export function AttendanceDashboard() {
                 </div>
 
                 {isWaitingForData ? (
-                  <span className="h-6 w-20 animate-pulse rounded-full bg-[#1A2420]" />
+                  <span className="h-6 w-20 shrink-0 animate-pulse rounded-full bg-[#1A2420]" />
                 ) : selectedRecord ? (
                   <span
                     className={cn(
-                      'inline-flex items-center rounded-full border px-3 py-1 text-xs font-medium',
+                      'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-3 py-1 text-xs font-medium',
                       ATTENDANCE_STATUS_STYLE[selectedRecord.status].badge,
                     )}
                   >
                     {ATTENDANCE_STATUS_STYLE[selectedRecord.status].label}
                   </span>
                 ) : (
-                  <span className="rounded-full border border-[#23302B] bg-[#1A2420] px-3 py-1 text-xs text-[#6E8078]">
+                  <span className="shrink-0 whitespace-nowrap rounded-full border border-[#23302B] bg-[#1A2420] px-3 py-1 text-xs text-[#6E8078]">
                     No Record
                   </span>
                 )}
