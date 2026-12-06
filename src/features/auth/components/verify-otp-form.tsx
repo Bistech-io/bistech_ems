@@ -293,6 +293,16 @@ export function VerifyOtpForm({ initialUsername, initialEmail }: VerifyOtpFormPr
         </div>
       )}
 
+      {/* Inbox / Spam hint */}
+      <div className="flex items-start gap-2 rounded-2xl border border-[#23302B] bg-[#0B0F0E]/60 px-3.5 py-2.5 text-xs leading-relaxed text-[#A3B3AC]">
+        <Mail className="mt-0.5 h-3.5 w-3.5 shrink-0 text-[#4CAF7D]" />
+        <span>
+          Please check your <strong className="font-medium text-[#D8E5DF]">Inbox</strong> or{' '}
+          <strong className="font-medium text-[#D8E5DF]">Spam / Junk</strong> folder for the
+          6-digit verification code.
+        </span>
+      </div>
+
       {/* 6-digit OTP boxes */}
       <div className="space-y-2.5">
         <div className="flex items-center justify-between text-xs">

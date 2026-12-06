@@ -109,11 +109,7 @@ export const logoutResponseSchema = successEnvelopeSchema(z.null());
 export const strongPasswordSchema = z
   .string()
   .min(8, 'Password must be at least 8 characters')
-  .max(128, 'Password must be 128 characters or fewer')
-  .regex(/[a-z]/, 'Password must include at least one lowercase letter')
-  .regex(/[A-Z]/, 'Password must include at least one uppercase letter')
-  .regex(/[0-9]/, 'Password must include at least one number')
-  .regex(/[^A-Za-z0-9]/, 'Password must include at least one special character');
+  .max(128, 'Password must be 128 characters or fewer');
 
 export const forgotPasswordRequestSchema = z
   .object({

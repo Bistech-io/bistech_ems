@@ -7,6 +7,7 @@ import {
   loginResponseSchema,
   logoutResponseSchema,
   refreshResponseSchema,
+  strongPasswordSchema,
 } from '../src/index';
 
 const VALID_AUTH_ME_DATA = {
@@ -158,5 +159,12 @@ describe('@ems/contracts auth schemas', () => {
         error: { ...validError.error, code: 'SOME_UNKNOWN_CODE' },
       }),
     ).toThrow();
+  });
+
+  it('requires only minimum 8 characters (up to 128) in strongPasswordSchema', () => {
+    expect(strongPasswordSchema.parse('simplepass')).toBe('simplepass');
+    expect(strongPasswordSchema.parse('12345678')).toBe('12345678');
+    expect(() => strongPasswordSchema.parse('short12')).toThrow();
+    expect(() => strongPasswordSchema.parse('x'.repeat(129))).toThrow();
   });
 });
