@@ -21,7 +21,7 @@ import {
 import type { EmployeeItem } from '@/features/employees/types';
 import { BangladeshDateInput } from '@/components/ui/bangladesh-date-input';
 import { formatApiErrorMessage } from '@/lib/api/errors';
-import { useRegisterRightDrawer } from '@/lib/ui/right-drawer';
+import { useRegisterRightDrawer, useSwipeRightToClose } from '@/lib/ui/right-drawer';
 import {
   BACKDROP_TRANSITION,
   DRAWER_RIGHT_ANIMATE,
@@ -184,6 +184,7 @@ export function TaskDetailDrawer({
   onCommentAdded,
 }: TaskDetailDrawerProps) {
   useRegisterRightDrawer(Boolean(task), 576);
+  const { x: drawerDragX, ...drawerSwipeHandlers } = useSwipeRightToClose(Boolean(task), onClose);
 
   const [detailedTask, setDetailedTask] = useState<TaskItem | null>(null);
   const [selectedStatus, setSelectedStatus] = useState<TaskAssignmentStatus>('todo');
@@ -680,8 +681,14 @@ export function TaskDetailDrawer({
             animate={DRAWER_RIGHT_ANIMATE}
             exit={DRAWER_RIGHT_EXIT}
             transition={SIDE_PANEL_TRANSITION}
-            className="relative z-10 flex h-full w-full max-w-xl flex-col overflow-x-hidden overflow-y-auto border-l border-[#23302B] bg-[#131A17] p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:p-6"
+            style={{ x: drawerDragX }}
+            {...drawerSwipeHandlers}
+            className="relative z-10 flex h-full w-full max-w-xl touch-pan-y flex-col overflow-x-hidden overflow-y-auto border-l border-[#23302B] bg-[#131A17] p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:p-6"
           >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none fixed top-1/2 left-1.5 z-20 h-12 w-1 -translate-y-1/2 rounded-full bg-[#A3B3AC]/30 md:hidden"
+            />
             {/* Top Header */}
             <div className="flex items-start justify-between gap-4 border-b border-[#23302B] pb-4">
               <div className="min-w-0 flex-1">

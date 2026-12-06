@@ -1,4 +1,4 @@
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoardDashboard } from '@/features/board/components/board-dashboard';
@@ -31,6 +31,7 @@ const MOCK_POSTS = [
     body: 'Please join the company-wide Q4 townhall in the main hall at 4 PM.',
     status: 'open' as const,
     resolutionNote: null,
+    pinExpiresAt: null,
     commentCount: 1,
     submitter: { id: 'u-admin', displayName: 'BisTech Admin', email: 'admin@bistech.io' },
     handler: null,
@@ -48,6 +49,7 @@ const MOCK_POSTS = [
     body: 'Adjustable standing desks would really help during long coding sprints.',
     status: 'open' as const,
     resolutionNote: null,
+    pinExpiresAt: null,
     commentCount: 0,
     submitter: { id: 'u-emp', displayName: 'Saad Ferozee', email: 'saad@bistech.io' },
     handler: null,
@@ -125,6 +127,7 @@ describe('BoardDashboard', () => {
       body: 'Please complete all production releases before Thursday 5 PM.',
       status: 'open',
       resolutionNote: null,
+      pinExpiresAt: null,
       commentCount: 0,
       submitter: { id: 'u-head', displayName: 'Farhan Ahmed', email: 'farhan@bistech.io' },
       handler: null,
@@ -165,5 +168,135 @@ describe('BoardDashboard', () => {
     await waitFor(() => {
       expect(screen.getByText('Deploy Freeze on Friday')).toBeInTheDocument();
     });
+  });
+
+  it('supports Pin Duration presets and custom expiry in Pin Notice form and hides expired notices', async () => {
+    const user = userEvent.setup();
+    const futureExpiryIso = new Date(Date.now() + 7 * 24 * 3_600_000).toISOString();
+    const pastExpiryIso = new Date(Date.now() - 60_000).toISOString();
+
+    vi.mocked(authProvider.useAuth).mockReturnValue({
+      user: {
+        userId: 'u-head',
+        name: 'Farhan Ahmed',
+        email: 'farhan@bistech.io',
+        roles: ['dept_head'],
+        permissions: { 'feedback.read': 'own', 'feedback.submit': 'own' },
+      },
+      activeRole: 'dept_head',
+    } as unknown as ReturnType<typeof authProvider.useAuth>);
+
+    vi.mocked(boardApi.fetchBoardPosts).mockResolvedValueOnce([
+      ...MOCK_POSTS,
+      {
+        ...MOCK_POSTS[0],
+        id: 'post-notice-expired',
+        subject: 'Old Expired Notice',
+        pinExpiresAt: pastExpiryIso,
+      },
+    ]);
+
+    vi.mocked(boardApi.createBoardPost).mockResolvedValueOnce({
+      id: 'post-notice-timed',
+      organizationId: 'org-1',
+      isNotice: true,
+      kind: 'suggestion',
+      category: 'general',
+      subject: 'Office Maintenance Window',
+      body: 'Network maintenance will take place Saturday night from 10 PM.',
+      status: 'open',
+      resolutionNote: null,
+      pinExpiresAt: futureExpiryIso,
+      commentCount: 0,
+      submitter: { id: 'u-head', displayName: 'Farhan Ahmed', email: 'farhan@bistech.io' },
+      handler: null,
+      handledAt: null,
+      createdAt: new Date().toISOString(),
+      updatedAt: new Date().toISOString(),
+    });
+
+    render(<BoardDashboard />);
+
+    await waitFor(() => {
+      expect(screen.getByText('Townhall Meeting This Thursday')).toBeInTheDocument();
+    });
+    // Expired notice should not render on the board
+    expect(screen.queryByText('Old Expired Notice')).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole('button', { name: /Pin a Notice/i }));
+    const dialog = await screen.findByRole('dialog', {
+      name: /Pin a notice to the board/i,
+    });
+
+    // Select 7 days preset
+    await user.click(within(dialog).getByRole('radio', { name: '7 days' }));
+    await user.type(
+      within(dialog).getByLabelText(/Notice Headline/i),
+      'Office Maintenance Window',
+    );
+    await user.type(
+      within(dialog).getByLabelText(/Notice Details/i),
+      'Network maintenance will take place Saturday night from 10 PM.',
+    );
+
+    await user.click(within(dialog).getByRole('button', { name: /^Pin Notice$/i }));
+
+    await waitFor(() => {
+      expect(boardApi.createBoardPost).toHaveBeenCalledWith(
+        expect.objectContaining({
+          isNotice: true,
+          subject: 'Office Maintenance Window',
+          pinExpiresAt: expect.any(String),
+        }),
+      );
+    });
+
+    await waitFor(() => {
+      expect(screen.getByText('Office Maintenance Window')).toBeInTheDocument();
+      expect(screen.getByText(/Expires in 7d/i)).toBeInTheDocument();
+    });
+  });
+
+  it('closes the mobile right-side slide drawer when swiping right, while ignoring vertical scroll gestures', async () => {
+    const user = userEvent.setup();
+    vi.mocked(authProvider.useAuth).mockReturnValue({
+      user: {
+        userId: 'u-emp',
+        name: 'Saad Ferozee',
+        email: 'saad@bistech.io',
+        roles: ['employee'],
+        permissions: { 'feedback.read': 'own', 'feedback.submit': 'own' },
+      },
+      activeRole: 'employee',
+    } as unknown as ReturnType<typeof authProvider.useAuth>);
+
+    render(<BoardDashboard />);
+
+    const noticeCard = await screen.findByText('Townhall Meeting This Thursday');
+    await user.click(noticeCard);
+
+    const drawerDialog = await screen.findByRole('dialog', {
+      name: /Notice details: Townhall Meeting This Thursday/i,
+    });
+    const aside = drawerDialog.querySelector('aside')!;
+    expect(aside).toBeTruthy();
+
+    // Vertical scroll touch gesture must NOT close the drawer
+    fireEvent.touchStart(aside, { touches: [{ clientX: 120, clientY: 200 }] });
+    fireEvent.touchMove(aside, { touches: [{ clientX: 125, clientY: 360 }] });
+    fireEvent.touchEnd(aside, { changedTouches: [{ clientX: 125, clientY: 360 }] });
+    expect(screen.getByRole('dialog', { name: /Notice details:/i })).toBeInTheDocument();
+
+    // Horizontal swipe-right touch gesture (> 84px) closes the drawer
+    fireEvent.touchStart(aside, { touches: [{ clientX: 40, clientY: 200 }] });
+    fireEvent.touchMove(aside, { touches: [{ clientX: 170, clientY: 208 }] });
+    fireEvent.touchEnd(aside, { changedTouches: [{ clientX: 170, clientY: 208 }] });
+
+    await waitFor(
+      () => {
+        expect(screen.queryByRole('dialog', { name: /Notice details:/i })).not.toBeInTheDocument();
+      },
+      { timeout: 2500 },
+    );
   });
 });

@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
+  Clock,
   FileText,
   Loader2,
   Pin,
@@ -22,10 +23,31 @@ import { cn } from '@/lib/utils';
 import { createBoardPost } from '../api';
 import {
   BOARD_CATEGORY_LABELS,
+  NOTICE_PIN_DURATION_OPTIONS,
   type BoardCategory,
   type BoardKind,
   type BoardPostItem,
+  type NoticePinDurationPreset,
 } from '../types';
+
+function toLocalDateTimeInputValue(date: Date): string {
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+}
+
+function formatExpiryPreview(iso: string): string {
+  try {
+    return new Intl.DateTimeFormat('en-US', {
+      month: 'short',
+      day: 'numeric',
+      year: 'numeric',
+      hour: 'numeric',
+      minute: '2-digit',
+    }).format(new Date(iso));
+  } catch {
+    return iso;
+  }
+}
 
 
 interface CreateBoardPostModalProps {
@@ -57,6 +79,9 @@ export function CreateBoardPostModal({
   const [category, setCategory] = useState<BoardCategory>('general');
   const [subject, setSubject] = useState('');
   const [body, setBody] = useState('');
+  const [pinDuration, setPinDuration] = useState<NoticePinDurationPreset>('never');
+  const [customPinExpiresAt, setCustomPinExpiresAt] = useState('');
+  const [referenceNowMs, setReferenceNowMs] = useState<number>(() => Date.now());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
@@ -82,8 +107,33 @@ export function CreateBoardPostModal({
     setBody('');
     setCategory('general');
     setKind('suggestion');
+    setPinDuration('never');
+    setCustomPinExpiresAt('');
     setErrorMessage(null);
     onClose();
+  }
+
+  function resolvePinExpiresAtIso(): { iso: string | null; error?: string } {
+    if (!isNotice || pinDuration === 'never') {
+      return { iso: null };
+    }
+
+    if (pinDuration === 'custom') {
+      if (!customPinExpiresAt.trim()) {
+        return { iso: null, error: 'Please select a custom expiry date and time.' };
+      }
+      const parsed = new Date(customPinExpiresAt);
+      if (Number.isNaN(parsed.getTime()) || parsed.getTime() <= Date.now()) {
+        return { iso: null, error: 'Pin expiry date and time must be in the future.' };
+      }
+      return { iso: parsed.toISOString() };
+    }
+
+    const option = NOTICE_PIN_DURATION_OPTIONS.find((item) => item.value === pinDuration);
+    if (!option?.hours) {
+      return { iso: null };
+    }
+    return { iso: new Date(Date.now() + option.hours * 3_600_000).toISOString() };
   }
 
   async function handleSubmit(e: FormEvent) {
@@ -103,6 +153,12 @@ export function CreateBoardPostModal({
       return;
     }
 
+    const resolvedExpiry = resolvePinExpiresAtIso();
+    if (resolvedExpiry.error) {
+      setErrorMessage(resolvedExpiry.error);
+      return;
+    }
+
     setIsSubmitting(true);
     try {
       const created = await createBoardPost({
@@ -111,6 +167,7 @@ export function CreateBoardPostModal({
         category,
         subject: trimmedSubject,
         body: trimmedBody,
+        ...(isNotice && resolvedExpiry.iso ? { pinExpiresAt: resolvedExpiry.iso } : {}),
       });
       onPostCreated(created);
       resetAndClose();
@@ -122,6 +179,19 @@ export function CreateBoardPostModal({
       setIsSubmitting(false);
     }
   }
+
+  const previewExpiryIso = (() => {
+    if (!isNotice || pinDuration === 'never') return null;
+    if (pinDuration === 'custom') {
+      if (!customPinExpiresAt) return null;
+      const parsed = new Date(customPinExpiresAt);
+      return Number.isNaN(parsed.getTime()) ? null : parsed.toISOString();
+    }
+    const option = NOTICE_PIN_DURATION_OPTIONS.find((item) => item.value === pinDuration);
+    return option?.hours
+      ? new Date(referenceNowMs + option.hours * 3_600_000).toISOString()
+      : null;
+  })();
 
   return (
     <AnimatePresence>
@@ -269,6 +339,88 @@ export function CreateBoardPostModal({
                   </div>
                 )}
               </div>
+
+              {/* Pin Timeout (Notices only) */}
+              {isNotice && (
+                <div className="space-y-2.5 rounded-2xl border border-[#23302B] bg-[#0B0F0E]/65 p-3.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#F0F5F2]">
+                      <Clock className="h-3.5 w-3.5 text-[#4CAF7D]" />
+                      Pin Duration
+                    </span>
+                    <span className="text-[11px] text-[#6E8078]">
+                      Auto-deletes on expiry
+                    </span>
+                  </div>
+
+                  <div
+                    role="radiogroup"
+                    aria-label="Pin duration"
+                    className="flex flex-wrap gap-1.5"
+                  >
+                    {NOTICE_PIN_DURATION_OPTIONS.map((option) => {
+                      const active = pinDuration === option.value;
+                      return (
+                        <button
+                          key={option.value}
+                          type="button"
+                          role="radio"
+                          aria-checked={active}
+                          onClick={() => {
+                            const now = Date.now();
+                            setReferenceNowMs(now);
+                            setPinDuration(option.value);
+                            if (option.value === 'custom' && !customPinExpiresAt) {
+                              setCustomPinExpiresAt(
+                                toLocalDateTimeInputValue(new Date(now + 24 * 3_600_000)),
+                              );
+                            }
+                            if (errorMessage) setErrorMessage(null);
+                          }}
+                          className={cn(
+                            'rounded-xl border px-2.5 py-1.5 text-[11.5px] font-medium transition-colors',
+                            active
+                              ? 'border-[#2E8B57] bg-[#1F5C3A]/45 text-[#4CAF7D]'
+                              : 'border-[#23302B] bg-[#131A17] text-[#A3B3AC] hover:border-[#2E8B57]/40 hover:text-[#F0F5F2]',
+                          )}
+                        >
+                          {option.label}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {pinDuration === 'custom' && (
+                    <div>
+                      <label
+                        htmlFor="board-notice-custom-expiry"
+                        className="mb-1.5 block text-[11.5px] font-medium text-[#A3B3AC]"
+                      >
+                        Expires at <span className="text-[#EF4444]">*</span>
+                      </label>
+                      <input
+                        id="board-notice-custom-expiry"
+                        type="datetime-local"
+                        value={customPinExpiresAt}
+                        min={toLocalDateTimeInputValue(new Date(referenceNowMs + 60_000))}
+                        onChange={(e) => {
+                          setCustomPinExpiresAt(e.target.value);
+                          if (errorMessage) setErrorMessage(null);
+                        }}
+                        className="h-10 w-full rounded-xl border border-[#23302B] bg-[#131A17] px-3 text-xs text-[#F0F5F2] focus:border-[#4CAF7D] focus:outline-none"
+                      />
+                    </div>
+                  )}
+
+                  <p className="text-[11.5px] text-[#A3B3AC]">
+                    {pinDuration === 'never'
+                      ? 'Stays pinned on the board until removed manually.'
+                      : previewExpiryIso
+                        ? `Automatically removed on ${formatExpiryPreview(previewExpiryIso)}.`
+                        : 'Choose when this notice should be permanently removed.'}
+                  </p>
+                </div>
+              )}
 
               {/* Title */}
               <div>

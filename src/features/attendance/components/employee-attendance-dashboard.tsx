@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CalendarCheck, ChevronRight, Clock, Search, Timer, X } from 'lucide-react';
 import { EmployeeAvatar } from '@/components/ui/employee-avatar';
@@ -10,7 +10,7 @@ import {
 } from '@/features/account/lib/use-employee-avatars';
 import { fetchDepartments, fetchEmployees } from '@/features/employees/api';
 import type { DepartmentOption, EmployeeItem } from '@/features/employees/types';
-import { useRegisterRightDrawer } from '@/lib/ui/right-drawer';
+import { useRegisterRightDrawer, useSwipeRightToClose } from '@/lib/ui/right-drawer';
 import {
   BACKDROP_TRANSITION,
   DRAWER_RIGHT_ANIMATE,
@@ -147,6 +147,13 @@ export function EmployeeAttendanceDashboard() {
   const drawerAsideRef = useRef<HTMLElement | null>(null);
   const [drawerWidthPx, setDrawerWidthPx] = useState<number>(960);
   useRegisterRightDrawer(Boolean(selectedEmployee), drawerWidthPx);
+  const handleCloseEmployeeDrawer = useCallback(() => {
+    setSelectedEmployee(null);
+  }, []);
+  const { x: drawerDragX, ...drawerSwipeHandlers } = useSwipeRightToClose(
+    Boolean(selectedEmployee),
+    handleCloseEmployeeDrawer,
+  );
 
   useEffect(() => {
     if (!selectedEmployee) return;
@@ -653,8 +660,14 @@ export function EmployeeAttendanceDashboard() {
               animate={DRAWER_RIGHT_ANIMATE}
               exit={DRAWER_RIGHT_EXIT}
               transition={SIDE_PANEL_TRANSITION}
-              className="relative z-10 flex h-full w-full flex-col overflow-y-auto border-l border-[#23302B] bg-[#131A17] p-4 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] shadow-2xl sm:p-6 md:w-[82vw] lg:w-[66.6667vw] lg:min-w-[780px] xl:max-w-[1240px]"
+              style={{ x: drawerDragX }}
+              {...drawerSwipeHandlers}
+              className="relative z-10 flex h-full w-full touch-pan-y flex-col overflow-y-auto border-l border-[#23302B] bg-[#131A17] p-4 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] shadow-2xl sm:p-6 md:w-[82vw] lg:w-[66.6667vw] lg:min-w-[780px] xl:max-w-[1240px]"
             >
+              <span
+                aria-hidden="true"
+                className="pointer-events-none fixed top-1/2 left-1.5 z-20 h-12 w-1 -translate-y-1/2 rounded-full bg-[#A3B3AC]/30 md:hidden"
+              />
               <div className="flex items-start justify-between gap-3 border-b border-[#23302B] pb-4">
                 <div className="flex min-w-0 items-center gap-3">
                   <EmployeeAvatar
