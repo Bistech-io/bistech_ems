@@ -26,6 +26,7 @@ export interface BoardPostItem {
   body: string;
   status: BoardStatus;
   resolutionNote: string | null;
+  pinExpiresAt: string | null;
   commentCount: number;
   submitter: BoardAuthor;
   handler: { id: string; displayName: string } | null;
@@ -49,6 +50,54 @@ export interface CreateBoardPostPayload {
   category: BoardCategory;
   subject: string;
   body: string;
+  pinExpiresAt?: string | null;
+}
+
+export type NoticePinDurationPreset =
+  | 'never'
+  | '24h'
+  | '3d'
+  | '7d'
+  | '14d'
+  | '30d'
+  | 'custom';
+
+export const NOTICE_PIN_DURATION_OPTIONS: ReadonlyArray<{
+  value: NoticePinDurationPreset;
+  label: string;
+  hours?: number;
+}> = [
+  { value: 'never', label: 'No expiry' },
+  { value: '24h', label: '24 hours', hours: 24 },
+  { value: '3d', label: '3 days', hours: 24 * 3 },
+  { value: '7d', label: '7 days', hours: 24 * 7 },
+  { value: '14d', label: '14 days', hours: 24 * 14 },
+  { value: '30d', label: '30 days', hours: 24 * 30 },
+  { value: 'custom', label: 'Custom' },
+];
+
+export function isNoticeExpired(post: Pick<BoardPostItem, 'isNotice' | 'pinExpiresAt'>, nowMs = Date.now()): boolean {
+  if (!post.isNotice || !post.pinExpiresAt) return false;
+  const expiryMs = new Date(post.pinExpiresAt).getTime();
+  return !Number.isNaN(expiryMs) && expiryMs <= nowMs;
+}
+
+export function formatNoticeTimeRemaining(iso: string, nowMs = Date.now()): string | null {
+  const expiryMs = new Date(iso).getTime();
+  if (Number.isNaN(expiryMs)) return null;
+  const diffMs = expiryMs - nowMs;
+  if (diffMs <= 0) return 'Expiring soon';
+
+  const totalMinutes = Math.ceil(diffMs / 60_000);
+  if (totalMinutes < 60) {
+    return `Expires in ${totalMinutes}m`;
+  }
+  const totalHours = Math.ceil(diffMs / 3_600_000);
+  if (totalHours < 24) {
+    return `Expires in ${totalHours}h`;
+  }
+  const totalDays = Math.ceil(diffMs / 86_400_000);
+  return `Expires in ${totalDays}d`;
 }
 
 export const BOARD_CATEGORY_LABELS: Record<BoardCategory, string> = {

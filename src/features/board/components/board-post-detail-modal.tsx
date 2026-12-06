@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   Check,
+  Clock,
   Loader2,
   Pencil,
   Pin,
@@ -19,7 +20,7 @@ import {
   DRAWER_RIGHT_INITIAL,
   SIDE_PANEL_TRANSITION,
 } from '@/lib/ui/motion';
-import { useRegisterRightDrawer } from '@/lib/ui/right-drawer';
+import { useRegisterRightDrawer, useSwipeRightToClose } from '@/lib/ui/right-drawer';
 import {
   createBoardComment,
   deleteBoardComment,
@@ -31,6 +32,7 @@ import {
   MINI_STICKY_COLORS,
   OPINION_STICKY_PALETTES,
   PUSHPIN_COLORS,
+  formatNoticeTimeRemaining,
   hashString,
   type BoardCommentItem,
   type BoardPostItem,
@@ -75,6 +77,7 @@ export function BoardPostDetailModal({
   onPostDeleted,
 }: BoardPostDetailModalProps) {
   useRegisterRightDrawer(Boolean(post), 576);
+  const { x: drawerDragX, ...drawerSwipeHandlers } = useSwipeRightToClose(Boolean(post), onClose);
 
   const [newComment, setNewComment] = useState('');
   const [isPostingComment, setIsPostingComment] = useState(false);
@@ -181,8 +184,14 @@ export function BoardPostDetailModal({
             animate={DRAWER_RIGHT_ANIMATE}
             exit={DRAWER_RIGHT_EXIT}
             transition={SIDE_PANEL_TRANSITION}
-            className="relative z-10 flex h-full w-full max-w-xl flex-col overflow-hidden border-l border-[#23302B] bg-[#131A17] shadow-2xl"
+            style={{ x: drawerDragX }}
+            {...drawerSwipeHandlers}
+            className="relative z-10 flex h-full w-full max-w-xl touch-pan-y flex-col overflow-hidden border-l border-[#23302B] bg-[#131A17] shadow-2xl"
           >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-1.5 z-20 h-12 w-1 -translate-y-1/2 rounded-full bg-[#A3B3AC]/30 md:hidden"
+            />
             {/* Drawer Header */}
             <div className="flex items-center justify-between gap-3 border-b border-[#23302B] px-4 py-3.5 sm:px-6 sm:py-4">
               <div className="flex items-center gap-2.5">
@@ -261,7 +270,15 @@ export function BoardPostDetailModal({
                     <span className="truncate">
                       Pinned by <strong className="paper-ink">{post.submitter.displayName}</strong>
                     </span>
-                    <span className="shrink-0">{comments.length} attached notes</span>
+                    <div className="flex flex-wrap items-center gap-2">
+                      {post.pinExpiresAt && (
+                        <span className="inline-flex items-center gap-1 rounded-full border border-[#B45309]/25 bg-[#FEF3C7]/85 px-2 py-0.5 text-[11px] font-medium text-[#92400E]">
+                          <Clock className="h-3 w-3 shrink-0" />
+                          {formatNoticeTimeRemaining(post.pinExpiresAt)} · {formatDate(post.pinExpiresAt)}
+                        </span>
+                      )}
+                      <span className="shrink-0">{comments.length} attached notes</span>
+                    </div>
                   </div>
                 </div>
               ) : (

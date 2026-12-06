@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import { motion } from 'framer-motion';
 import {
   ChevronRight,
+  Clock,
   FileText,
   Loader2,
   MessageCircle,
@@ -27,7 +28,9 @@ import {
   MINI_STICKY_COLORS,
   OPINION_STICKY_PALETTES,
   PUSHPIN_COLORS,
+  formatNoticeTimeRemaining,
   hashString,
+  isNoticeExpired,
   type BoardCommentItem,
   type BoardPostItem,
 } from '../types';
@@ -90,6 +93,7 @@ export function BoardDashboard() {
   const [posts, setPosts] = useState<BoardPostItem[]>([]);
   const [commentsByPost, setCommentsByPost] = useState<Record<string, BoardCommentItem[]>>({});
   const [isLoading, setIsLoading] = useState(true);
+  const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
   const [filterTab, setFilterTab] = useState<'all' | 'notices' | 'opinions'>('all');
   const [searchQuery, setSearchQuery] = useState('');
@@ -139,9 +143,22 @@ export function BoardDashboard() {
     };
   }, []);
 
+  // Tick every 30s so timed notices disappear live when their pin duration elapses
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setNowMs(Date.now());
+    }, 30_000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const activePosts = useMemo(
+    () => posts.filter((item) => !isNoticeExpired(item, nowMs)),
+    [posts, nowMs],
+  );
+
   const filteredPosts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return posts.filter((item) => {
+    return activePosts.filter((item) => {
       if (filterTab === 'notices' && !item.isNotice) return false;
       if (filterTab === 'opinions' && item.isNotice) return false;
       if (!q) return true;
@@ -152,7 +169,7 @@ export function BoardDashboard() {
         item.category.toLowerCase().includes(q)
       );
     });
-  }, [posts, filterTab, searchQuery]);
+  }, [activePosts, filterTab, searchQuery]);
 
   const noticePosts = useMemo(
     () => filteredPosts.filter((p) => p.isNotice),
@@ -165,14 +182,14 @@ export function BoardDashboard() {
   );
 
   const counts = useMemo(() => {
-    const notices = posts.filter((p) => p.isNotice).length;
-    const opinions = posts.length - notices;
-    return { total: posts.length, notices, opinions };
-  }, [posts]);
+    const notices = activePosts.filter((p) => p.isNotice).length;
+    const opinions = activePosts.length - notices;
+    return { total: activePosts.length, notices, opinions };
+  }, [activePosts]);
 
   const selectedPost = useMemo(
-    () => (selectedPostId ? posts.find((p) => p.id === selectedPostId) ?? null : null),
-    [posts, selectedPostId],
+    () => (selectedPostId ? activePosts.find((p) => p.id === selectedPostId) ?? null : null),
+    [activePosts, selectedPostId],
   );
 
   function openComposer(mode: 'notice' | 'opinion') {
@@ -540,13 +557,24 @@ export function BoardDashboard() {
 
                           {/* Notice Header Row — clean wrap-safe mobile layout */}
                           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-[#E5DEC9] pb-2.5">
-                            <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#DC2626]/20 bg-[#DC2626]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#B91C1C]">
-                              <span
-                                aria-hidden="true"
-                                className="h-1.5 w-1.5 rounded-full bg-[#DC2626]"
-                              />
-                              Official Notice
-                            </span>
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#DC2626]/20 bg-[#DC2626]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#B91C1C]">
+                                <span
+                                  aria-hidden="true"
+                                  className="h-1.5 w-1.5 rounded-full bg-[#DC2626]"
+                                />
+                                Official Notice
+                              </span>
+                              {post.pinExpiresAt && (
+                                <span
+                                  title={`Auto-removes ${formatShortDate(post.pinExpiresAt)}`}
+                                  className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#B45309]/25 bg-[#FEF3C7]/85 px-2 py-0.5 text-[11px] font-medium text-[#92400E]"
+                                >
+                                  <Clock className="h-3 w-3 shrink-0" />
+                                  {formatNoticeTimeRemaining(post.pinExpiresAt, nowMs)}
+                                </span>
+                              )}
+                            </div>
                             <span className="paper-ink-muted inline-flex items-center whitespace-nowrap rounded-full bg-[#EFE9D8]/85 px-2.5 py-0.5 text-[11.5px] font-medium sm:text-xs">
                               {BOARD_CATEGORY_LABELS[post.category]} · {formatShortDate(post.createdAt)}
                             </span>

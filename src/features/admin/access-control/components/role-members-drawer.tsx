@@ -24,7 +24,7 @@ import {
   useEmployeeAvatars,
 } from '@/features/account/lib/use-employee-avatars';
 import { formatApiErrorMessage } from '@/lib/api/errors';
-import { useRegisterRightDrawer } from '@/lib/ui/right-drawer';
+import { useRegisterRightDrawer, useSwipeRightToClose } from '@/lib/ui/right-drawer';
 import {
   BACKDROP_TRANSITION,
   DRAWER_RIGHT_ANIMATE,
@@ -69,6 +69,7 @@ export function RoleMembersDrawer({
 }: RoleMembersDrawerProps) {
   const avatars = useEmployeeAvatars();
   useRegisterRightDrawer(Boolean(role), 576);
+  const { x: drawerDragX, ...drawerSwipeHandlers } = useSwipeRightToClose(Boolean(role), onClose);
 
   const [activeTab, setActiveTab] = useState<'members' | 'permissions'>('members');
   const [memberSearch, setMemberSearch] = useState('');
@@ -216,8 +217,14 @@ export function RoleMembersDrawer({
             animate={DRAWER_RIGHT_ANIMATE}
             exit={DRAWER_RIGHT_EXIT}
             transition={SIDE_PANEL_TRANSITION}
-            className="relative z-10 flex h-full w-full max-w-xl flex-col overflow-hidden border-l border-[#23302B] bg-[#131A17] shadow-2xl"
+            style={{ x: drawerDragX }}
+            {...drawerSwipeHandlers}
+            className="relative z-10 flex h-full w-full max-w-xl touch-pan-y flex-col overflow-hidden border-l border-[#23302B] bg-[#131A17] shadow-2xl"
           >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none absolute top-1/2 left-1.5 z-20 h-12 w-1 -translate-y-1/2 rounded-full bg-[#A3B3AC]/30 md:hidden"
+            />
             {/* Header */}
             <div className="border-b border-[#23302B] p-6">
               <div className="flex items-start justify-between gap-4">
