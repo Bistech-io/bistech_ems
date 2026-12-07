@@ -160,7 +160,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
       initial={false}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-      className="space-y-5"
+      className="flex flex-col"
     >
       {formError && (
         <div
@@ -168,7 +168,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
           tabIndex={-1}
           role="alert"
           aria-live="assertive"
-          className="flex items-start gap-2.5 rounded-2xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-4 py-3 text-xs leading-relaxed text-[#FCA5A5] outline-none"
+          className="mb-4 flex items-start gap-2.5 rounded-[14px] border border-[#EF4444]/40 bg-[#EF4444]/10 px-4 py-3 text-xs leading-relaxed text-[#FCA5A5] outline-none"
         >
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#EF4444]" />
           <span>{formError}</span>
@@ -176,7 +176,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
       )}
 
       {/* Username */}
-      <div className="space-y-1.5">
+      <div>
         <label htmlFor="login-username" className="sr-only">
           Username
         </label>
@@ -192,18 +192,18 @@ export function LoginForm({ nextPath }: LoginFormProps) {
             placeholder="Username"
             onKeyDown={handleUsernameKeyDown}
             {...register('username')}
-            className="h-12 w-full rounded-2xl border border-[#23302B] bg-[#0B0F0E]/90 pr-4 pl-11 text-sm text-[#F0F5F2] placeholder-[#6E8078] transition-colors outline-none focus:border-[#4CAF7D] disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-12 w-full rounded-[14px] border border-[#23302B] bg-[#0B0F0E]/90 pr-4 pl-11 text-sm text-[#F0F5F2] placeholder-[#6E8078] transition-colors outline-none focus:border-[#4CAF7D] disabled:cursor-not-allowed disabled:opacity-60"
           />
         </div>
         {errors.username && (
-          <p id="login-username-error" role="alert" className="text-xs text-[#EF4444]">
+          <p id="login-username-error" role="alert" className="mt-1.5 px-0.5 text-xs text-[#EF4444]">
             {errors.username.message}
           </p>
         )}
       </div>
 
-      {/* Password */}
-      <div className="space-y-1.5">
+      {/* Password + tightly grouped Forgot password */}
+      <div className="mt-3.5">
         <label htmlFor="login-password" className="sr-only">
           Password
         </label>
@@ -219,7 +219,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
             placeholder="Enter your password"
             onKeyDown={handlePasswordKeyDown}
             {...register('password')}
-            className="h-12 w-full rounded-2xl border border-[#23302B] bg-[#0B0F0E]/90 pr-12 pl-11 text-sm text-[#F0F5F2] placeholder-[#6E8078] transition-colors outline-none focus:border-[#4CAF7D] disabled:cursor-not-allowed disabled:opacity-60"
+            className="h-12 w-full rounded-[14px] border border-[#23302B] bg-[#0B0F0E]/90 pr-12 pl-11 text-sm text-[#F0F5F2] placeholder-[#6E8078] transition-colors outline-none focus:border-[#4CAF7D] disabled:cursor-not-allowed disabled:opacity-60"
           />
           <button
             type="button"
@@ -231,28 +231,31 @@ export function LoginForm({ nextPath }: LoginFormProps) {
             {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
           </button>
         </div>
-        {errors.password && (
-          <p id="login-password-error" role="alert" className="text-xs text-[#EF4444]">
-            {errors.password.message}
-          </p>
-        )}
+
+        <div className="mt-2 flex items-center justify-between gap-2 px-0.5">
+          {errors.password ? (
+            <p id="login-password-error" role="alert" className="text-xs text-[#EF4444]">
+              {errors.password.message}
+            </p>
+          ) : (
+            <span />
+          )}
+
+          <Link
+            href={forgotPasswordHref}
+            className="ml-auto text-xs font-medium text-[#4CAF7D] transition-colors hover:text-[#6EE7A8] focus-visible:outline-none focus-visible:underline"
+          >
+            Forgot password?
+          </Link>
+        </div>
       </div>
 
-      {/* Forgot password */}
-      <div className="flex items-center justify-end pt-0.5">
-        <Link
-          href={forgotPasswordHref}
-          className="text-xs font-medium text-[#4CAF7D] transition-colors hover:text-[#6EE7A8] focus-visible:outline-none focus-visible:underline"
-        >
-          Forgot password?
-        </Link>
-      </div>
-
-      <div className="pt-1.5">
+      {/* Sign In CTA (matching squircle shape & height) */}
+      <div className="mt-5">
         <button
           type="submit"
           disabled={isBusy}
-          className="auth-submit-btn flex h-12 w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+          className="auth-submit-btn flex h-12 w-full items-center justify-center gap-2 rounded-[14px] px-5 text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isBusy ? (
             <>

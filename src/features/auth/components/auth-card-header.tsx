@@ -36,7 +36,7 @@ export function AuthCardHeader() {
   const { title, subtitle } = resolveHeaderCopy(pathname);
 
   return (
-    <div className="mb-6">
+    <div className="mb-5">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-heading text-[24px] leading-tight font-bold tracking-[-0.025em] text-[#F0F5F2] sm:text-[26px]">
           {title}
