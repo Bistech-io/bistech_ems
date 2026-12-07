@@ -185,7 +185,6 @@ function buildCalendarRecordsMap(
   for (let day = 1; day <= daysInMonth; day += 1) {
     const d = new Date(year, month, day);
     const key = formatDateKey(d);
-    const weekday = d.getDay();
 
     const apiRec = apiRecordsByDate.get(key);
     if (apiRec) {

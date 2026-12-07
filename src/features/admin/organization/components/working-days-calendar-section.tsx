@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
@@ -72,6 +72,8 @@ function formatFullDateLabel(dateKey: string): string {
   }).format(date);
 }
 
+const EMPTY_SUBSCRIBE = () => () => {};
+
 function getTodayKey(): string {
   const now = new Date();
   return toDateKey(now.getFullYear(), now.getMonth(), now.getDate());
@@ -82,7 +84,11 @@ export function WorkingDaysCalendarSection({
   canManage,
   onSettingsUpdated,
 }: WorkingDaysCalendarSectionProps) {
-  const [todayKey, setTodayKey] = useState<string>('');
+  const todayKey = useSyncExternalStore(
+    EMPTY_SUBSCRIBE,
+    () => getTodayKey(),
+    () => '',
+  );
   const [viewYear, setViewYear] = useState<number>(() => new Date().getFullYear());
   const [viewMonth, setViewMonth] = useState<number>(() => new Date().getMonth());
 
@@ -91,10 +97,6 @@ export function WorkingDaysCalendarSection({
   const [isSaving, setIsSaving] = useState(false);
   const [modalError, setModalError] = useState<string | null>(null);
   const [statusMessage, setStatusMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    setTodayKey(getTodayKey());
-  }, []);
 
   useEffect(() => {
     if (!selectedDateKey) return;
