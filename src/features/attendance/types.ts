@@ -35,6 +35,8 @@ export interface AttendanceNetworkStatus {
   isAllowed: boolean;
 }
 
+export type DayOverrideStatus = 'working' | 'weekend';
+
 export interface OrganizationShiftSettings {
   timezone: string;
   /** HH:mm (24h, e.g. "09:00") */
@@ -42,6 +44,8 @@ export interface OrganizationShiftSettings {
   /** HH:mm (24h, e.g. "18:00") */
   workEnd: string;
   graceMinutes: number;
+  weekendDays?: number[];
+  dayOverrides?: Record<string, DayOverrideStatus>;
   allowedOfficeIps?: string[];
   ipRestrictionEnabled?: boolean;
   currentIp?: string | null;

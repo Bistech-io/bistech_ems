@@ -64,10 +64,30 @@ export const organizationSettingsDataSchema = z.object({
   workStart: z.string().default('10:00'),
   workEnd: z.string().default('18:30'),
   graceMinutes: z.number().default(15),
+  weekendDays: z.array(z.number()).default([5, 6]),
+  dayOverrides: z.record(z.string(), z.enum(['working', 'weekend'])).default({}),
   allowedOfficeIps: z.array(z.string()).default([]),
   ipRestrictionEnabled: z.boolean().default(false),
   currentIp: z.string().nullable().default(null),
 });
+
+export const DEFAULT_WEEKEND_DAYS: readonly number[] = [5, 6];
+
+export function isOrgWeekendDateKey(
+  dateKey: string,
+  settings?: Pick<OrganizationShiftSettings, 'weekendDays' | 'dayOverrides'> | null,
+): boolean {
+  const override = settings?.dayOverrides?.[dateKey];
+  if (override === 'weekend') return true;
+  if (override === 'working') return false;
+  const [y, m, d] = dateKey.split('-').map(Number);
+  const weekday = new Date(y, (m || 1) - 1, d || 1).getDay();
+  const weekendDays =
+    settings?.weekendDays && settings.weekendDays.length > 0
+      ? settings.weekendDays
+      : DEFAULT_WEEKEND_DAYS;
+  return weekendDays.includes(weekday);
+}
 
 export const organizationSettingsResponseSchema = successEnvelopeSchema(
   organizationSettingsDataSchema,
@@ -270,8 +290,15 @@ export async function fetchOrganizationSettings(): Promise<OrganizationShiftSett
   return res.data;
 }
 
+export type OrganizationSettingsPatchPayload = Omit<
+  Partial<OrganizationShiftSettings>,
+  'dayOverrides'
+> & {
+  dayOverrides?: Record<string, 'working' | 'weekend' | null>;
+};
+
 export async function patchOrganizationSettings(
-  payload: Partial<OrganizationShiftSettings>,
+  payload: OrganizationSettingsPatchPayload,
 ): Promise<OrganizationShiftSettings> {
   const res = await apiRequest('/organization/settings', {
     method: 'PATCH',

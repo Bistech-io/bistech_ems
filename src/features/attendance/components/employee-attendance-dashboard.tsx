@@ -24,6 +24,7 @@ import {
   fetchOrgAttendanceRange,
   fetchOrgFirstCheckInDates,
   fetchOrganizationSettings,
+  isOrgWeekendDateKey,
   type OrgAttendanceListItem,
 } from '../api';
 import type { AttendanceDayRecord, OrganizationShiftSettings } from '../types';
@@ -375,7 +376,6 @@ export function EmployeeAttendanceDashboard() {
     for (let day = 1; day <= daysInMonth; day += 1) {
       const d = new Date(drawerYear, drawerMonth, day);
       const key = formatDateKey(d);
-      const weekday = d.getDay();
       const rec = byDate.get(key);
 
       if (rec) {
@@ -401,7 +401,7 @@ export function EmployeeAttendanceDashboard() {
             isDerived: rec.isDerived,
           };
         }
-      } else if (weekday === 5 || weekday === 6) {
+      } else if (isOrgWeekendDateKey(key, shiftSettings)) {
         map[key] = { date: key, status: 'weekend' };
       } else if (key > todayKey) {
         map[key] = { date: key, status: 'future' };
@@ -419,7 +419,7 @@ export function EmployeeAttendanceDashboard() {
     drawerMonthRecords,
     todayKey,
     effectiveDrawerFirstCheckInDate,
-    shiftSettings?.timezone,
+    shiftSettings,
   ]);
 
   const drawerSummary = useMemo(() => {
@@ -575,15 +575,13 @@ export function EmployeeAttendanceDashboard() {
                         rec?.isDerived &&
                         rec.status === 'absent' &&
                         (!empFirstCheckIn || dayIso < empFirstCheckIn);
-                      const [y, m, d] = dayIso.split('-').map(Number);
-                      const weekday = new Date(y, (m || 1) - 1, d || 1).getDay();
                       const status = isPreFirstCheckInAbsent
                         ? dayIso === todayKey
                           ? 'pending'
                           : 'empty'
                         : rec
                           ? rec.status
-                          : weekday === 5 || weekday === 6
+                          : isOrgWeekendDateKey(dayIso, shiftSettings)
                             ? 'weekend'
                             : dayIso === todayKey
                               ? 'pending'

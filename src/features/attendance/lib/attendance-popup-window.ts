@@ -7,6 +7,7 @@ export interface AttendancePopupWindowInput {
   workEnd: string; // HH:mm
   hasCheckedIn: boolean;
   hasCheckedOut: boolean;
+  isWeekendToday?: boolean;
 }
 
 const WEEKEND_SHORT_NAMES = new Set(['Fri', 'Sat']);
@@ -109,6 +110,12 @@ export function evaluateAttendancePopupMode(
   if (startMin === null || endMin === null) return null;
 
   const { minutesOfDay, weekdayShort } = getZonedClockParts(input.now, input.timezone);
+  const isWeekend = input.isWeekendToday ?? WEEKEND_SHORT_NAMES.has(weekdayShort);
+
+  // Check-In and Check-Out popups are disabled on weekends
+  if (isWeekend) {
+    return null;
+  }
 
   // Check-Out window: [workEnd, workEnd + 60 min] when already checked in and not checked out
   if (input.hasCheckedIn && !input.hasCheckedOut) {
@@ -121,11 +128,6 @@ export function evaluateAttendancePopupMode(
 
   // Already checked in & checked out -> never show popup
   if (input.hasCheckedIn) {
-    return null;
-  }
-
-  // Skip automatic check-in popup on weekends (Fri/Sat)
-  if (WEEKEND_SHORT_NAMES.has(weekdayShort)) {
     return null;
   }
 
