@@ -33,11 +33,14 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/auth-provider";
 import {
     fetchMyAttendanceBoard,
+    fetchOrganizationSettings,
+    isOrgWeekendDateKey,
     postCheckIn,
     postCheckOut,
     type AttendanceBoardData,
     type AttendanceRecordDto,
 } from "../api";
+import type { OrganizationShiftSettings } from "../types";
 import {
     evaluateAttendancePopupMode,
     format24hTo12h,
@@ -128,6 +131,8 @@ export function AttendanceQuickPopup() {
         can(user, "attendance.self", "own");
 
     const [board, setBoard] = useState<AttendanceBoardData | null>(null);
+    const [shiftSettings, setShiftSettings] =
+        useState<OrganizationShiftSettings | null>(null);
     const [now, setNow] = useState<Date | null>(null);
     const [dismissedKey, setDismissedKey] = useState<string | null>(null);
     const [manualOpen, setManualOpen] = useState(false);
@@ -166,6 +171,13 @@ export function AttendanceQuickPopup() {
                 .catch(() => {
                     // Fail silently — popup should never interrupt if API is unavailable
                 });
+            fetchOrganizationSettings()
+                .then((settingsData) => {
+                    if (!cancelled) {
+                        setShiftSettings(settingsData);
+                    }
+                })
+                .catch(() => {});
         };
 
         const handleExternalAttendanceSync = (event: Event) => {
@@ -239,7 +251,15 @@ export function AttendanceQuickPopup() {
             "ems:first-login-modal",
             handleFirstLoginModalToggle,
         );
-        window.addEventListener("ems:shift-updated", loadLatest);
+        const handleShiftUpdated = (event: Event) => {
+            const customEvent = event as CustomEvent<OrganizationShiftSettings>;
+            if (customEvent.detail) {
+                setShiftSettings(customEvent.detail);
+            }
+            loadLatest();
+        };
+
+        window.addEventListener("ems:shift-updated", handleShiftUpdated);
         window.addEventListener("online", loadLatest);
 
         // Tick every 30s so the popup opens right when check-in/check-out windows begin
@@ -265,7 +285,7 @@ export function AttendanceQuickPopup() {
                 "ems:first-login-modal",
                 handleFirstLoginModalToggle,
             );
-            window.removeEventListener("ems:shift-updated", loadLatest);
+            window.removeEventListener("ems:shift-updated", handleShiftUpdated);
             window.removeEventListener("online", loadLatest);
             clearInterval(clockInterval);
         };
@@ -287,8 +307,19 @@ export function AttendanceQuickPopup() {
     );
     const hasCheckedOut = Boolean(board?.today?.checkOutAt);
 
+    const workDate = board?.today.workDate ?? "";
+    const isWeekendToday = useMemo(() => {
+        const key =
+            workDate ||
+            (now
+                ? `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`
+                : "");
+        if (!key) return false;
+        return isOrgWeekendDateKey(key, shiftSettings);
+    }, [workDate, now, shiftSettings]);
+
     const activeMode: AttendancePopupMode | null = useMemo(() => {
-        if (!canSelfAttend || !board || !now) return null;
+        if (!canSelfAttend || !board || !now || isWeekendToday) return null;
         return evaluateAttendancePopupMode({
             now,
             timezone: board.timezone || "Asia/Dhaka",
@@ -296,10 +327,9 @@ export function AttendanceQuickPopup() {
             workEnd: board.workEnd || "18:30",
             hasCheckedIn,
             hasCheckedOut,
+            isWeekendToday,
         });
-    }, [board, canSelfAttend, hasCheckedIn, hasCheckedOut, now]);
-
-    const workDate = board?.today.workDate ?? "";
+    }, [board, canSelfAttend, hasCheckedIn, hasCheckedOut, isWeekendToday, now]);
     const currentWindowKey =
         activeMode && userId && workDate
             ? getDismissKey(userId, workDate, activeMode)
@@ -318,7 +348,7 @@ export function AttendanceQuickPopup() {
     );
 
     const manualMode: AttendancePopupMode | null =
-        manualOpen && canSelfAttend && !hasCheckedOut
+        manualOpen && canSelfAttend && !hasCheckedOut && !isWeekendToday
             ? hasCheckedIn
                 ? "check-out"
                 : "check-in"

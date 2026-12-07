@@ -25,6 +25,7 @@ import type { OrganizationShiftSettings } from '@/features/attendance/types';
 import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
 import { can } from '@/lib/auth/permissions';
 import { useAuth } from '@/providers/auth-provider';
+import { WorkingDaysCalendarSection } from './working-days-calendar-section';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -540,6 +541,13 @@ export function OrganizationManagementDashboard() {
               </div>
             </div>
           </section>
+
+          {/* Working Days & Weekend Calendar (directly above Office Network IP Security) */}
+          <WorkingDaysCalendarSection
+            settings={settings}
+            canManage={canManageOfficeIps}
+            onSettingsUpdated={setSettings}
+          />
 
           {/* Office Network IP Security Card (Super Admin, Admin, HR Manager only) */}
           {canManageOfficeIps && (

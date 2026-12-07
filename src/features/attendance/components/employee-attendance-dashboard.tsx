@@ -24,6 +24,7 @@ import {
   fetchOrgAttendanceRange,
   fetchOrgFirstCheckInDates,
   fetchOrganizationSettings,
+  isOrgWeekendDateKey,
   type OrgAttendanceListItem,
 } from '../api';
 import type { AttendanceDayRecord, OrganizationShiftSettings } from '../types';
@@ -401,7 +402,7 @@ export function EmployeeAttendanceDashboard() {
             isDerived: rec.isDerived,
           };
         }
-      } else if (weekday === 5 || weekday === 6) {
+      } else if (isOrgWeekendDateKey(key, shiftSettings)) {
         map[key] = { date: key, status: 'weekend' };
       } else if (key > todayKey) {
         map[key] = { date: key, status: 'future' };
@@ -419,7 +420,7 @@ export function EmployeeAttendanceDashboard() {
     drawerMonthRecords,
     todayKey,
     effectiveDrawerFirstCheckInDate,
-    shiftSettings?.timezone,
+    shiftSettings,
   ]);
 
   const drawerSummary = useMemo(() => {
@@ -583,7 +584,7 @@ export function EmployeeAttendanceDashboard() {
                           : 'empty'
                         : rec
                           ? rec.status
-                          : weekday === 5 || weekday === 6
+                          : isOrgWeekendDateKey(dayIso, shiftSettings)
                             ? 'weekend'
                             : dayIso === todayKey
                               ? 'pending'

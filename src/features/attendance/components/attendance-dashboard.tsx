@@ -31,6 +31,7 @@ import {
   fetchMyAttendanceBoard,
   fetchMyFirstCheckInDate,
   fetchOrganizationSettings,
+  isOrgWeekendDateKey,
   patchOrganizationSettings,
   type AttendanceBoardData,
   type AttendanceRecordDto,
@@ -168,6 +169,7 @@ function buildCalendarRecordsMap(
   firstCheckInDate: string | null,
   officeHoursStarted: boolean,
   workStartLabel: string,
+  shiftSettings?: OrganizationShiftSettings | null,
 ): Record<string, AttendanceDayRecord> {
   const daysInMonth = new Date(year, month + 1, 0).getDate();
   const records: Record<string, AttendanceDayRecord> = {};
@@ -259,7 +261,7 @@ function buildCalendarRecordsMap(
       continue;
     }
 
-    if (weekday === 5 || weekday === 6) {
+    if (isOrgWeekendDateKey(key, shiftSettings)) {
       records[key] = {
         date: key,
         status: 'weekend',
@@ -454,6 +456,7 @@ export function AttendanceDashboard() {
         if (data) {
           setBoard(data);
           setShiftSettings((prev) => ({
+            ...prev,
             timezone: data.timezone || prev?.timezone || 'Asia/Dhaka',
             workStart: data.workStart || prev?.workStart || '10:00',
             workEnd: data.workEnd || prev?.workEnd || '18:30',
@@ -534,6 +537,7 @@ export function AttendanceDashboard() {
         effectiveFirstCheckInDate,
         officeHoursStarted,
         formattedWorkStart,
+        shiftSettings,
       ),
     [
       viewYear,
@@ -544,6 +548,7 @@ export function AttendanceDashboard() {
       effectiveFirstCheckInDate,
       officeHoursStarted,
       formattedWorkStart,
+      shiftSettings,
     ],
   );
 
@@ -621,8 +626,10 @@ export function AttendanceDashboard() {
     }).format(now);
   }, [now]);
 
+  const isTodayWeekend = Boolean(todayKey && isOrgWeekendDateKey(todayKey, shiftSettings));
+
   function handleOpenAttendancePopup() {
-    if (isLoadingBoard || isOutsideOfficeNetwork || isCheckedOutToday) return;
+    if (isLoadingBoard || isOutsideOfficeNetwork || isCheckedOutToday || isTodayWeekend) return;
     window.dispatchEvent(
       new CustomEvent('ems:open-attendance-popup', {
         detail: { mode: isCheckedInToday ? 'check-out' : 'check-in' },
@@ -751,6 +758,15 @@ export function AttendanceDashboard() {
                           ? 'Checked In (First Day)'
                           : 'Checked In'}
                     </span>
+                  ) : isTodayWeekend ? (
+                    <span
+                      className={cn(
+                        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium',
+                        ATTENDANCE_STATUS_STYLE.weekend.badge,
+                      )}
+                    >
+                      Weekend
+                    </span>
                   ) : officeHoursStarted ? (
                     <span className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border border-[#23302B] bg-[#1A2420] px-2.5 py-0.5 text-xs font-medium text-[#A3B3AC]">
                       Not Checked In Yet
@@ -773,8 +789,19 @@ export function AttendanceDashboard() {
                     ) : (
                       `Checked in at ${todayRecord.checkInTime ?? 'today'}. Open the attendance scanner when ready to check out.`
                     )
+                  ) : isTodayWeekend ? (
+                    'Today is a weekend. Check-in and check-out are disabled.'
                   ) : isOutsideOfficeNetwork ? (
                     'Connect to the office Wi-Fi or LAN to enable daily check-in.'
+                  ) : isTodayWeekend ? (
+                    <span
+                      className={cn(
+                        'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium',
+                        ATTENDANCE_STATUS_STYLE.weekend.badge,
+                      )}
+                    >
+                      Weekend
+                    </span>
                   ) : officeHoursStarted ? (
                     'Open the attendance scanner to record your daily check-in.'
                   ) : (
@@ -800,16 +827,16 @@ export function AttendanceDashboard() {
                 <motion.button
                   type="button"
                   whileHover={
-                    !(isLoadingBoard || isOutsideOfficeNetwork)
+                    !(isLoadingBoard || isOutsideOfficeNetwork || isTodayWeekend)
                       ? { y: -1.5, scale: 1.01 }
                       : undefined
                   }
                   whileTap={
-                    !(isLoadingBoard || isOutsideOfficeNetwork)
+                    !(isLoadingBoard || isOutsideOfficeNetwork || isTodayWeekend)
                       ? { scale: 0.98 }
                       : undefined
                   }
-                  disabled={isLoadingBoard || isOutsideOfficeNetwork}
+                  disabled={isLoadingBoard || isOutsideOfficeNetwork || isTodayWeekend}
                   onClick={handleOpenAttendancePopup}
                   aria-label={
                     isCheckedInToday
@@ -841,7 +868,7 @@ export function AttendanceDashboard() {
                         {isCheckedInToday ? 'Check Out' : 'Check In'}
                       </span>
                       <span className="mt-0.5 whitespace-nowrap text-[12px] opacity-85">
-                        Open scanner
+                        {isTodayWeekend ? 'Disabled on weekend' : 'Open scanner'}
                       </span>
                     </span>
                   </span>
