@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'framer-motion';
-import { AlertCircle, ArrowRight, Check, Eye, EyeOff, Loader2, Lock, User } from 'lucide-react';
+import { AlertCircle, ArrowRight, Eye, EyeOff, Loader2, Lock, User } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
 import { useAuth } from '@/providers/auth-provider';
@@ -35,15 +35,6 @@ function writeStoredUsername(username: string): void {
   }
 }
 
-function clearStoredUsername(): void {
-  if (typeof window === 'undefined') return;
-  try {
-    window.localStorage?.removeItem(LAST_USERNAME_STORAGE_KEY);
-  } catch {
-    // Ignore storage errors
-  }
-}
-
 interface LoginFormProps {
   nextPath?: string;
 }
@@ -61,7 +52,6 @@ export function LoginForm({ nextPath }: LoginFormProps) {
   const loginMutation = useLoginMutation();
 
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
   const errorBannerRef = useRef<HTMLDivElement>(null);
 
@@ -126,11 +116,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
 
     try {
       const authMe = await loginMutation.mutateAsync(values);
-      if (rememberMe) {
-        writeStoredUsername(authMe.user.username || values.username);
-      } else {
-        clearStoredUsername();
-      }
+      writeStoredUsername(authMe.user.username || values.username);
       setSession(authMe);
       router.replace(getSafeNextPath(nextPath));
       router.refresh();
@@ -252,31 +238,8 @@ export function LoginForm({ nextPath }: LoginFormProps) {
         )}
       </div>
 
-      {/* Remember me & Forgot password */}
-      <div className="flex items-center justify-between gap-2 pt-0.5">
-        <label
-          htmlFor="login-remember-me"
-          className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[#A3B3AC] select-none"
-        >
-          <span className="relative inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center">
-            <input
-              id="login-remember-me"
-              type="checkbox"
-              checked={rememberMe}
-              disabled={isBusy}
-              onChange={(e) => setRememberMe(e.target.checked)}
-              className="peer sr-only"
-            />
-            <span
-              aria-hidden="true"
-              className="flex h-[18px] w-[18px] items-center justify-center rounded-[5px] border border-[#23302B] bg-[#0B0F0E]/90 transition-colors peer-checked:border-[#2E8B57] peer-checked:bg-[#2E8B57] peer-focus-visible:ring-2 peer-focus-visible:ring-[#4CAF7D]"
-            >
-              {rememberMe && <Check className="h-3 w-3 stroke-[3] text-white" />}
-            </span>
-          </span>
-          <span>Remember me</span>
-        </label>
-
+      {/* Forgot password */}
+      <div className="flex items-center justify-end pt-0.5">
         <Link
           href={forgotPasswordHref}
           className="text-xs font-medium text-[#4CAF7D] transition-colors hover:text-[#6EE7A8] focus-visible:outline-none focus-visible:underline"

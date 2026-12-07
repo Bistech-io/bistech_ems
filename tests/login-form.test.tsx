@@ -203,45 +203,4 @@ describe('LoginForm', () => {
       await screen.findByText(/4 attempts remaining before a 15-minute lockout/i),
     ).toBeInTheDocument();
   });
-
-  it('respects Remember me toggle when saving or clearing last login username', async () => {
-    const user = userEvent.setup();
-    const store = new Map<string, string>([['ems_last_login_username', 'previous_user']]);
-    const originalDescriptor = Object.getOwnPropertyDescriptor(window, 'localStorage');
-    Object.defineProperty(window, 'localStorage', {
-      configurable: true,
-      value: {
-        getItem: (key: string) => store.get(key) ?? null,
-        setItem: (key: string, val: string) => store.set(key, val),
-        removeItem: (key: string) => store.delete(key),
-        clear: () => store.clear(),
-      },
-    });
-
-    try {
-      renderLoginForm();
-
-      const rememberCheckbox = screen.getByLabelText(/remember me/i);
-      expect(rememberCheckbox).toBeChecked();
-
-      await user.click(rememberCheckbox);
-      expect(rememberCheckbox).not.toBeChecked();
-
-      const usernameInput = screen.getByLabelText(/username/i);
-      expect(usernameInput).toHaveValue('previous_user');
-      await user.clear(usernameInput);
-      await user.type(usernameInput, MOCK_ACCOUNTS.admin);
-      await user.type(screen.getByLabelText(/^password$/i), DEV_PASSWORD);
-      await user.click(screen.getByRole('button', { name: /sign in/i }));
-
-      await waitFor(() => {
-        expect(replaceMock).toHaveBeenCalledWith('/dashboard');
-      });
-      expect(store.get('ems_last_login_username')).toBeUndefined();
-    } finally {
-      if (originalDescriptor) {
-        Object.defineProperty(window, 'localStorage', originalDescriptor);
-      }
-    }
-  });
 });
