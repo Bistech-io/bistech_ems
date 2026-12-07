@@ -117,35 +117,45 @@ export function Sidebar() {
           <Link
             href="/dashboard"
             onClick={onNavigate}
-            className="flex items-center gap-3 rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]"
+            className="relative flex h-11 min-w-[44px] items-center rounded-2xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]"
           >
-            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#23302B] bg-[#1A2420] p-2.5 shadow-sm transition-colors duration-200 hover:border-[#2E8B57]/60">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src="/bistech-logo.png"
-                alt="BisTech Logo"
-                className="h-full w-full object-contain"
-              />
-            </div>
-
-            <AnimatePresence initial={false}>
-              {expanded && (
+            <AnimatePresence mode="popLayout" initial={false}>
+              {expanded ? (
                 <motion.div
-                  key="brand-text"
-                  initial={{ opacity: 0, x: -8 }}
+                  key="brand-wordmark"
+                  initial={{ opacity: 0, x: -6 }}
                   animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: -8 }}
+                  exit={{ opacity: 0, x: -6 }}
                   transition={{ duration: SIDEBAR_LABEL_DURATION, ease: SIDEBAR_EASE }}
-                  className="flex flex-col overflow-hidden whitespace-nowrap"
+                  className="flex items-center gap-2 overflow-hidden pl-2.5 pr-1 whitespace-nowrap"
                 >
-                  <span className="font-brand flex items-center gap-1.5 leading-none">
-                    <span className="brand-wordmark text-[18px] font-bold tracking-[0.04em]">
-                      bistech
-                    </span>
-                    <span className="rounded-md border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-1.5 py-0.5 text-[11.5px] font-bold tracking-[0.12em] text-[#4CAF7D]">
-                      EMS
-                    </span>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/bistech-wordmark.png"
+                    alt="Bistech"
+                    draggable={false}
+                    className="h-[22px] w-auto shrink-0 select-none object-contain"
+                  />
+                  <span className="rounded-md border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-1.5 py-0.5 text-[11px] font-bold tracking-[0.12em] text-[#4CAF7D]">
+                    EMS
                   </span>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="brand-icon"
+                  initial={{ opacity: 0, scale: 0.9 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  exit={{ opacity: 0, scale: 0.9 }}
+                  transition={{ duration: SIDEBAR_LABEL_DURATION, ease: SIDEBAR_EASE }}
+                  className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl border border-[#23302B] bg-[#1A2420] p-2.5 shadow-sm transition-colors duration-200 hover:border-[#2E8B57]/60"
+                >
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src="/bistech-logo.png"
+                    alt="Bistech"
+                    draggable={false}
+                    className="h-full w-full select-none object-contain"
+                  />
                 </motion.div>
               )}
             </AnimatePresence>

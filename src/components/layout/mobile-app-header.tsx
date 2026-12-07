@@ -14,8 +14,8 @@ import { useTheme } from '@/providers/theme-provider';
 
 /**
  * Floating Squircle Liquid Glass sticky topbar for both mobile & desktop.
- * - Mobile: <logo> <<designation>>   <theme-icon> <logout-icon>
- * - Desktop: <logo> bistech (extra bold) <<designation>>   <theme-icon> <logout-icon>
+ * - Mobile: <logo-mark> <<designation>>   <theme-icon> <logout-icon>
+ * - Desktop: <wordmark-logo> <<designation>>   <theme-icon> <logout-icon>
  */
 export function MobileAppHeader() {
   const { user, activeRole } = useAuth();
@@ -75,23 +75,28 @@ export function MobileAppHeader() {
             className="liquid-dock-caustic pointer-events-none absolute inset-0 z-0 rounded-[inherit]"
           />
 
-          {/* Left: <logo> [bistech on desktop] <<designation>> */}
+          {/* Left: <logo-mark on mobile / wordmark on desktop> <<designation>> */}
           <Link
             href="/dashboard"
-            className="group relative z-10 flex min-w-0 flex-1 items-center gap-2 rounded-[12px] pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D] md:flex-none md:gap-2.5"
+            className="group relative z-10 flex min-w-0 flex-1 items-center gap-2 rounded-[12px] pr-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D] md:flex-none md:gap-3 md:pl-1"
           >
-            <div className="mobile-header-logo relative flex h-8 w-8 shrink-0 items-center justify-center rounded-[11px] p-[7px] transition-transform duration-200 group-active:scale-95 md:h-9 md:w-9 md:rounded-[12px] md:p-2">
+            <div className="mobile-header-logo relative flex h-8 w-8 shrink-0 items-center justify-center rounded-[11px] p-[7px] transition-transform duration-200 group-active:scale-95 md:hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src="/bistech-logo.png"
-                alt="bistech logo"
-                className="h-full w-full object-contain"
+                alt="Bistech"
+                draggable={false}
+                className="h-full w-full select-none object-contain"
               />
             </div>
 
-            <span className="font-brand brand-wordmark hidden shrink-0 text-[18px] font-black tracking-[0.02em] lowercase md:inline">
-              bistech
-            </span>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/bistech-wordmark.png"
+              alt="Bistech"
+              draggable={false}
+              className="hidden h-[22px] w-auto shrink-0 select-none object-contain transition-transform duration-200 group-active:scale-95 md:block"
+            />
 
             {designationLabel && (
               <span className="topbar-designation-pill inline-flex max-w-[210px] items-center gap-1.5 truncate rounded-[10px] px-2.5 py-0.5 text-[12.5px] font-medium md:max-w-[280px] md:rounded-[11px] md:px-2.5 md:py-1 md:text-[12.5px]">

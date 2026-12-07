@@ -155,20 +155,25 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <MacBookWaveBackground />
 
       <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center justify-center gap-6 lg:grid lg:grid-cols-12 lg:items-center lg:gap-8">
-        {/* Brand Showcase: Balanced upper hero on mobile, full logo + wordmark on desktop */}
+        {/* Brand Showcase: Official wordmark on mobile, stacked full logo on desktop */}
         <section className="flex flex-col items-center justify-center text-center lg:col-span-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/bistech-logo.png"
-            alt="BisTech Logo"
-            className="hidden h-32 w-32 object-contain lg:block"
+            src="/bistech-wordmark.png"
+            alt="Bistech"
+            draggable={false}
+            className="h-9 w-auto select-none object-contain sm:h-10 lg:hidden"
           />
 
-          <p className="font-brand brand-wordmark text-[38px] leading-none font-bold tracking-[0.04em] lowercase sm:text-[42px] lg:mt-5 lg:text-5xl lg:tracking-[0.06em]">
-            bistech
-          </p>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/bistech-full-logo.png"
+            alt="Bistech"
+            draggable={false}
+            className="hidden h-[124px] w-auto select-none object-contain lg:block xl:h-[136px]"
+          />
 
-          <h1 className="mt-2.5 font-heading text-[15.5px] font-semibold tracking-[-0.015em] text-[#F0F5F2] sm:text-base lg:mt-3 lg:text-3xl lg:font-bold lg:tracking-[-0.03em]">
+          <h1 className="mt-3 font-heading text-[15.5px] font-semibold tracking-[-0.015em] text-[#F0F5F2] sm:text-base lg:mt-4 lg:text-3xl lg:font-bold lg:tracking-[-0.03em]">
             Build, Grow,{' '}
             <span className="text-[#4CAF7D]">Automate</span>
           </h1>
