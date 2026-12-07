@@ -26,8 +26,8 @@ function resolveHeaderCopy(pathname: string | null): {
     };
   }
   return {
-    title: 'Welcome Back',
-    subtitle: 'Sign in to your account to continue',
+    title: 'Employee Portal',
+    subtitle: 'Sign in to your EMS workspace',
   };
 }
 
