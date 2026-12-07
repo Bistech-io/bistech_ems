@@ -57,6 +57,37 @@
     --color-warning: #f59e0b;
     --color-danger: #ef4444;
     --color-info: #38bdf8;
+
+    /* Attendance semantic colors */
+    /* First Day — Purple */
+    --attendance-first-day: #B69CFF;
+    --attendance-first-day-light: #D0BFFF;
+    --attendance-first-day-dark: #5833A0;
+    --attendance-first-day-bg: #2A2140;
+
+    /* Present — Green */
+    --attendance-present: #20D98A;
+    --attendance-present-light: #72F0B5;
+    --attendance-present-dark: #075C3D;
+    --attendance-present-bg: #123729;
+
+    /* Late — Amber */
+    --attendance-late: #FFC247;
+    --attendance-late-light: #FFD782;
+    --attendance-late-dark: #805000;
+    --attendance-late-bg: #3B2C13;
+
+    /* Absent — Red */
+    --attendance-absent: #FF536B;
+    --attendance-absent-light: #FF9AA8;
+    --attendance-absent-dark: #99172D;
+    --attendance-absent-bg: #421C25;
+
+    /* Weekend — Blue */
+    --attendance-weekend: #42BFFF;
+    --attendance-weekend-light: #91D9FF;
+    --attendance-weekend-dark: #005080;
+    --attendance-weekend-bg: #142F40;
 }
 
 html.light {
@@ -83,6 +114,32 @@ html.light {
     --color-warning: #b86e0b;
     --color-danger: #c03939;
     --color-info: #1f7499;
+
+    /* Attendance semantic colors */
+    --attendance-first-day: #7041C6;
+    --attendance-first-day-light: #B69CFF;
+    --attendance-first-day-dark: #5833A0;
+    --attendance-first-day-bg: #F0EAFE;
+
+    --attendance-present: #087A50;
+    --attendance-present-light: #20D98A;
+    --attendance-present-dark: #075C3D;
+    --attendance-present-bg: #E3F7ED;
+
+    --attendance-late: #A85C00;
+    --attendance-late-light: #FFC247;
+    --attendance-late-dark: #805000;
+    --attendance-late-bg: #FFF3D9;
+
+    --attendance-absent: #C51F3A;
+    --attendance-absent-light: #FF536B;
+    --attendance-absent-dark: #99172D;
+    --attendance-absent-bg: #FDE8EB;
+
+    --attendance-weekend: #006DAA;
+    --attendance-weekend-light: #42BFFF;
+    --attendance-weekend-dark: #005080;
+    --attendance-weekend-bg: #E3F4FC;
 }
 
 @theme inline {
@@ -362,18 +419,227 @@ html.light select option {
     color: #272521 !important;
 }
 
-/* Keep the login page wave mesh lines clearly visible on warm cream light background */
-html.light .login-wave-svg {
-    opacity: 1 !important;
+/* Auth MacBook-Style Smooth Dimmed 7-Layer Silk Wave Wallpaper (GPU-composited, zero frame repaints) */
+.auth-shell-bg {
+    background: radial-gradient(
+        120% 95% at 15% 10%,
+        #0a1a13 0%,
+        #060e0a 50%,
+        #040706 100%
+    );
+    --wave-top-a: #0f3b25;
+    --wave-top-b: #0a2819;
+    --wave-top-c: #06140d;
+    --wave-canopy-a: #12482c;
+    --wave-canopy-b: #092618;
+    --wave-mid-a: #134f31;
+    --wave-mid-b: #0d3a24;
+    --wave-mid-c: #082718;
+    --wave-ribbon-a: #165c39;
+    --wave-ribbon-b: #0e4027;
+    --wave-ribbon-c: #0b3320;
+    --wave-back-a: #10492d;
+    --wave-back-b: #196640;
+    --wave-back-c: #0b3621;
+    --wave-front-a: #092c1b;
+    --wave-front-b: #145937;
+    --wave-front-c: #217a4d;
+    --wave-crest-a: #268c59;
+    --wave-crest-b: #34a86e;
+    --wave-crest-c: #58c990;
 }
 
-html.light .login-wave-svg g {
-    stroke: #1f5c3a !important;
-    stroke-width: 1.45 !important;
+.login-wave-stage {
+    contain: strict;
 }
 
-html.light .login-wave-svg path {
-    opacity: 0.42 !important;
+.login-wave-plane {
+    position: absolute;
+    inset: -8% -12%;
+    width: 124%;
+    height: 116%;
+    will-change: transform;
+    backface-visibility: hidden;
+    transform: translate3d(0, 0, 0);
+}
+
+.login-wave-wash-tl {
+    background: radial-gradient(
+        circle,
+        rgba(46, 168, 108, 0.14) 0%,
+        rgba(24, 96, 60, 0.05) 48%,
+        transparent 72%
+    );
+}
+
+.login-wave-wash-mid {
+    background: radial-gradient(
+        circle,
+        rgba(38, 140, 89, 0.15) 0%,
+        rgba(16, 74, 45, 0.05) 48%,
+        transparent 72%
+    );
+}
+
+/* Pure GPU transform-only calm, eye-catching ambient wave motion (zero layout/paint pressure) */
+@keyframes login-wave-glide-right {
+    0% {
+        transform: translate3d(-5.8%, -1.8%, 0);
+    }
+    50% {
+        transform: translate3d(5.8%, 2.1%, 0);
+    }
+    100% {
+        transform: translate3d(-5.8%, -1.8%, 0);
+    }
+}
+
+@keyframes login-wave-glide-left {
+    0% {
+        transform: translate3d(6.2%, 1.8%, 0);
+    }
+    50% {
+        transform: translate3d(-6.2%, -2.2%, 0);
+    }
+    100% {
+        transform: translate3d(6.2%, 1.8%, 0);
+    }
+}
+
+@keyframes login-wave-sway {
+    0% {
+        transform: translate3d(-4.8%, 2.6%, 0);
+    }
+    50% {
+        transform: translate3d(5.2%, -2.4%, 0);
+    }
+    100% {
+        transform: translate3d(-4.8%, 2.6%, 0);
+    }
+}
+
+.login-wave-layer-1 {
+    animation: login-wave-glide-right 20s ease-in-out infinite;
+}
+
+.login-wave-layer-2 {
+    animation: login-wave-glide-left 18s ease-in-out infinite;
+    animation-delay: -5s;
+}
+
+.login-wave-layer-3 {
+    animation: login-wave-sway 16s ease-in-out infinite;
+    animation-delay: -3s;
+}
+
+.login-wave-layer-4 {
+    animation: login-wave-glide-left 14.5s ease-in-out infinite;
+    animation-delay: -7s;
+}
+
+.login-wave-layer-5 {
+    animation: login-wave-glide-right 13s ease-in-out infinite;
+    animation-delay: -4s;
+}
+
+.login-wave-layer-6 {
+    animation: login-wave-glide-left 11s ease-in-out infinite;
+    animation-delay: -6s;
+}
+
+.login-wave-layer-7 {
+    animation: login-wave-sway 15s ease-in-out infinite;
+    animation-delay: -2s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .login-wave-plane {
+        animation: none !important;
+        will-change: auto;
+    }
+}
+
+.auth-submit-btn {
+    background: linear-gradient(135deg, #217a4d 0%, #2e8b57 52%, #3ca36e 100%);
+    color: #f6fbf8;
+    box-shadow:
+        0 12px 28px -8px rgba(46, 139, 87, 0.58),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.auth-submit-btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, #278a57 0%, #359d63 52%, #47b37a 100%);
+    box-shadow:
+        0 16px 32px -8px rgba(76, 175, 125, 0.66),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+html.light .auth-shell-bg {
+    background: linear-gradient(
+        160deg,
+        #f5f7f2 0%,
+        #faf9f4 48%,
+        #ecf2eb 100%
+    ) !important;
+    --wave-top-a: #cde2d3;
+    --wave-top-b: #dfece2;
+    --wave-top-c: #f6f8f4;
+    --wave-canopy-a: #c5decd;
+    --wave-canopy-b: #e6f1e9;
+    --wave-mid-a: #b4d5be;
+    --wave-mid-b: #82b895;
+    --wave-mid-c: #54966e;
+    --wave-ribbon-a: #9ac9aa;
+    --wave-ribbon-b: #6ea884;
+    --wave-ribbon-c: #4c8c66;
+    --wave-back-a: #78b38d;
+    --wave-back-b: #4e9168;
+    --wave-back-c: #316f4b;
+    --wave-front-a: #3b7f58;
+    --wave-front-b: #4f946c;
+    --wave-front-c: #286241;
+    --wave-crest-a: #98cfb0;
+    --wave-crest-b: #68aa83;
+    --wave-crest-c: #c6e4d1;
+}
+
+html.light .login-wave-wash-tl {
+    background: radial-gradient(
+        circle,
+        rgba(124, 184, 146, 0.22) 0%,
+        rgba(164, 208, 179, 0.08) 52%,
+        transparent 76%
+    );
+}
+
+html.light .login-wave-wash-mid {
+    background: radial-gradient(
+        circle,
+        rgba(98, 166, 124, 0.18) 0%,
+        rgba(146, 198, 164, 0.06) 54%,
+        transparent 76%
+    );
+}
+
+html.light .auth-login-card {
+    background-color: rgba(255, 254, 251, 0.93) !important;
+    border-color: rgba(255, 255, 255, 0.9) !important;
+    box-shadow:
+        0 24px 56px -18px rgba(20, 60, 38, 0.16),
+        0 8px 24px -10px rgba(16, 36, 25, 0.07),
+        inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
+}
+
+html.light .auth-submit-btn {
+    background: linear-gradient(135deg, #16603b 0%, #1d7648 54%, #248854 100%) !important;
+    color: #ffffff !important;
+    box-shadow:
+        0 12px 26px -8px rgba(22, 96, 59, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+html.light .auth-submit-btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, #1a6e44 0%, #228752 54%, #2b9860 100%) !important;
 }
 
 /* Desktop sidebar hover-overlay elevation shadow (shows it clearly floating on top of page content) */

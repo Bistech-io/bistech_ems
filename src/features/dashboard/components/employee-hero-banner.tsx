@@ -73,7 +73,15 @@ export function EmployeeHeroBanner({
           </div>
 
           {isCheckedIn ? (
-            <div className="inline-flex items-center justify-center gap-2 rounded-full border border-[#4CAF7D]/40 bg-[#1F5C3A]/50 px-5 py-2.5 text-xs font-semibold text-[#4CAF7D]">
+            <div
+              className={`inline-flex items-center justify-center gap-2 rounded-full border px-5 py-2.5 text-xs font-semibold ${
+                todayAttendance.status === 'late'
+                  ? 'border-[var(--attendance-late)]/35 bg-[var(--attendance-late-bg)] text-[var(--attendance-late)]'
+                  : todayAttendance.status === 'first_day'
+                    ? 'border-[var(--attendance-first-day)]/35 bg-[var(--attendance-first-day-bg)] text-[var(--attendance-first-day)]'
+                    : 'border-[var(--attendance-present)]/35 bg-[var(--attendance-present-bg)] text-[var(--attendance-present)]'
+              }`}
+            >
               <CheckCircle2 className="h-4 w-4" />
               <span>Attendance Recorded</span>
             </div>
