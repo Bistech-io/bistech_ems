@@ -738,10 +738,10 @@ export function AttendanceDashboard() {
                       className={cn(
                         'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-medium',
                         todayRecord.status === 'late'
-                          ? 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[#F59E0B]'
+                          ? 'border-[var(--attendance-late)]/35 bg-[var(--attendance-late-bg)] text-[var(--attendance-late)]'
                           : todayRecord.status === 'first_day'
-                            ? 'border-[#A855F7]/40 bg-[#A855F7]/15 text-[#C084FC]'
-                            : 'border-[#2E8B57]/40 bg-[#1F5C3A]/40 text-[#4CAF7D]',
+                            ? 'border-[var(--attendance-first-day)]/35 bg-[var(--attendance-first-day-bg)] text-[var(--attendance-first-day)]'
+                            : 'border-[var(--attendance-present)]/35 bg-[var(--attendance-present-bg)] text-[var(--attendance-present)]',
                       )}
                     >
                       <CheckCircle2 className="h-3.5 w-3.5" />
@@ -877,7 +877,7 @@ export function AttendanceDashboard() {
             <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-[#A3B3AC]">Present</span>
-                <CalendarCheck className="h-4 w-4 text-[#4CAF7D]" />
+                <CalendarCheck className="h-4 w-4 text-[var(--attendance-present)]" />
               </div>
               <p className="mt-2 min-h-[32px] font-heading text-2xl font-bold text-[#F0F5F2]">
                 {isWaitingForData ? (
@@ -891,7 +891,7 @@ export function AttendanceDashboard() {
             <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-[#A3B3AC]">Late</span>
-                <Clock className="h-4 w-4 text-[#F59E0B]" />
+                <Clock className="h-4 w-4 text-[var(--attendance-late)]" />
               </div>
               <p className="mt-2 min-h-[32px] font-heading text-2xl font-bold text-[#F0F5F2]">
                 {isWaitingForData ? (
@@ -905,7 +905,7 @@ export function AttendanceDashboard() {
             <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4">
               <div className="flex items-center justify-between">
                 <span className="text-xs text-[#A3B3AC]">Absent</span>
-                <AlertCircle className="h-4 w-4 text-[#EF4444]" />
+                <AlertCircle className="h-4 w-4 text-[var(--attendance-absent)]" />
               </div>
               <p className="mt-2 min-h-[32px] font-heading text-2xl font-bold text-[#F0F5F2]">
                 {isWaitingForData ? (
@@ -980,13 +980,13 @@ export function AttendanceDashboard() {
                       className={cn(
                         'inline-flex items-center rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium capitalize',
                         log.status === 'present' &&
-                          'border-[#2E8B57]/40 bg-[#1F5C3A]/40 text-[#4CAF7D]',
+                          'border-[var(--attendance-present)]/35 bg-[var(--attendance-present-bg)] text-[var(--attendance-present)]',
                         log.status === 'late' &&
-                          'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[#F59E0B]',
+                          'border-[var(--attendance-late)]/35 bg-[var(--attendance-late-bg)] text-[var(--attendance-late)]',
                         log.status === 'first_day' &&
-                          'border-[#A855F7]/40 bg-[#A855F7]/15 text-[#C084FC]',
+                          'border-[var(--attendance-first-day)]/35 bg-[var(--attendance-first-day-bg)] text-[var(--attendance-first-day)]',
                         log.status === 'absent' &&
-                          'border-[#EF4444]/40 bg-[#EF4444]/15 text-[#EF4444]',
+                          'border-[var(--attendance-absent)]/35 bg-[var(--attendance-absent-bg)] text-[var(--attendance-absent)]',
                       )}
                     >
                       {log.status === 'first_day' ? 'First Day' : log.status}

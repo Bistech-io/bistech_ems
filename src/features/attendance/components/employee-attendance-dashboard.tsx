@@ -121,6 +121,7 @@ function formatWorkedDuration(totalMinutes: number | null | undefined): string |
 const MOBILE_STATUS_SHORT: Record<string, string> = {
   present: 'P',
   late: 'L',
+  first_day: '1st',
   absent: 'A',
   holiday: 'H',
   weekend: 'Off',
@@ -709,7 +710,7 @@ export function EmployeeAttendanceDashboard() {
               <div className="mt-5 grid grid-cols-2 gap-2.5 text-center sm:grid-cols-5">
                 <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3">
                   <span className="text-[12.5px] text-[#A3B3AC]">Attended</span>
-                  <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[#4CAF7D]">
+                  <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[var(--attendance-present)]">
                     {isLoadingDrawer ? (
                       <span className="mx-auto inline-block h-6 w-8 animate-pulse rounded bg-[#1A2420]" />
                     ) : (
@@ -719,7 +720,7 @@ export function EmployeeAttendanceDashboard() {
                 </div>
                 <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3">
                   <span className="text-[12.5px] text-[#A3B3AC]">Present</span>
-                  <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[#F0F5F2]">
+                  <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[var(--attendance-present)]">
                     {isLoadingDrawer ? (
                       <span className="mx-auto inline-block h-6 w-8 animate-pulse rounded bg-[#1A2420]" />
                     ) : (
@@ -729,7 +730,7 @@ export function EmployeeAttendanceDashboard() {
                 </div>
                 <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3">
                   <span className="text-[12.5px] text-[#A3B3AC]">Late</span>
-                  <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[#F59E0B]">
+                  <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[var(--attendance-late)]">
                     {isLoadingDrawer ? (
                       <span className="mx-auto inline-block h-6 w-8 animate-pulse rounded bg-[#1A2420]" />
                     ) : (
@@ -739,7 +740,7 @@ export function EmployeeAttendanceDashboard() {
                 </div>
                 <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3">
                   <span className="text-[12.5px] text-[#A3B3AC]">Absent</span>
-                  <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[#EF4444]">
+                  <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[var(--attendance-absent)]">
                     {isLoadingDrawer ? (
                       <span className="mx-auto inline-block h-6 w-8 animate-pulse rounded bg-[#1A2420]" />
                     ) : (
