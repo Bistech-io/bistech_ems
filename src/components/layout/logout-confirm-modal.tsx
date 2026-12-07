@@ -113,31 +113,50 @@ export function LogoutConfirmModal({
                   : "You'll need to sign in again to access your workspace on this device."}
               </p>
 
-              <div className="mt-6 grid w-full grid-cols-2 gap-2.5">
-                <button
-                  type="button"
-                  disabled={isPending}
-                  onClick={onCancel}
-                  className="inline-flex h-10 items-center justify-center rounded-2xl border border-[#23302B] bg-[#1A2420] px-4 text-sm font-medium text-[#F0F5F2] transition-colors hover:border-[#34463F] hover:bg-[#22302A] disabled:opacity-50"
+              <div className="mt-6 flex w-full items-center">
+                <motion.div
+                  initial={false}
+                  animate={{
+                    flexGrow: isPending ? 0 : 1,
+                    marginRight: isPending ? 0 : 10,
+                    opacity: isPending ? 0 : 1,
+                    scale: isPending ? 0.92 : 1,
+                  }}
+                  transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+                  aria-hidden={isPending}
+                  className="min-w-0 basis-0 overflow-hidden"
                 >
-                  Cancel
-                </button>
+                  <button
+                    type="button"
+                    disabled={isPending}
+                    tabIndex={isPending ? -1 : 0}
+                    onClick={onCancel}
+                    className="inline-flex h-10 w-full items-center justify-center whitespace-nowrap rounded-2xl border border-[#23302B] bg-[#1A2420] px-4 text-sm font-medium text-[#F0F5F2] transition-colors hover:border-[#34463F] hover:bg-[#22302A] disabled:pointer-events-none"
+                  >
+                    Cancel
+                  </button>
+                </motion.div>
 
-                <button
+                <motion.button
                   type="button"
                   disabled={isPending}
                   onClick={onConfirm}
-                  className="inline-flex h-10 items-center justify-center gap-2 rounded-2xl bg-[#EF4444] px-4 text-sm font-semibold text-white shadow-[0_6px_18px_-4px_rgba(239,68,68,0.5)] transition-colors hover:bg-[#DC2626] disabled:opacity-60"
+                  initial={false}
+                  animate={{
+                    height: isPending ? 44 : 40,
+                  }}
+                  transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
+                  className="inline-flex min-w-0 flex-1 basis-0 items-center justify-center gap-2 overflow-hidden whitespace-nowrap rounded-2xl bg-[#EF4444] px-4 text-sm font-semibold text-white shadow-[0_6px_18px_-4px_rgba(239,68,68,0.5)] transition-colors hover:bg-[#DC2626] disabled:cursor-wait disabled:opacity-90"
                 >
                   {isPending ? (
                     <>
-                      <Loader2 className="h-4 w-4 animate-spin" />
+                      <Loader2 className="h-4 w-4 shrink-0 animate-spin" />
                       <span>Signing out...</span>
                     </>
                   ) : (
                     <span>Sign Out</span>
                   )}
-                </button>
+                </motion.button>
               </div>
             </div>
           </motion.div>
