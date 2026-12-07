@@ -453,11 +453,8 @@ html.light select option {
 html:has(.login-wave-stage),
 body:has(.login-wave-stage) {
     height: auto !important;
-    min-height: 100vh !important;
+    min-height: 100dvh !important;
     min-height: 100lvh !important;
-    min-height: calc(
-        100% + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)
-    ) !important;
     background-color: #0e3422 !important;
 }
 
@@ -468,24 +465,24 @@ html.light body:has(.login-wave-stage) {
 
 .login-wave-stage {
     position: fixed;
-    top: calc(-1 * env(safe-area-inset-top, 0px) - 40px);
+    top: calc(-1 * env(safe-area-inset-top, 0px));
+    right: 0;
+    bottom: calc(-1 * env(safe-area-inset-bottom, 0px));
     left: 0;
     width: 100vw;
-    height: calc(100vh + 160px);
-    height: calc(
-        100lvh + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px) + 160px
-    );
+    min-height: 100dvh;
+    min-height: 100lvh;
     overflow: hidden;
 }
 
 .login-wave-plane {
     position: absolute;
     top: -8%;
-    left: -12%;
     right: -12%;
-    bottom: -14%;
+    bottom: -12%;
+    left: -12%;
     width: 124%;
-    height: 122%;
+    height: 120%;
     will-change: transform;
     backface-visibility: hidden;
     transform: translate3d(0, 0, 0);
