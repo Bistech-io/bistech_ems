@@ -6,7 +6,7 @@ interface StatCardProps {
   value: string | number;
   unit?: string;
   icon: ReactNode;
-  iconTone?: 'primary' | 'success' | 'warning' | 'info' | 'purple';
+  iconTone?: 'primary' | 'success' | 'warning' | 'danger' | 'info' | 'purple';
   badgeText?: string;
   badgeTone?: 'primary' | 'success' | 'warning' | 'danger' | 'neutral' | 'purple';
   footerText?: string;
@@ -15,19 +15,28 @@ interface StatCardProps {
 
 const ICON_TONE_CLASSES: Record<NonNullable<StatCardProps['iconTone']>, string> = {
   primary: 'bg-[#1F5C3A]/40 text-[#4CAF7D] border border-[#2E8B57]/30',
-  success: 'bg-[#1F5C3A]/45 text-[#4CAF7D] border border-[#4CAF7D]/30',
-  warning: 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30',
+  success:
+    'bg-[var(--attendance-present-bg)] text-[var(--attendance-present)] border border-[var(--attendance-present)]/35',
+  warning:
+    'bg-[var(--attendance-late-bg)] text-[var(--attendance-late)] border border-[var(--attendance-late)]/35',
+  danger:
+    'bg-[var(--attendance-absent-bg)] text-[var(--attendance-absent)] border border-[var(--attendance-absent)]/35',
   info: 'bg-[#38BDF8]/15 text-[#38BDF8] border border-[#38BDF8]/30',
-  purple: 'bg-[#A855F7]/15 text-[#C084FC] border border-[#A855F7]/30',
+  purple:
+    'bg-[var(--attendance-first-day-bg)] text-[var(--attendance-first-day)] border border-[var(--attendance-first-day)]/35',
 };
 
 const BADGE_TONE_CLASSES: Record<NonNullable<StatCardProps['badgeTone']>, string> = {
   primary: 'bg-[#1F5C3A]/50 text-[#4CAF7D] border border-[#2E8B57]/40',
-  success: 'bg-[#4CAF7D]/15 text-[#4CAF7D] border border-[#4CAF7D]/30',
-  warning: 'bg-[#F59E0B]/15 text-[#F59E0B] border border-[#F59E0B]/30',
-  danger: 'bg-[#EF4444]/15 text-[#EF4444] border border-[#EF4444]/30',
+  success:
+    'bg-[var(--attendance-present-bg)] text-[var(--attendance-present)] border border-[var(--attendance-present)]/35',
+  warning:
+    'bg-[var(--attendance-late-bg)] text-[var(--attendance-late)] border border-[var(--attendance-late)]/35',
+  danger:
+    'bg-[var(--attendance-absent-bg)] text-[var(--attendance-absent)] border border-[var(--attendance-absent)]/35',
   neutral: 'bg-[#1A2420] text-[#A3B3AC] border border-[#23302B]',
-  purple: 'bg-[#A855F7]/15 text-[#C084FC] border border-[#A855F7]/40',
+  purple:
+    'bg-[var(--attendance-first-day-bg)] text-[var(--attendance-first-day)] border border-[var(--attendance-first-day)]/35',
 };
 
 export function StatCard({

@@ -30,23 +30,27 @@ export const ATTENDANCE_STATUS_STYLE: Record<
   { dot: string; badge: string; label: string }
 > = {
   present: {
-    dot: 'bg-[#4CAF7D]',
-    badge: 'border-[#2E8B57]/40 bg-[#1F5C3A]/40 text-[#4CAF7D]',
+    dot: 'bg-[var(--attendance-present)]',
+    badge:
+      'border-[var(--attendance-present)]/35 bg-[var(--attendance-present-bg)] text-[var(--attendance-present)]',
     label: 'Present',
   },
   late: {
-    dot: 'bg-[#F59E0B]',
-    badge: 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[#F59E0B]',
+    dot: 'bg-[var(--attendance-late)]',
+    badge:
+      'border-[var(--attendance-late)]/35 bg-[var(--attendance-late-bg)] text-[var(--attendance-late)]',
     label: 'Late',
   },
   first_day: {
-    dot: 'bg-[#A855F7]',
-    badge: 'border-[#A855F7]/40 bg-[#A855F7]/15 text-[#C084FC]',
+    dot: 'bg-[var(--attendance-first-day)]',
+    badge:
+      'border-[var(--attendance-first-day)]/35 bg-[var(--attendance-first-day-bg)] text-[var(--attendance-first-day)]',
     label: 'First Day',
   },
   absent: {
-    dot: 'bg-[#EF4444]',
-    badge: 'border-[#EF4444]/40 bg-[#EF4444]/15 text-[#EF4444]',
+    dot: 'bg-[var(--attendance-absent)]',
+    badge:
+      'border-[var(--attendance-absent)]/35 bg-[var(--attendance-absent-bg)] text-[var(--attendance-absent)]',
     label: 'Absent',
   },
   holiday: {
@@ -55,8 +59,9 @@ export const ATTENDANCE_STATUS_STYLE: Record<
     label: 'Holiday',
   },
   weekend: {
-    dot: 'bg-[#6E8078]/40',
-    badge: 'border-[#23302B] bg-[#1A2420] text-[#A3B3AC]',
+    dot: 'bg-[var(--attendance-weekend)]',
+    badge:
+      'border-[var(--attendance-weekend)]/35 bg-[var(--attendance-weekend-bg)] text-[var(--attendance-weekend)]',
     label: 'Weekend',
   },
   pending: {
@@ -311,10 +316,10 @@ export function AttendanceCalendar({
                         className={cn(
                           'font-mono font-semibold',
                           rec.status === 'late'
-                            ? 'text-[#F59E0B]'
+                            ? 'text-[var(--attendance-late)]'
                             : rec.status === 'first_day'
-                              ? 'text-[#C084FC]'
-                              : 'text-[#4CAF7D]',
+                              ? 'text-[var(--attendance-first-day)]'
+                              : 'text-[var(--attendance-present)]',
                         )}
                       >
                         {rec.checkInTime ?? '—'}
@@ -410,9 +415,11 @@ export function AttendanceCalendar({
                       ? 'border-[#4CAF7D] bg-[#1F5C3A]/45 text-[#F0F5F2]'
                       : isToday
                         ? 'border-[#2E8B57]/70 bg-[#1A2420] text-[#F0F5F2]'
-                        : status === 'weekend' || status === 'future' || status === 'empty'
-                          ? 'border-transparent bg-[#0B0F0E]/50 text-[#6E8078] hover:border-[#23302B] hover:text-[#A3B3AC]'
-                          : 'border-[#23302B]/70 bg-[#0B0F0E]/85 text-[#F0F5F2] hover:border-[#2E8B57]/60 hover:bg-[#1A2420]',
+                        : status === 'weekend'
+                          ? 'border-[var(--attendance-weekend)]/25 bg-[var(--attendance-weekend-bg)]/55 text-[var(--attendance-weekend)] hover:border-[var(--attendance-weekend)]/45'
+                          : status === 'future' || status === 'empty'
+                            ? 'border-transparent bg-[#0B0F0E]/50 text-[#6E8078] hover:border-[#23302B] hover:text-[#A3B3AC]'
+                            : 'border-[#23302B]/70 bg-[#0B0F0E]/85 text-[#F0F5F2] hover:border-[#2E8B57]/60 hover:bg-[#1A2420]',
                   )}
                 >
                   {/* Day Number & Status Dot */}
@@ -438,10 +445,10 @@ export function AttendanceCalendar({
                         className={cn(
                           'truncate font-mono text-[10.5px] font-semibold leading-none',
                           status === 'late'
-                            ? 'text-[#F59E0B]'
+                            ? 'text-[var(--attendance-late)]'
                             : status === 'first_day'
-                              ? 'text-[#C084FC]'
-                              : 'text-[#4CAF7D]',
+                              ? 'text-[var(--attendance-first-day)]'
+                              : 'text-[var(--attendance-present)]',
                         )}
                       >
                         {formatCompactWorked(record?.workedMinutes) ??
@@ -452,11 +459,15 @@ export function AttendanceCalendar({
                               : 'In')}
                       </span>
                     ) : status === 'absent' ? (
-                      <span className="text-[10.5px] font-semibold text-[#EF4444]">Abs</span>
+                      <span className="text-[10.5px] font-semibold text-[var(--attendance-absent)]">
+                        Abs
+                      </span>
                     ) : status === 'holiday' ? (
                       <span className="text-[10.5px] font-medium text-[#38BDF8]">Hol</span>
                     ) : status === 'weekend' ? (
-                      <span className="text-[10.5px] text-[#6E8078]">Off</span>
+                      <span className="text-[10.5px] font-medium text-[var(--attendance-weekend)]">
+                        Off
+                      </span>
                     ) : null}
                   </div>
 
@@ -470,10 +481,10 @@ export function AttendanceCalendar({
                             className={cn(
                               'truncate font-mono font-semibold',
                               status === 'late'
-                                ? 'text-[#F59E0B]'
+                                ? 'text-[var(--attendance-late)]'
                                 : status === 'first_day'
-                                  ? 'text-[#C084FC]'
-                                  : 'text-[#4CAF7D]',
+                                  ? 'text-[var(--attendance-first-day)]'
+                                  : 'text-[var(--attendance-present)]',
                             )}
                           >
                             {checkInLabel}
@@ -493,7 +504,7 @@ export function AttendanceCalendar({
                         </div>
                       </div>
                     ) : status === 'absent' ? (
-                      <span className="mt-auto block text-[11.5px] font-semibold tracking-wide text-[#EF4444]">
+                      <span className="mt-auto block text-[11.5px] font-semibold tracking-wide text-[var(--attendance-absent)]">
                         Absent
                       </span>
                     ) : status === 'holiday' ? (
@@ -501,7 +512,7 @@ export function AttendanceCalendar({
                         Holiday
                       </span>
                     ) : status === 'weekend' ? (
-                      <span className="mt-auto block text-[11.5px] font-medium text-[#6E8078]">
+                      <span className="mt-auto block text-[11.5px] font-medium text-[var(--attendance-weekend)]">
                         Off
                       </span>
                     ) : status === 'pending' ? (
@@ -529,9 +540,11 @@ export function AttendanceCalendar({
                     ? 'border-[#4CAF7D] bg-[#1F5C3A]/45 text-[#F0F5F2]'
                     : isToday
                       ? 'border-[#2E8B57]/70 bg-[#1A2420] text-[#F0F5F2]'
-                      : status === 'weekend' || status === 'future' || status === 'empty'
-                        ? 'border-transparent bg-[#0B0F0E]/50 text-[#6E8078] hover:border-[#23302B] hover:text-[#A3B3AC]'
-                        : 'border-[#23302B]/70 bg-[#0B0F0E]/85 text-[#F0F5F2] hover:border-[#2E8B57]/60 hover:bg-[#1A2420]',
+                      : status === 'weekend'
+                        ? 'border-[var(--attendance-weekend)]/25 bg-[var(--attendance-weekend-bg)]/55 text-[var(--attendance-weekend)] hover:border-[var(--attendance-weekend)]/45'
+                        : status === 'future' || status === 'empty'
+                          ? 'border-transparent bg-[#0B0F0E]/50 text-[#6E8078] hover:border-[#23302B] hover:text-[#A3B3AC]'
+                          : 'border-[#23302B]/70 bg-[#0B0F0E]/85 text-[#F0F5F2] hover:border-[#2E8B57]/60 hover:bg-[#1A2420]',
                 )}
               >
                 <span>{cell.day}</span>
@@ -545,23 +558,23 @@ export function AttendanceCalendar({
       {/* Legend */}
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-[#23302B]/80 pt-3 text-[12.5px] text-[#A3B3AC] sm:mt-5 sm:pt-3.5">
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#A855F7]" />
+          <span className="h-2 w-2 rounded-full bg-[var(--attendance-first-day)]" />
           First Day
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#4CAF7D]" />
+          <span className="h-2 w-2 rounded-full bg-[var(--attendance-present)]" />
           Present
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#F59E0B]" />
+          <span className="h-2 w-2 rounded-full bg-[var(--attendance-late)]" />
           Late
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#EF4444]" />
+          <span className="h-2 w-2 rounded-full bg-[var(--attendance-absent)]" />
           Absent
         </span>
         <span className="inline-flex items-center gap-1.5">
-          <span className="h-2 w-2 rounded-full bg-[#6E8078]/60" />
+          <span className="h-2 w-2 rounded-full bg-[var(--attendance-weekend)]" />
           Weekend
         </span>
       </div>

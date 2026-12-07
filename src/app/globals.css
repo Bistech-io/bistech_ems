@@ -57,6 +57,37 @@
     --color-warning: #f59e0b;
     --color-danger: #ef4444;
     --color-info: #38bdf8;
+
+    /* Attendance semantic colors */
+    /* First Day — Purple */
+    --attendance-first-day: #B69CFF;
+    --attendance-first-day-light: #D0BFFF;
+    --attendance-first-day-dark: #5833A0;
+    --attendance-first-day-bg: #2A2140;
+
+    /* Present — Green */
+    --attendance-present: #20D98A;
+    --attendance-present-light: #72F0B5;
+    --attendance-present-dark: #075C3D;
+    --attendance-present-bg: #123729;
+
+    /* Late — Amber */
+    --attendance-late: #FFC247;
+    --attendance-late-light: #FFD782;
+    --attendance-late-dark: #805000;
+    --attendance-late-bg: #3B2C13;
+
+    /* Absent — Red */
+    --attendance-absent: #FF536B;
+    --attendance-absent-light: #FF9AA8;
+    --attendance-absent-dark: #99172D;
+    --attendance-absent-bg: #421C25;
+
+    /* Weekend — Blue */
+    --attendance-weekend: #42BFFF;
+    --attendance-weekend-light: #91D9FF;
+    --attendance-weekend-dark: #005080;
+    --attendance-weekend-bg: #142F40;
 }
 
 html.light {
@@ -83,6 +114,32 @@ html.light {
     --color-warning: #b86e0b;
     --color-danger: #c03939;
     --color-info: #1f7499;
+
+    /* Attendance semantic colors */
+    --attendance-first-day: #7041C6;
+    --attendance-first-day-light: #B69CFF;
+    --attendance-first-day-dark: #5833A0;
+    --attendance-first-day-bg: #F0EAFE;
+
+    --attendance-present: #087A50;
+    --attendance-present-light: #20D98A;
+    --attendance-present-dark: #075C3D;
+    --attendance-present-bg: #E3F7ED;
+
+    --attendance-late: #A85C00;
+    --attendance-late-light: #FFC247;
+    --attendance-late-dark: #805000;
+    --attendance-late-bg: #FFF3D9;
+
+    --attendance-absent: #C51F3A;
+    --attendance-absent-light: #FF536B;
+    --attendance-absent-dark: #99172D;
+    --attendance-absent-bg: #FDE8EB;
+
+    --attendance-weekend: #006DAA;
+    --attendance-weekend-light: #42BFFF;
+    --attendance-weekend-dark: #005080;
+    --attendance-weekend-bg: #E3F4FC;
 }
 
 @theme inline {

@@ -63,23 +63,23 @@ export function AttendanceChartCard({
 
       <div className="flex flex-wrap items-center gap-4 text-xs text-[#A3B3AC]">
         <div className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#4CAF7D]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[var(--attendance-present)]" />
           <span>On-time</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#A855F7]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[var(--attendance-first-day)]" />
           <span>First Day</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#F59E0B]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[var(--attendance-late)]" />
           <span>Late</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#EF4444]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[var(--attendance-absent)]" />
           <span>Absent</span>
         </div>
         <div className="flex items-center gap-1.5">
-          <span className="h-2.5 w-2.5 rounded-full bg-[#23302B]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-[var(--attendance-weekend)]" />
           <span>Weekend / Off</span>
         </div>
       </div>
@@ -96,14 +96,14 @@ export function AttendanceChartCard({
           {points.map((point) => {
             const barColor =
               point.status === 'present'
-                ? 'bg-gradient-to-t from-[#1F5C3A] via-[#2E8B57] to-[#4CAF7D]'
+                ? 'bg-gradient-to-t from-[var(--attendance-present-dark)] via-[var(--attendance-present)] to-[var(--attendance-present-light)]'
                 : point.status === 'first_day'
-                  ? 'bg-gradient-to-t from-[#7E22CE] to-[#A855F7]'
+                  ? 'bg-gradient-to-t from-[var(--attendance-first-day-dark)] via-[var(--attendance-first-day)] to-[var(--attendance-first-day-light)]'
                   : point.status === 'late'
-                    ? 'bg-gradient-to-t from-[#B45309] to-[#F59E0B]'
+                    ? 'bg-gradient-to-t from-[var(--attendance-late-dark)] via-[var(--attendance-late)] to-[var(--attendance-late-light)]'
                     : point.status === 'absent'
-                      ? 'bg-gradient-to-t from-[#991B1B] to-[#EF4444]'
-                      : 'border border-[#23302B] bg-[#1A2420]';
+                      ? 'bg-gradient-to-t from-[var(--attendance-absent-dark)] via-[var(--attendance-absent)] to-[var(--attendance-absent-light)]'
+                      : 'border border-[var(--attendance-weekend)]/35 bg-[var(--attendance-weekend-bg)]';
 
             return (
               <div
@@ -145,7 +145,7 @@ export function AttendanceChartCard({
       <div className="grid grid-cols-3 gap-3 pt-1">
         <div className="rounded-2xl border border-[#23302B] bg-[#1A2420]/60 px-4 py-3">
           <div className="text-[12.5px] font-medium text-[#A3B3AC]">Present Days</div>
-          <div className="mt-0.5 font-heading text-lg font-bold text-[#4CAF7D]">
+          <div className="mt-0.5 font-heading text-lg font-bold text-[var(--attendance-present)]">
             {monthlySummary.presentDays}
             <span className="ml-1 text-xs font-normal text-[#6E8078]">
               / {monthlySummary.expectedWorkingDays}
@@ -154,13 +154,13 @@ export function AttendanceChartCard({
         </div>
         <div className="rounded-2xl border border-[#23302B] bg-[#1A2420]/60 px-4 py-3">
           <div className="text-[12.5px] font-medium text-[#A3B3AC]">Late Check-Ins</div>
-          <div className="mt-0.5 font-heading text-lg font-bold text-[#F59E0B]">
+          <div className="mt-0.5 font-heading text-lg font-bold text-[var(--attendance-late)]">
             {monthlySummary.lateDays}
           </div>
         </div>
         <div className="rounded-2xl border border-[#23302B] bg-[#1A2420]/60 px-4 py-3">
           <div className="text-[12.5px] font-medium text-[#A3B3AC]">Absent Days</div>
-          <div className="mt-0.5 font-heading text-lg font-bold text-[#F0F5F2]">
+          <div className="mt-0.5 font-heading text-lg font-bold text-[var(--attendance-absent)]">
             {monthlySummary.absentDays}
           </div>
         </div>

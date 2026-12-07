@@ -72,9 +72,11 @@ export function EmployeeKpiGrid({
             ? 'warning'
             : todayAttendance.status === 'first_day'
               ? 'purple'
-              : todayAttendance.status === 'present'
-                ? 'success'
-                : 'primary'
+              : todayAttendance.status === 'absent'
+                ? 'danger'
+                : todayAttendance.status === 'present'
+                  ? 'success'
+                  : 'primary'
         }
         badgeText={todayBadgeText}
         badgeTone={todayBadgeTone}
