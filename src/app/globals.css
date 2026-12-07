@@ -362,38 +362,37 @@ html.light select option {
     color: #272521 !important;
 }
 
-/* Auth MacBook-Style Rich Silk Wave Wallpaper & Floating Card (Dark + Light, Mobile + Desktop) */
+/* Auth MacBook-Style Smooth Dimmed Silk Wave Wallpaper & Floating Card (Dark + Light, Mobile + Desktop) */
 .auth-shell-bg {
     background: radial-gradient(
         120% 95% at 15% 10%,
-        #0c2218 0%,
-        #07120d 48%,
-        #040806 100%
+        #0a1a13 0%,
+        #060e0a 50%,
+        #040706 100%
     );
-    --wave-shadow: #020805;
-    --wave-top-a: #124d30;
-    --wave-top-b: #0b3320;
-    --wave-top-c: #071b12;
-    --wave-mid-a: #1a6d43;
-    --wave-mid-b: #0f4f30;
-    --wave-mid-c: #0a3621;
-    --wave-back-a: #15663e;
-    --wave-back-b: #248f5a;
-    --wave-back-c: #0e4a2d;
-    --wave-front-a: #0a3821;
-    --wave-front-b: #1c7c4c;
-    --wave-front-c: #32ab6e;
-    --wave-crest-a: #34d399;
-    --wave-crest-b: #4ade80;
-    --wave-crest-c: #86efac;
-    --wave-rim: #a7f3d0;
+    --wave-shadow: #020705;
+    --wave-top-a: #0f3b25;
+    --wave-top-b: #0a2819;
+    --wave-top-c: #06140d;
+    --wave-mid-a: #134f31;
+    --wave-mid-b: #0d3a24;
+    --wave-mid-c: #082718;
+    --wave-back-a: #10492d;
+    --wave-back-b: #196640;
+    --wave-back-c: #0b3621;
+    --wave-front-a: #092c1b;
+    --wave-front-b: #145937;
+    --wave-front-c: #217a4d;
+    --wave-crest-a: #268c59;
+    --wave-crest-b: #34a86e;
+    --wave-crest-c: #58c990;
 }
 
 .login-wave-wash-tl {
     background: radial-gradient(
         circle,
-        rgba(52, 211, 153, 0.22) 0%,
-        rgba(30, 122, 75, 0.08) 54%,
+        rgba(46, 168, 108, 0.14) 0%,
+        rgba(24, 96, 60, 0.05) 54%,
         transparent 76%
     );
 }
@@ -401,10 +400,123 @@ html.light select option {
 .login-wave-wash-mid {
     background: radial-gradient(
         circle,
-        rgba(46, 168, 108, 0.24) 0%,
-        rgba(16, 85, 50, 0.08) 54%,
+        rgba(38, 140, 89, 0.15) 0%,
+        rgba(16, 74, 45, 0.05) 54%,
         transparent 76%
     );
+}
+
+/* Ultra-slow, velvety GPU-composited wave motion */
+@keyframes login-wave-drift-1 {
+    0% {
+        transform: translate3d(-26px, -10px, 0) scale(1.02);
+    }
+    50% {
+        transform: translate3d(24px, 12px, 0) scale(1.04);
+    }
+    100% {
+        transform: translate3d(-14px, 6px, 0) scale(1.02);
+    }
+}
+
+@keyframes login-wave-drift-2 {
+    0% {
+        transform: translate3d(30px, 10px, 0) scale(1.03);
+    }
+    50% {
+        transform: translate3d(-32px, -14px, 0) scale(1.01);
+    }
+    100% {
+        transform: translate3d(18px, 14px, 0) scale(1.03);
+    }
+}
+
+@keyframes login-wave-drift-3 {
+    0% {
+        transform: translate3d(-36px, 12px, 0);
+    }
+    50% {
+        transform: translate3d(34px, -10px, 0);
+    }
+    100% {
+        transform: translate3d(-20px, 8px, 0);
+    }
+}
+
+@keyframes login-wave-drift-4 {
+    0% {
+        transform: translate3d(28px, 14px, 0);
+    }
+    50% {
+        transform: translate3d(-34px, -8px, 0);
+    }
+    100% {
+        transform: translate3d(22px, 10px, 0);
+    }
+}
+
+@keyframes login-wave-drift-5 {
+    0% {
+        transform: translate3d(-22px, 8px, 0);
+    }
+    50% {
+        transform: translate3d(28px, -12px, 0);
+    }
+    100% {
+        transform: translate3d(-16px, 10px, 0);
+    }
+}
+
+.login-wave-layer-1 {
+    transform-origin: center;
+    will-change: transform;
+    animation: login-wave-drift-1 38s ease-in-out infinite alternate;
+}
+
+.login-wave-layer-2 {
+    transform-origin: center;
+    will-change: transform;
+    animation: login-wave-drift-2 32s ease-in-out infinite alternate;
+}
+
+.login-wave-layer-3 {
+    transform-origin: center;
+    will-change: transform;
+    animation: login-wave-drift-3 28s ease-in-out infinite alternate;
+}
+
+.login-wave-layer-4 {
+    transform-origin: center;
+    will-change: transform;
+    animation: login-wave-drift-4 24s ease-in-out infinite alternate;
+}
+
+.login-wave-layer-5 {
+    transform-origin: center;
+    will-change: transform;
+    animation: login-wave-drift-5 34s ease-in-out infinite alternate;
+}
+
+.login-wave-drift-slow {
+    will-change: transform;
+    animation: login-wave-drift-1 42s ease-in-out infinite alternate;
+}
+
+.login-wave-drift-reverse {
+    will-change: transform;
+    animation: login-wave-drift-2 36s ease-in-out infinite alternate-reverse;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .login-wave-layer-1,
+    .login-wave-layer-2,
+    .login-wave-layer-3,
+    .login-wave-layer-4,
+    .login-wave-layer-5,
+    .login-wave-drift-slow,
+    .login-wave-drift-reverse {
+        animation: none !important;
+    }
 }
 
 .auth-submit-btn {
@@ -425,34 +537,33 @@ html.light select option {
 html.light .auth-shell-bg {
     background: linear-gradient(
         160deg,
-        #f2f8f3 0%,
-        #faf9f4 45%,
-        #e4f1e8 100%
+        #f5f7f2 0%,
+        #faf9f4 48%,
+        #ecf2eb 100%
     ) !important;
-    --wave-shadow: #0d4a2b;
-    --wave-top-a: #bfe8ce;
-    --wave-top-b: #d7f2e0;
-    --wave-top-c: #f4faf5;
-    --wave-mid-a: #8fd7ae;
-    --wave-mid-b: #4fb47e;
-    --wave-mid-c: #258453;
-    --wave-back-a: #3ba36d;
-    --wave-back-b: #1f7d4d;
-    --wave-back-c: #135a36;
-    --wave-front-a: #16683e;
-    --wave-front-b: #248a56;
-    --wave-front-c: #0d4b2c;
-    --wave-crest-a: #6ee7b7;
-    --wave-crest-b: #34b574;
-    --wave-crest-c: #a7f3d0;
-    --wave-rim: #ffffff;
+    --wave-shadow: #17462d;
+    --wave-top-a: #cde2d3;
+    --wave-top-b: #dfece2;
+    --wave-top-c: #f6f8f4;
+    --wave-mid-a: #b4d5be;
+    --wave-mid-b: #82b895;
+    --wave-mid-c: #54966e;
+    --wave-back-a: #78b38d;
+    --wave-back-b: #4e9168;
+    --wave-back-c: #316f4b;
+    --wave-front-a: #3b7f58;
+    --wave-front-b: #4f946c;
+    --wave-front-c: #286241;
+    --wave-crest-a: #98cfb0;
+    --wave-crest-b: #68aa83;
+    --wave-crest-c: #c6e4d1;
 }
 
 html.light .login-wave-wash-tl {
     background: radial-gradient(
         circle,
-        rgba(86, 196, 138, 0.34) 0%,
-        rgba(143, 215, 174, 0.14) 52%,
+        rgba(124, 184, 146, 0.22) 0%,
+        rgba(164, 208, 179, 0.08) 52%,
         transparent 76%
     );
 }
@@ -460,18 +571,18 @@ html.light .login-wave-wash-tl {
 html.light .login-wave-wash-mid {
     background: radial-gradient(
         circle,
-        rgba(56, 176, 114, 0.28) 0%,
-        rgba(120, 206, 158, 0.1) 54%,
+        rgba(98, 166, 124, 0.18) 0%,
+        rgba(146, 198, 164, 0.06) 54%,
         transparent 76%
     );
 }
 
 html.light .auth-login-card {
-    background-color: rgba(255, 254, 251, 0.92) !important;
-    border-color: rgba(255, 255, 255, 0.88) !important;
+    background-color: rgba(255, 254, 251, 0.93) !important;
+    border-color: rgba(255, 255, 255, 0.9) !important;
     box-shadow:
-        0 26px 60px -16px rgba(13, 68, 40, 0.24),
-        0 8px 24px -10px rgba(16, 40, 28, 0.1),
+        0 24px 56px -18px rgba(20, 60, 38, 0.16),
+        0 8px 24px -10px rgba(16, 36, 25, 0.07),
         inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
 }
 
