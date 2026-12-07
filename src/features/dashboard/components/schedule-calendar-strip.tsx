@@ -56,16 +56,18 @@ export function ScheduleCalendarStrip({
           const isSelected = day.isoDate === selectedIso;
           const dotColor =
             day.attendanceStatus === 'present'
-              ? 'bg-[#4CAF7D]'
+              ? 'bg-[var(--attendance-present)]'
               : day.attendanceStatus === 'first_day'
-                ? 'bg-[#A855F7]'
+                ? 'bg-[var(--attendance-first-day)]'
                 : day.attendanceStatus === 'late'
-                  ? 'bg-[#F59E0B]'
+                  ? 'bg-[var(--attendance-late)]'
                   : day.attendanceStatus === 'absent'
-                    ? 'bg-[#EF4444]'
-                    : day.tasksDueCount > 0
-                      ? 'bg-[#38BDF8]'
-                      : null;
+                    ? 'bg-[var(--attendance-absent)]'
+                    : day.isWeekend
+                      ? 'bg-[var(--attendance-weekend)]'
+                      : day.tasksDueCount > 0
+                        ? 'bg-[#38BDF8]'
+                        : null;
 
           return (
             <button
@@ -75,9 +77,11 @@ export function ScheduleCalendarStrip({
               className={`flex cursor-pointer flex-col items-center rounded-2xl border px-1 py-2.5 text-center transition-all ${
                 isSelected
                   ? 'border-[#4CAF7D] bg-[#2E8B57] text-[#F0F5F2] shadow-sm'
-                  : day.isWeekend || day.isHoliday
-                    ? 'border-[#23302B] bg-[#0B0F0E]/60 text-[#6E8078] hover:border-[#2E8B57]/40'
-                    : 'border-[#23302B] bg-[#1A2420]/70 text-[#F0F5F2] hover:border-[#2E8B57]/50'
+                  : day.isWeekend
+                    ? 'border-[var(--attendance-weekend)]/30 bg-[var(--attendance-weekend-bg)]/60 text-[var(--attendance-weekend)] hover:border-[var(--attendance-weekend)]/50'
+                    : day.isHoliday
+                      ? 'border-[#23302B] bg-[#0B0F0E]/60 text-[#6E8078] hover:border-[#2E8B57]/40'
+                      : 'border-[#23302B] bg-[#1A2420]/70 text-[#F0F5F2] hover:border-[#2E8B57]/50'
               }`}
             >
               <span

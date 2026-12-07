@@ -24,6 +24,7 @@ import {
   fetchOrgAttendanceRange,
   fetchOrgFirstCheckInDates,
   fetchOrganizationSettings,
+  isOrgWeekendDateKey,
   type OrgAttendanceListItem,
 } from '../api';
 import type { AttendanceDayRecord, OrganizationShiftSettings } from '../types';
@@ -121,6 +122,7 @@ function formatWorkedDuration(totalMinutes: number | null | undefined): string |
 const MOBILE_STATUS_SHORT: Record<string, string> = {
   present: 'P',
   late: 'L',
+  first_day: '1st',
   absent: 'A',
   holiday: 'H',
   weekend: 'Off',
@@ -374,7 +376,6 @@ export function EmployeeAttendanceDashboard() {
     for (let day = 1; day <= daysInMonth; day += 1) {
       const d = new Date(drawerYear, drawerMonth, day);
       const key = formatDateKey(d);
-      const weekday = d.getDay();
       const rec = byDate.get(key);
 
       if (rec) {
@@ -400,7 +401,7 @@ export function EmployeeAttendanceDashboard() {
             isDerived: rec.isDerived,
           };
         }
-      } else if (weekday === 5 || weekday === 6) {
+      } else if (isOrgWeekendDateKey(key, shiftSettings)) {
         map[key] = { date: key, status: 'weekend' };
       } else if (key > todayKey) {
         map[key] = { date: key, status: 'future' };
@@ -418,7 +419,7 @@ export function EmployeeAttendanceDashboard() {
     drawerMonthRecords,
     todayKey,
     effectiveDrawerFirstCheckInDate,
-    shiftSettings?.timezone,
+    shiftSettings,
   ]);
 
   const drawerSummary = useMemo(() => {
@@ -574,15 +575,13 @@ export function EmployeeAttendanceDashboard() {
                         rec?.isDerived &&
                         rec.status === 'absent' &&
                         (!empFirstCheckIn || dayIso < empFirstCheckIn);
-                      const [y, m, d] = dayIso.split('-').map(Number);
-                      const weekday = new Date(y, (m || 1) - 1, d || 1).getDay();
                       const status = isPreFirstCheckInAbsent
                         ? dayIso === todayKey
                           ? 'pending'
                           : 'empty'
                         : rec
                           ? rec.status
-                          : weekday === 5 || weekday === 6
+                          : isOrgWeekendDateKey(dayIso, shiftSettings)
                             ? 'weekend'
                             : dayIso === todayKey
                               ? 'pending'
@@ -709,7 +708,7 @@ export function EmployeeAttendanceDashboard() {
               <div className="mt-5 grid grid-cols-2 gap-2.5 text-center sm:grid-cols-5">
                 <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3">
                   <span className="text-[12.5px] text-[#A3B3AC]">Attended</span>
-                  <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[#4CAF7D]">
+                  <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[var(--attendance-present)]">
                     {isLoadingDrawer ? (
                       <span className="mx-auto inline-block h-6 w-8 animate-pulse rounded bg-[#1A2420]" />
                     ) : (
@@ -719,7 +718,7 @@ export function EmployeeAttendanceDashboard() {
                 </div>
                 <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3">
                   <span className="text-[12.5px] text-[#A3B3AC]">Present</span>
-                  <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[#F0F5F2]">
+                  <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[var(--attendance-present)]">
                     {isLoadingDrawer ? (
                       <span className="mx-auto inline-block h-6 w-8 animate-pulse rounded bg-[#1A2420]" />
                     ) : (
@@ -729,7 +728,7 @@ export function EmployeeAttendanceDashboard() {
                 </div>
                 <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3">
                   <span className="text-[12.5px] text-[#A3B3AC]">Late</span>
-                  <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[#F59E0B]">
+                  <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[var(--attendance-late)]">
                     {isLoadingDrawer ? (
                       <span className="mx-auto inline-block h-6 w-8 animate-pulse rounded bg-[#1A2420]" />
                     ) : (
@@ -739,7 +738,7 @@ export function EmployeeAttendanceDashboard() {
                 </div>
                 <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3">
                   <span className="text-[12.5px] text-[#A3B3AC]">Absent</span>
-                  <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[#EF4444]">
+                  <p className="mt-1 min-h-[28px] font-heading text-xl font-bold text-[var(--attendance-absent)]">
                     {isLoadingDrawer ? (
                       <span className="mx-auto inline-block h-6 w-8 animate-pulse rounded bg-[#1A2420]" />
                     ) : (

@@ -3,29 +3,49 @@
 import { usePathname } from 'next/navigation';
 import { AuthThemeToggle } from './auth-theme-toggle';
 
-function resolveHeading(pathname: string | null): string {
+function resolveHeaderCopy(pathname: string | null): {
+  title: string;
+  subtitle: string;
+} {
   if (pathname?.startsWith('/forgot-password')) {
-    return 'Reset your password';
+    return {
+      title: 'Reset your password',
+      subtitle: 'Enter your details to receive a verification code',
+    };
   }
   if (pathname?.startsWith('/verify-otp')) {
-    return 'Enter verification code';
+    return {
+      title: 'Enter verification code',
+      subtitle: 'Check your email inbox for the 6-digit code',
+    };
   }
   if (pathname?.startsWith('/reset-password')) {
-    return 'Create a new password';
+    return {
+      title: 'Create a new password',
+      subtitle: 'Choose a strong password for your account',
+    };
   }
-  return 'Sign in to your account';
+  return {
+    title: 'Workspace Login',
+    subtitle: 'Sign in to your EMS workspace',
+  };
 }
 
 export function AuthCardHeader() {
   const pathname = usePathname();
-  const title = resolveHeading(pathname);
+  const { title, subtitle } = resolveHeaderCopy(pathname);
 
   return (
-    <div className="mb-6 flex items-center justify-between gap-3">
-      <h2 className="font-heading text-xl font-medium tracking-[-0.02em] text-[#D8E5DF] sm:text-2xl">
-        {title}
-      </h2>
-      <AuthThemeToggle />
+    <div className="mb-5">
+      <div className="flex items-center justify-between gap-3">
+        <h2 className="font-heading text-[24px] leading-tight font-bold tracking-[-0.025em] text-[#F0F5F2] sm:text-[26px]">
+          {title}
+        </h2>
+        <AuthThemeToggle />
+      </div>
+      <p className="mt-1.5 text-[13px] leading-snug text-[#A3B3AC]">
+        {subtitle}
+      </p>
     </div>
   );
 }
