@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   AlertTriangle,
@@ -9,6 +9,8 @@ import {
   Calendar,
   CheckCircle2,
   CheckSquare,
+  ChevronLeft,
+  ChevronRight,
   Clock,
   Layers,
   Plus,
@@ -224,6 +226,51 @@ export function TasksDashboard() {
     isSuperAdmin || isDeptHead || can(user, 'task.manage', 'department');
 
   const [activeTab, setActiveTab] = useState<TaskViewTab>('current');
+  const tabTrackRef = useRef<HTMLDivElement | null>(null);
+  const tabButtonRefs = useRef<Partial<Record<TaskViewTab, HTMLButtonElement | null>>>({});
+  const [tabScrollEdges, setTabScrollEdges] = useState<{ left: boolean; right: boolean }>({
+    left: false,
+    right: false,
+  });
+
+  const syncTabScrollEdges = useCallback(() => {
+    const el = tabTrackRef.current;
+    if (!el) return;
+    const maxScroll = el.scrollWidth - el.clientWidth;
+    const left = el.scrollLeft > 6;
+    const right = maxScroll > 6 && el.scrollLeft < maxScroll - 6;
+    setTabScrollEdges((prev) =>
+      prev.left === left && prev.right === right ? prev : { left, right },
+    );
+  }, []);
+
+  useEffect(() => {
+    const raf = window.requestAnimationFrame(() => syncTabScrollEdges());
+    window.addEventListener('resize', syncTabScrollEdges);
+    return () => {
+      window.cancelAnimationFrame(raf);
+      window.removeEventListener('resize', syncTabScrollEdges);
+    };
+  }, [syncTabScrollEdges, isSuperAdmin, isHrManager, isDeptHead, isStrictSuperAdmin]);
+
+  const handleSelectTab = useCallback((tabId: TaskViewTab) => {
+    setActiveTab(tabId);
+    const btn = tabButtonRefs.current[tabId];
+    if (btn && typeof btn.scrollIntoView === 'function') {
+      btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  }, []);
+
+  const nudgeTabScroll = useCallback((direction: 'left' | 'right') => {
+    const el = tabTrackRef.current;
+    if (!el) return;
+    const delta = Math.max(160, Math.round(el.clientWidth * 0.65));
+    if (typeof el.scrollBy === 'function') {
+      el.scrollBy({ left: direction === 'left' ? -delta : delta, behavior: 'smooth' });
+    } else {
+      el.scrollLeft += direction === 'left' ? -delta : delta;
+    }
+  }, []);
   const [allTasks, setAllTasks] = useState<TaskItem[]>([]);
   const [oldArchiveTasks, setOldArchiveTasks] = useState<TaskItem[]>([]);
   const [loadedArchiveKey, setLoadedArchiveKey] = useState<string | null>(null);
@@ -792,42 +839,77 @@ export function TasksDashboard() {
         </div>
       </section>
 
-      {/* Role-Aware Workspace View Tabs */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div
-          role="tablist"
-          aria-label="Task dashboard views"
-          className="inline-flex flex-wrap gap-1 rounded-2xl border border-[#23302B] bg-[#131A17] p-1"
-        >
-          {availableTabs.map((tab) => {
-            const selected = activeTab === tab.id;
-            return (
+      {/* Role-Aware Workspace View Tabs (Horizontally Sliding on Mobile) */}
+      <div className="flex flex-col gap-3 lg:flex-row lg:flex-wrap lg:items-center lg:justify-between">
+        <div className="relative w-full min-w-0 overflow-hidden rounded-2xl border border-[#23302B] bg-[#131A17] md:w-auto md:overflow-visible">
+          {/* Left fade + scroll nudge cue on mobile */}
+          {tabScrollEdges.left && (
+            <div className="tasks-tab-fade-left pointer-events-none absolute inset-y-0 left-0 z-20 flex w-9 items-center pl-1 md:hidden">
               <button
-                key={tab.id}
                 type="button"
-                role="tab"
-                aria-selected={selected}
-                onClick={() => setActiveTab(tab.id)}
-                className={cn(
-                  'relative rounded-xl px-3.5 py-2 text-xs font-medium transition-colors',
-                  selected ? 'text-[#F0F5F2]' : 'text-[#A3B3AC] hover:text-[#F0F5F2]',
-                )}
+                aria-label="Scroll tabs left"
+                onClick={() => nudgeTabScroll('left')}
+                className="pointer-events-auto flex h-6 w-6 items-center justify-center rounded-full border border-[#23302B] bg-[#1A2420]/90 text-[#A3B3AC] shadow-sm transition-colors hover:text-[#F0F5F2]"
               >
-                {selected && (
-                  <motion.span
-                    layoutId="tasks-view-tab-pill"
-                    transition={{ duration: 0.2, ease: EASE }}
-                    className="absolute inset-0 rounded-xl bg-[#2E8B57]/90 shadow-sm"
-                  />
-                )}
-                <span className="relative z-10">{tab.label}</span>
+                <ChevronLeft className="h-3.5 w-3.5" />
               </button>
-            );
-          })}
+            </div>
+          )}
+
+          {/* Right fade + scroll nudge cue on mobile */}
+          {tabScrollEdges.right && (
+            <div className="tasks-tab-fade-right pointer-events-none absolute inset-y-0 right-0 z-20 flex w-9 items-center justify-end pr-1 md:hidden">
+              <button
+                type="button"
+                aria-label="Scroll tabs right"
+                onClick={() => nudgeTabScroll('right')}
+                className="pointer-events-auto flex h-6 w-6 items-center justify-center rounded-full border border-[#23302B] bg-[#1A2420]/90 text-[#A3B3AC] shadow-sm transition-colors hover:text-[#F0F5F2]"
+              >
+                <ChevronRight className="h-3.5 w-3.5" />
+              </button>
+            </div>
+          )}
+
+          <div
+            ref={tabTrackRef}
+            onScroll={syncTabScrollEdges}
+            role="tablist"
+            aria-label="Task dashboard views"
+            className="tasks-tab-track flex w-full snap-x snap-proximity items-center gap-1 overflow-x-auto scroll-smooth p-1.5 md:inline-flex md:w-auto md:flex-wrap md:overflow-visible md:p-1"
+          >
+            {availableTabs.map((tab) => {
+              const selected = activeTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  ref={(el) => {
+                    tabButtonRefs.current[tab.id] = el;
+                  }}
+                  type="button"
+                  role="tab"
+                  aria-selected={selected}
+                  onClick={() => handleSelectTab(tab.id)}
+                  className={cn(
+                    'relative shrink-0 snap-center whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-medium transition-colors',
+                    selected ? 'text-[#F0F5F2]' : 'text-[#A3B3AC] hover:text-[#F0F5F2]',
+                  )}
+                >
+                  {selected && (
+                    <motion.span
+                      layoutId="tasks-view-tab-pill"
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-xl bg-[#2E8B57]/90 shadow-sm"
+                    />
+                  )}
+                  <span className="relative z-10">{tab.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
 
         {/* Filters */}
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="flex w-full flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-2.5 lg:w-auto">
           <div className="relative w-full sm:w-64">
             <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6E8078]" />
             <input
@@ -839,51 +921,53 @@ export function TasksDashboard() {
             />
           </div>
 
-          <select
-            value={priorityFilter}
-            onChange={(e) => setPriorityFilter(e.target.value as TaskPriority | '')}
-            aria-label="Filter by priority"
-            className="h-10 rounded-2xl border border-[#23302B] bg-[#131A17] px-3 text-xs font-medium text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
-          >
-            <option value="">All Priorities</option>
-            <option value="urgent">Urgent</option>
-            <option value="high">High</option>
-            <option value="medium">Medium</option>
-            <option value="low">Low</option>
-          </select>
-
-          <select
-            value={statusFilter}
-            onChange={(e) =>
-              setStatusFilter(e.target.value as TaskAssignmentStatus | '')
-            }
-            aria-label="Filter by status"
-            className="h-10 rounded-2xl border border-[#23302B] bg-[#131A17] px-3 text-xs font-medium text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
-          >
-            <option value="">All Status</option>
-            <option value="todo">To Do</option>
-            <option value="in_progress">In Progress</option>
-            <option value="in_review">In Review</option>
-            <option value="changes_requested">Changes Requested</option>
-            <option value="done">Done</option>
-            <option value="cancelled">Cancelled</option>
-          </select>
-
-          {(isSuperAdmin || isHrManager || isDeptHead) && departments.length > 0 && (
+          <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2.5">
             <select
-              value={departmentFilter}
-              onChange={(e) => setDepartmentFilter(e.target.value)}
-              aria-label="Filter by department"
-              className="h-10 rounded-2xl border border-[#23302B] bg-[#131A17] px-3 text-xs font-medium text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+              value={priorityFilter}
+              onChange={(e) => setPriorityFilter(e.target.value as TaskPriority | '')}
+              aria-label="Filter by priority"
+              className="h-10 w-full min-w-0 rounded-2xl border border-[#23302B] bg-[#131A17] px-3 text-xs font-medium text-[#F0F5F2] outline-none focus:border-[#4CAF7D] sm:w-auto"
             >
-              <option value="">All Departments</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
+              <option value="">All Priorities</option>
+              <option value="urgent">Urgent</option>
+              <option value="high">High</option>
+              <option value="medium">Medium</option>
+              <option value="low">Low</option>
             </select>
-          )}
+
+            <select
+              value={statusFilter}
+              onChange={(e) =>
+                setStatusFilter(e.target.value as TaskAssignmentStatus | '')
+              }
+              aria-label="Filter by status"
+              className="h-10 w-full min-w-0 rounded-2xl border border-[#23302B] bg-[#131A17] px-3 text-xs font-medium text-[#F0F5F2] outline-none focus:border-[#4CAF7D] sm:w-auto"
+            >
+              <option value="">All Status</option>
+              <option value="todo">To Do</option>
+              <option value="in_progress">In Progress</option>
+              <option value="in_review">In Review</option>
+              <option value="changes_requested">Changes Requested</option>
+              <option value="done">Done</option>
+              <option value="cancelled">Cancelled</option>
+            </select>
+
+            {(isSuperAdmin || isHrManager || isDeptHead) && departments.length > 0 && (
+              <select
+                value={departmentFilter}
+                onChange={(e) => setDepartmentFilter(e.target.value)}
+                aria-label="Filter by department"
+                className="col-span-2 h-10 w-full min-w-0 rounded-2xl border border-[#23302B] bg-[#131A17] px-3 text-xs font-medium text-[#F0F5F2] outline-none focus:border-[#4CAF7D] sm:col-span-1 sm:w-auto"
+              >
+                <option value="">All Departments</option>
+                {departments.map((d) => (
+                  <option key={d.id} value={d.id}>
+                    {d.name}
+                  </option>
+                ))}
+              </select>
+            )}
+          </div>
         </div>
       </div>
 
@@ -902,10 +986,10 @@ export function TasksDashboard() {
                     key={opt.id}
                     type="button"
                     onClick={() => setOldRangePreset(opt.id)}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                    className={`rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
                       active
-                        ? 'bg-[#4CAF7D] text-[#0D1210]'
-                        : 'border border-[#23302B] bg-[#0D1210] text-[#A3B3AC] hover:text-[#F0F5F2]'
+                        ? 'bg-[#2E8B57] text-[#F0F5F2] shadow-sm'
+                        : 'border border-[#23302B] bg-[#0B0F0E] text-[#A3B3AC] hover:border-[#2E8B57]/50 hover:text-[#F0F5F2]'
                     }`}
                   >
                     {opt.label}
@@ -940,7 +1024,7 @@ export function TasksDashboard() {
                   value={customFromDate}
                   onChange={setCustomFromDate}
                   max={customToDate || undefined}
-                  className="w-44 rounded-lg border border-[#23302B] bg-[#0D1210] px-2.5 py-1.5 text-xs text-[#F0F5F2] focus:border-[#4CAF7D] focus:outline-none"
+                  className="w-44 rounded-lg border border-[#23302B] bg-[#0B0F0E] px-2.5 py-1.5 text-xs text-[#F0F5F2] focus:border-[#4CAF7D] focus:outline-none"
                 />
               </div>
               <div>
@@ -955,7 +1039,7 @@ export function TasksDashboard() {
                   value={customToDate}
                   onChange={setCustomToDate}
                   min={customFromDate || undefined}
-                  className="w-44 rounded-lg border border-[#23302B] bg-[#0D1210] px-2.5 py-1.5 text-xs text-[#F0F5F2] focus:border-[#4CAF7D] focus:outline-none"
+                  className="w-44 rounded-lg border border-[#23302B] bg-[#0B0F0E] px-2.5 py-1.5 text-xs text-[#F0F5F2] focus:border-[#4CAF7D] focus:outline-none"
                 />
               </div>
               {customRangeError && (
