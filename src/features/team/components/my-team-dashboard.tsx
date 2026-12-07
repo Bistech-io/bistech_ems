@@ -17,7 +17,10 @@ import {
   type OrgAttendanceItem,
 } from '@/features/employees/api';
 import { EmployeeProfileModal } from '@/features/employees/components/employee-profile-modal';
-import { LIVE_STATUS_STYLES } from '@/features/employees/components/employees-dashboard';
+import {
+  deriveEmployeeLiveStatus,
+  LIVE_STATUS_STYLES,
+} from '@/features/employees/components/employees-dashboard';
 import type {
   DesignationOption,
   EmployeeItem,
@@ -36,14 +39,6 @@ function format24hTo12h(hhmm: string): string {
   const period = h >= 12 ? 'PM' : 'AM';
   const hour12 = h % 12 === 0 ? 12 : h % 12;
   return `${String(hour12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${period}`;
-}
-
-function parseHhMmToMinutes(hhmm: string, fallback: number): number {
-  const [hStr, mStr] = hhmm.split(':');
-  const h = Number(hStr);
-  const m = Number(mStr ?? 0);
-  if (Number.isNaN(h) || Number.isNaN(m)) return fallback;
-  return h * 60 + m;
 }
 
 export function MyTeamDashboard() {
@@ -103,11 +98,29 @@ export function MyTeamDashboard() {
       }
     };
 
+    const handleAttendanceSync = () => {
+      const currentDayIso = new Date().toISOString().slice(0, 10);
+      fetchTodayOrgAttendance(currentDayIso)
+        .then((todayAtt) => {
+          if (cancelled) return;
+          const nextAtt: Record<string, OrgAttendanceItem> = {};
+          for (const item of todayAtt) {
+            if (item.employeeId) nextAtt[item.employeeId] = item;
+          }
+          setAttendanceMap(nextAtt);
+        })
+        .catch(() => {});
+    };
+
     window.addEventListener('ems:shift-updated', handleShiftUpdated);
+    window.addEventListener('ems:attendance-checked-in', handleAttendanceSync);
+    window.addEventListener('ems:attendance-updated', handleAttendanceSync);
 
     return () => {
       cancelled = true;
       window.removeEventListener('ems:shift-updated', handleShiftUpdated);
+      window.removeEventListener('ems:attendance-checked-in', handleAttendanceSync);
+      window.removeEventListener('ems:attendance-updated', handleAttendanceSync);
     };
   }, []);
 
@@ -137,20 +150,12 @@ export function MyTeamDashboard() {
     (emp: EmployeeItem): EmployeeLiveStatus => {
       const override = statusOverrides[emp.id];
       if (override) return override;
-      if (emp.employmentStatus !== 'active') return 'absent';
-
-      const att = attendanceMap[emp.id];
-      const hasCheckedInToday = Boolean(
-        att && (att.status === 'present' || att.status === 'late' || att.status === 'first_day'),
-      );
-
-      const currentMinutes = now ? now.getHours() * 60 + now.getMinutes() : 10 * 60;
-      const endCutoff = parseHhMmToMinutes(shiftSettings?.workEnd ?? '', 18 * 60 + 30);
-
-      if (currentMinutes >= endCutoff) {
-        return hasCheckedInToday ? 'after_hours' : 'absent';
-      }
-      return hasCheckedInToday ? 'available' : 'arriving';
+      return deriveEmployeeLiveStatus({
+        employmentStatus: emp.employmentStatus,
+        attendance: attendanceMap[emp.id],
+        now,
+        workEnd: shiftSettings?.workEnd,
+      });
     },
     [statusOverrides, attendanceMap, now, shiftSettings],
   );

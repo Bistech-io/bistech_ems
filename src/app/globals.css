@@ -1951,3 +1951,30 @@ html.light .attendance-glossy-fp-checkout {
         background-color: #f3efe7 !important;
     }
 }
+
+/* Horizontally sliding mobile task tabs (hidden scrollbar + theme-matched edge fades) */
+.tasks-tab-track {
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    -webkit-overflow-scrolling: touch;
+}
+
+.tasks-tab-track::-webkit-scrollbar {
+    display: none;
+}
+
+.tasks-tab-fade-left {
+    background: linear-gradient(90deg, #131a17 30%, rgba(19, 26, 23, 0) 100%);
+}
+
+.tasks-tab-fade-right {
+    background: linear-gradient(270deg, #131a17 30%, rgba(19, 26, 23, 0) 100%);
+}
+
+html.light .tasks-tab-fade-left {
+    background: linear-gradient(90deg, #fbf9f5 30%, rgba(251, 249, 245, 0) 100%);
+}
+
+html.light .tasks-tab-fade-right {
+    background: linear-gradient(270deg, #fbf9f5 30%, rgba(251, 249, 245, 0) 100%);
+}

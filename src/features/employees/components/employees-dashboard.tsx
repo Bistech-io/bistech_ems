@@ -52,6 +52,10 @@ export const LIVE_STATUS_STYLES: Record<
     badge: 'border-[#2E8B57]/40 bg-[#1F5C3A]/40 text-[#4CAF7D]',
     label: 'Available',
   },
+  unavailable: {
+    badge: 'border-[#23302B] bg-[#1A2420] text-[#A3B3AC]',
+    label: 'Unavailable',
+  },
   arriving: {
     badge: 'border-[#38BDF8]/40 bg-[#38BDF8]/15 text-[#38BDF8]',
     label: 'Not Arrived Yet',
@@ -76,6 +80,44 @@ function parseHhMmToMinutes(hhmm: string, fallback: number): number {
   const m = Number(mStr ?? 0);
   if (Number.isNaN(h) || Number.isNaN(m)) return fallback;
   return h * 60 + m;
+}
+
+export function deriveEmployeeLiveStatus(params: {
+  employmentStatus?: string;
+  attendance?: Pick<OrgAttendanceItem, 'status' | 'checkOutAt'> | null;
+  now?: Date | null;
+  workEnd?: string | null;
+}): EmployeeLiveStatus {
+  const { employmentStatus = 'active', attendance, now, workEnd } = params;
+  if (employmentStatus !== 'active') {
+    return 'absent';
+  }
+
+  const hasCheckedInToday = Boolean(
+    attendance &&
+      (attendance.status === 'present' ||
+        attendance.status === 'late' ||
+        attendance.status === 'first_day'),
+  );
+  const hasCheckedOutToday = Boolean(attendance?.checkOutAt);
+
+  if (hasCheckedOutToday) {
+    return 'unavailable';
+  }
+
+  const currentMinutes = now ? now.getHours() * 60 + now.getMinutes() : 10 * 60;
+  const endCutoff = parseHhMmToMinutes(workEnd ?? '', 18 * 60 + 30);
+  const isWorkingHourEnded = currentMinutes >= endCutoff;
+
+  if (isWorkingHourEnded) {
+    return hasCheckedInToday ? 'after_hours' : 'absent';
+  }
+
+  if (hasCheckedInToday) {
+    return 'available';
+  }
+
+  return 'arriving';
 }
 
 function getEmployeeHierarchyRank(emp: EmployeeItem): number {
@@ -190,6 +232,7 @@ export function EmployeesDashboard() {
             workDate: myBoard.today.workDate,
             status: myBoard.today.status,
             checkInAt: myBoard.today.checkInAt,
+            checkOutAt: myBoard.today.checkOutAt ?? null,
           };
         }
         setAttendanceMap(nextAttMap);
@@ -226,6 +269,7 @@ export function EmployeesDashboard() {
             workDate: myBoard.today.workDate,
             status: myBoard.today.status,
             checkInAt: myBoard.today.checkInAt,
+            checkOutAt: myBoard.today.checkOutAt ?? null,
           };
         }
         setAttendanceMap(nextAttMap);
@@ -249,34 +293,13 @@ export function EmployeesDashboard() {
    * while allowing HR manual override (e.g., On Vacation).
    */
   const deriveLiveStatus = useCallback(
-    (emp: EmployeeItem): EmployeeLiveStatus => {
-      if (emp.employmentStatus !== 'active') {
-        return 'absent';
-      }
-
-      const att = attendanceMap[emp.id];
-      const hasCheckedInToday = Boolean(
-        att && (att.status === 'present' || att.status === 'late' || att.status === 'first_day'),
-      );
-
-      const currentMinutes = now
-        ? now.getHours() * 60 + now.getMinutes()
-        : 10 * 60;
-      const endCutoff = parseHhMmToMinutes(shiftSettings?.workEnd ?? '', 18 * 60 + 30);
-      const isWorkingHourEnded = currentMinutes >= endCutoff;
-
-      if (isWorkingHourEnded) {
-        // Working hour ended: if not checked in today -> Absent; if checked in -> Working Hour Ended
-        return hasCheckedInToday ? 'after_hours' : 'absent';
-      }
-
-      if (hasCheckedInToday) {
-        return 'available';
-      }
-
-      // Work hour started / active, not checked in yet -> Arriving
-      return 'arriving';
-    },
+    (emp: EmployeeItem): EmployeeLiveStatus =>
+      deriveEmployeeLiveStatus({
+        employmentStatus: emp.employmentStatus,
+        attendance: attendanceMap[emp.id],
+        now,
+        workEnd: shiftSettings?.workEnd,
+      }),
     [attendanceMap, now, shiftSettings],
   );
 
@@ -324,29 +347,31 @@ export function EmployeesDashboard() {
       className="space-y-6"
     >
       {/* Header */}
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#23302B] pb-5">
-        <div className="flex flex-wrap items-baseline gap-4">
+      <header className="flex flex-col gap-3.5 border-b border-[#23302B] pb-4 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:pb-5">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-baseline sm:gap-4">
           <h1 className="font-heading text-2xl font-bold tracking-[-0.02em] text-[#F0F5F2] md:text-3xl">
             Manage Employees
           </h1>
-          <div className="flex items-center gap-2 text-xs text-[#A3B3AC]">
-            <span className="rounded-lg border border-[#23302B] bg-[#131A17] px-2.5 py-1">
+          <div className="grid grid-cols-3 gap-2 text-xs text-[#A3B3AC] sm:flex sm:flex-wrap sm:items-center">
+            <span className="truncate rounded-xl border border-[#23302B] bg-[#131A17] px-2.5 py-1.5 text-center sm:rounded-lg sm:py-1 sm:text-left">
               Total: <strong className="text-[#F0F5F2]">{employees.length}</strong>
             </span>
-            <span className="rounded-lg border border-[#23302B] bg-[#131A17] px-2.5 py-1">
+            <span className="truncate rounded-xl border border-[#23302B] bg-[#131A17] px-2.5 py-1.5 text-center sm:rounded-lg sm:py-1 sm:text-left">
               Available: <strong className="text-[#4CAF7D]">{availableCount}</strong>
             </span>
-            <span className="rounded-lg border border-[#23302B] bg-[#131A17] px-2.5 py-1">
-              Departments: <strong className="text-[#F0F5F2]">{departments.length}</strong>
+            <span className="truncate rounded-xl border border-[#23302B] bg-[#131A17] px-2.5 py-1.5 text-center sm:rounded-lg sm:py-1 sm:text-left">
+              Depts: <strong className="text-[#F0F5F2]">{departments.length}</strong>
             </span>
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-3">
-          <div className="flex items-center gap-2 rounded-2xl border border-[#23302B] bg-[#131A17] px-3.5 py-2 text-xs">
-            <Clock className="h-4 w-4 text-[#4CAF7D]" />
-            <span className="text-[#A3B3AC]">Shift:</span>
-            <strong className="text-[#F0F5F2]">
+        <div className="flex flex-col gap-2.5 sm:flex-row sm:flex-wrap sm:items-center sm:gap-3">
+          <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#23302B] bg-[#131A17] px-3.5 py-2 text-xs sm:justify-start">
+            <span className="inline-flex items-center gap-2">
+              <Clock className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
+              <span className="text-[#A3B3AC]">Shift:</span>
+            </span>
+            <strong className="whitespace-nowrap text-[#F0F5F2]">
               {shiftSettings
                 ? `${format24hTo12h(shiftSettings.workStart)} – ${format24hTo12h(shiftSettings.workEnd)}`
                 : '—'}
@@ -357,9 +382,9 @@ export function EmployeesDashboard() {
             <button
               type="button"
               onClick={() => setCreateOpen(true)}
-              className="inline-flex h-10 items-center gap-2 rounded-2xl bg-[#2E8B57] px-4 text-xs font-semibold text-[#F0F5F2] shadow-[0_6px_20px_-6px_rgba(46,139,87,0.55)] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E]"
+              className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-[#2E8B57] px-4 text-xs font-semibold text-[#F0F5F2] shadow-[0_6px_20px_-6px_rgba(46,139,87,0.55)] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] sm:w-auto"
             >
-              <Plus className="h-4 w-4" />
+              <Plus className="h-4 w-4 shrink-0" />
               <span>Create New Employee</span>
             </button>
           )}
@@ -367,8 +392,8 @@ export function EmployeesDashboard() {
       </header>
 
       {/* Filters */}
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="relative w-full sm:w-80">
+      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between sm:gap-3">
+        <div className="relative w-full sm:max-w-xs lg:w-80">
           <Search className="pointer-events-none absolute top-1/2 left-3.5 h-4 w-4 -translate-y-1/2 text-[#6E8078]" />
           <input
             type="search"
@@ -379,12 +404,12 @@ export function EmployeesDashboard() {
           />
         </div>
 
-        <div className="flex flex-wrap items-center gap-2.5">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-2.5">
           <select
             value={departmentFilter}
             onChange={(e) => setDepartmentFilter(e.target.value)}
             aria-label="Filter by department"
-            className="h-10 rounded-2xl border border-[#23302B] bg-[#131A17] px-3.5 text-xs font-medium text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+            className="h-10 w-full min-w-0 rounded-2xl border border-[#23302B] bg-[#131A17] px-3 text-xs font-medium text-[#F0F5F2] outline-none focus:border-[#4CAF7D] sm:w-auto sm:px-3.5"
           >
             <option value="">All Departments</option>
             {departments.map((d) => (
@@ -398,10 +423,11 @@ export function EmployeesDashboard() {
             value={liveStatusFilter}
             onChange={(e) => setLiveStatusFilter(e.target.value as EmployeeLiveStatus | '')}
             aria-label="Filter by status"
-            className="h-10 rounded-2xl border border-[#23302B] bg-[#131A17] px-3.5 text-xs font-medium text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+            className="h-10 w-full min-w-0 rounded-2xl border border-[#23302B] bg-[#131A17] px-3 text-xs font-medium text-[#F0F5F2] outline-none focus:border-[#4CAF7D] sm:w-auto sm:px-3.5"
           >
             <option value="">All Status</option>
             <option value="available">Available</option>
+            <option value="unavailable">Unavailable</option>
             <option value="arriving">Not Arrived Yet</option>
             <option value="absent">Absent</option>
             <option value="on_vacation">On Vacation</option>
@@ -444,9 +470,9 @@ export function EmployeesDashboard() {
                       className="cursor-pointer transition-colors hover:bg-[#1A2420]/75"
                     >
                       <td data-primary="true" className="px-6 py-4">
-                        <div className="flex items-center gap-3.5">
+                        <div className="flex min-w-0 items-center gap-3">
                           <EmployeeAvatar name={emp.fullName} avatarUrl={avatarUrl} size="md" />
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <div className="truncate font-medium text-[#F0F5F2]">
                               {emp.fullName}
                             </div>

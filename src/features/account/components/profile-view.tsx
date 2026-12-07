@@ -493,23 +493,23 @@ export function ProfileView() {
       className="space-y-6"
     >
       {/* Page Header */}
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#23302B] pb-5">
+      <header className="flex flex-col gap-2.5 border-b border-[#23302B] pb-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:gap-4 sm:pb-5">
         <h1 className="font-heading text-2xl font-bold tracking-[-0.02em] text-[#F0F5F2] md:text-3xl">
           My Profile
         </h1>
 
-        <div className="inline-flex items-center gap-2 rounded-2xl border border-[#23302B] bg-[#131A17] px-3.5 py-2 text-xs text-[#A3B3AC]">
-          <Lock className="h-3.5 w-3.5 text-[#4CAF7D]" />
+        <div className="inline-flex self-start items-center gap-2 rounded-2xl border border-[#23302B] bg-[#131A17] px-3.5 py-2 text-xs text-[#A3B3AC] sm:self-auto">
+          <Lock className="h-3.5 w-3.5 shrink-0 text-[#4CAF7D]" />
           <span>Professional details are read-only</span>
         </div>
       </header>
 
       {/* Bigger Profile Photo + Name on Side Hero Card */}
-      <section className="rounded-3xl border border-[#23302B] bg-gradient-to-br from-[#131A17] via-[#131A17] to-[#1A2420]/70 p-6 md:p-8">
-        <div className="flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
-          <div className="flex flex-col items-start gap-6 sm:flex-row sm:items-center">
+      <section className="rounded-3xl border border-[#23302B] bg-gradient-to-br from-[#131A17] via-[#131A17] to-[#1A2420]/70 p-4 sm:p-6 md:p-8">
+        <div className="flex flex-col gap-5 sm:gap-6 md:flex-row md:items-center md:justify-between">
+          <div className="flex min-w-0 flex-col items-start gap-4 sm:flex-row sm:items-center sm:gap-6">
             {/* Bigger Avatar */}
-            <div className="relative h-32 w-32 shrink-0 sm:h-36 sm:w-36">
+            <div className="relative h-24 w-24 shrink-0 sm:h-32 sm:w-32 md:h-36 md:w-36">
               <div className="relative flex h-full w-full items-center justify-center overflow-hidden rounded-[2rem] border-2 border-[#2E8B57]/70 bg-[#1A2420] shadow-[0_14px_36px_-10px_rgba(46,139,87,0.45)]">
                 {avatarUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element
@@ -556,9 +556,9 @@ export function ProfileView() {
             </div>
 
             {/* Name & Identity on Side */}
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-3">
-                <h2 className="font-heading text-2xl font-bold tracking-[-0.02em] text-[#F0F5F2] md:text-3xl">
+            <div className="min-w-0 flex-1 space-y-2">
+              <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
+                <h2 className="break-words font-heading text-xl font-bold tracking-[-0.02em] text-[#F0F5F2] sm:text-2xl md:text-3xl">
                   {profileData?.fullName || displayName}
                 </h2>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2E8B57]/40 bg-[#1F5C3A]/40 px-3 py-0.5 text-xs font-medium text-[#4CAF7D]">
@@ -572,14 +572,14 @@ export function ProfileView() {
                 {profileData?.department.name ?? profileData?.organizationName ?? 'BisTech'}
               </p>
 
-              <div className="flex flex-wrap items-center gap-2 pt-1 text-xs">
-                <span className="rounded-xl border border-[#23302B] bg-[#0B0F0E]/85 px-3 py-1 font-mono font-medium text-[#A3B3AC]">
+              <div className="flex flex-wrap items-center gap-1.5 pt-1 text-xs sm:gap-2">
+                <span className="max-w-full truncate rounded-xl border border-[#23302B] bg-[#0B0F0E]/85 px-2.5 py-1 font-mono font-medium text-[#A3B3AC] sm:px-3">
                   {profileData?.employeeCode ?? '—'}
                 </span>
-                <span className="rounded-xl border border-[#2E8B57]/40 bg-[#1F5C3A]/30 px-3 py-1 font-medium text-[#4CAF7D]">
+                <span className="max-w-full truncate rounded-xl border border-[#2E8B57]/40 bg-[#1F5C3A]/30 px-2.5 py-1 font-medium text-[#4CAF7D] sm:px-3">
                   {displayRole}
                 </span>
-                <span className="rounded-xl border border-[#23302B] bg-[#0B0F0E]/85 px-3 py-1 text-[#A3B3AC]">
+                <span className="max-w-full truncate rounded-xl border border-[#23302B] bg-[#0B0F0E]/85 px-2.5 py-1 text-[#A3B3AC] sm:px-3">
                   {displayUsername}
                 </span>
               </div>
@@ -592,7 +592,7 @@ export function ProfileView() {
               type="button"
               disabled={isUploading}
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex h-10 items-center gap-2 rounded-2xl bg-[#2E8B57] px-4 text-xs font-semibold text-[#F0F5F2] shadow-[0_6px_20px_-6px_rgba(46,139,87,0.55)] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:cursor-not-allowed disabled:opacity-60"
+              className="inline-flex h-10 flex-1 items-center justify-center gap-2 rounded-2xl bg-[#2E8B57] px-4 text-xs font-semibold text-[#F0F5F2] shadow-[0_6px_20px_-6px_rgba(46,139,87,0.55)] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:cursor-not-allowed disabled:opacity-60 sm:flex-none"
             >
               {isUploading ? (
                 <>
@@ -640,11 +640,11 @@ export function ProfileView() {
       {/* Aligned 2-Column Grid:
           Column 1: Professional Details (Read-Only) -> Personal Details (Editable)
           Column 2: Identity & Role -> Change Password */}
-      <div className="grid items-start gap-6 lg:grid-cols-12">
+      <div className="grid items-start gap-5 sm:gap-6 lg:grid-cols-12">
         {/* Column 1 */}
-        <div className="space-y-6 lg:col-span-7">
+        <div className="min-w-0 space-y-5 sm:space-y-6 lg:col-span-7">
           {/* Professional Details (Read-Only) */}
-          <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-6">
+          <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-4 sm:p-6">
             <div className="flex items-center justify-between">
               <h3 className="font-heading text-base font-semibold text-[#F0F5F2]">
                 Professional Details
@@ -686,7 +686,7 @@ export function ProfileView() {
           </section>
 
           {/* Personal Details (Editable) */}
-          <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-6">
+          <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-4 sm:p-6">
             <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="font-heading text-base font-semibold text-[#F0F5F2]">
@@ -886,17 +886,17 @@ export function ProfileView() {
                 </div>
               </div>
 
-              <div className="flex items-center justify-between gap-3 pt-1">
+              <div className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                   {personalError && (
                     <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#FCA5A5]">
-                      <AlertCircle className="h-3.5 w-3.5 text-[#EF4444]" />
+                      <AlertCircle className="h-3.5 w-3.5 shrink-0 text-[#EF4444]" />
                       <span>{personalError}</span>
                     </span>
                   )}
                   {!personalError && personalSavedNotice && (
                     <span className="inline-flex items-center gap-1.5 text-xs font-medium text-[#4CAF7D]">
-                      <CheckCircle2 className="h-3.5 w-3.5" />
+                      <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
                       <span>Personal details saved.</span>
                     </span>
                   )}
@@ -905,7 +905,7 @@ export function ProfileView() {
                 <button
                   type="submit"
                   disabled={isSavingPersonal || !isEditingPersonal || !hasPersonalChanges}
-                  className="inline-flex h-10 items-center gap-2 rounded-2xl bg-[#2E8B57] px-5 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:cursor-not-allowed disabled:opacity-50"
+                  className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-2xl bg-[#2E8B57] px-5 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                 >
                   {isSavingPersonal ? (
                     <>
@@ -922,9 +922,9 @@ export function ProfileView() {
         </div>
 
         {/* Column 2: Identity & Role -> Change Password */}
-        <div className="space-y-6 lg:col-span-5">
+        <div className="min-w-0 space-y-5 sm:space-y-6 lg:col-span-5">
           {/* Identity & Role */}
-          <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-6">
+          <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-4 sm:p-6">
             <div className="flex items-center justify-between">
               <h3 className="font-heading text-base font-semibold text-[#F0F5F2]">
                 Identity &amp; Role
@@ -940,7 +940,7 @@ export function ProfileView() {
           </section>
 
           {/* Change Password */}
-          <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-6">
+          <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-4 sm:p-6">
             <div className="flex items-center gap-3">
               <span className="flex h-10 w-10 items-center justify-center rounded-2xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 text-[#4CAF7D]">
                 <KeyRound className="h-5 w-5" />
