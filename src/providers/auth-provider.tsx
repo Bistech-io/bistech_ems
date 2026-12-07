@@ -78,6 +78,21 @@ interface AuthContextValue {
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
+const PUBLIC_AUTH_PATHS = [
+  '/login',
+  '/forgot-password',
+  '/verify-otp',
+  '/reset-password',
+  '/accept-invite',
+] as const;
+
+function isPublicAuthPath(pathname: string | null): boolean {
+  if (!pathname) return false;
+  return PUBLIC_AUTH_PATHS.some(
+    (route) => pathname === route || pathname.startsWith(`${route}/`),
+  );
+}
+
 interface AuthProviderProps {
   children: ReactNode;
   initialSession?: AuthMeData | null;
@@ -96,6 +111,7 @@ export function AuthProvider({
 }: AuthProviderProps) {
   const router = useRouter();
   const pathname = usePathname();
+  const onPublicAuthRoute = isPublicAuthPath(pathname);
   const [session, setSessionState] = useState<AuthMeData | null>(initialSession);
   const [hydrated, setHydrated] = useState<boolean>(
     Boolean(initialSession) || Boolean(defaultRole),
@@ -119,7 +135,7 @@ export function AuthProvider({
 
   // Hydrate client session from /api/v1/auth/me if not provided by SSR
   useEffect(() => {
-    if (session || hydrated || pathname === '/login') {
+    if (session || hydrated || onPublicAuthRoute) {
       return;
     }
 
@@ -146,17 +162,19 @@ export function AuthProvider({
     return () => {
       cancelled = true;
     };
-  }, [session, hydrated, pathname]);
+  }, [session, hydrated, onPublicAuthRoute]);
 
   useEffect(() => {
     setOnUnauthenticated(() => {
       setSessionState(null);
       setHydrated(true);
       clearCsrfToken();
-      router.replace('/login');
+      if (!onPublicAuthRoute) {
+        router.replace('/login');
+      }
     });
     return () => setOnUnauthenticated(null);
-  }, [router]);
+  }, [router, onPublicAuthRoute]);
 
   const user = useMemo<UserAuthContext | null>(() => {
     if (session) {
@@ -178,7 +196,7 @@ export function AuthProvider({
     return null;
   }, [session, defaultRole]);
 
-  const isLoading = !session && !hydrated && pathname !== '/login';
+  const isLoading = !session && !hydrated && !onPublicAuthRoute;
 
   const value = useMemo<AuthContextValue>(
     () => ({
