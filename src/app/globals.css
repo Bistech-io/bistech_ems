@@ -362,29 +362,48 @@ html.light select option {
     color: #272521 !important;
 }
 
-/* Auth Wavy Texture & Floating Card (Dark + Light, Mobile + Desktop) */
+/* Auth MacBook-Style Rich Silk Wave Wallpaper & Floating Card (Dark + Light, Mobile + Desktop) */
 .auth-shell-bg {
-    --login-silk-light: #4caf7d;
-    --login-silk-mid: #2e8b57;
-    --login-silk-deep: #144329;
-    --login-silk-sheen: #6ee7b7;
+    background: radial-gradient(
+        120% 95% at 15% 10%,
+        #0c2218 0%,
+        #07120d 48%,
+        #040806 100%
+    );
+    --wave-shadow: #020805;
+    --wave-top-a: #124d30;
+    --wave-top-b: #0b3320;
+    --wave-top-c: #071b12;
+    --wave-mid-a: #1a6d43;
+    --wave-mid-b: #0f4f30;
+    --wave-mid-c: #0a3621;
+    --wave-back-a: #15663e;
+    --wave-back-b: #248f5a;
+    --wave-back-c: #0e4a2d;
+    --wave-front-a: #0a3821;
+    --wave-front-b: #1c7c4c;
+    --wave-front-c: #32ab6e;
+    --wave-crest-a: #34d399;
+    --wave-crest-b: #4ade80;
+    --wave-crest-c: #86efac;
+    --wave-rim: #a7f3d0;
 }
 
 .login-wave-wash-tl {
     background: radial-gradient(
         circle,
-        rgba(46, 139, 87, 0.24) 0%,
-        rgba(46, 139, 87, 0.06) 55%,
-        transparent 75%
+        rgba(52, 211, 153, 0.22) 0%,
+        rgba(30, 122, 75, 0.08) 54%,
+        transparent 76%
     );
 }
 
 .login-wave-wash-mid {
     background: radial-gradient(
         circle,
-        rgba(76, 175, 125, 0.18) 0%,
-        rgba(46, 139, 87, 0.05) 55%,
-        transparent 75%
+        rgba(46, 168, 108, 0.24) 0%,
+        rgba(16, 85, 50, 0.08) 54%,
+        transparent 76%
     );
 }
 
@@ -405,42 +424,55 @@ html.light select option {
 
 html.light .auth-shell-bg {
     background: linear-gradient(
-        165deg,
-        #f5f7f1 0%,
-        #f9f8f2 46%,
-        #eef3ec 100%
+        160deg,
+        #f2f8f3 0%,
+        #faf9f4 45%,
+        #e4f1e8 100%
     ) !important;
-    --login-silk-light: #b9dbc4;
-    --login-silk-mid: #7eb893;
-    --login-silk-deep: #3b8059;
-    --login-silk-sheen: #e3f1e7;
+    --wave-shadow: #0d4a2b;
+    --wave-top-a: #bfe8ce;
+    --wave-top-b: #d7f2e0;
+    --wave-top-c: #f4faf5;
+    --wave-mid-a: #8fd7ae;
+    --wave-mid-b: #4fb47e;
+    --wave-mid-c: #258453;
+    --wave-back-a: #3ba36d;
+    --wave-back-b: #1f7d4d;
+    --wave-back-c: #135a36;
+    --wave-front-a: #16683e;
+    --wave-front-b: #248a56;
+    --wave-front-c: #0d4b2c;
+    --wave-crest-a: #6ee7b7;
+    --wave-crest-b: #34b574;
+    --wave-crest-c: #a7f3d0;
+    --wave-rim: #ffffff;
 }
 
 html.light .login-wave-wash-tl {
     background: radial-gradient(
         circle,
-        rgba(143, 198, 162, 0.34) 0%,
-        rgba(143, 198, 162, 0.1) 52%,
-        transparent 75%
+        rgba(86, 196, 138, 0.34) 0%,
+        rgba(143, 215, 174, 0.14) 52%,
+        transparent 76%
     );
 }
 
 html.light .login-wave-wash-mid {
     background: radial-gradient(
         circle,
-        rgba(167, 212, 182, 0.3) 0%,
-        rgba(167, 212, 182, 0.08) 54%,
-        transparent 75%
+        rgba(56, 176, 114, 0.28) 0%,
+        rgba(120, 206, 158, 0.1) 54%,
+        transparent 76%
     );
 }
 
 html.light .auth-login-card {
-    background-color: rgba(255, 254, 250, 0.92) !important;
-    border-color: rgba(226, 223, 213, 0.9) !important;
+    background-color: rgba(255, 254, 251, 0.92) !important;
+    border-color: rgba(255, 255, 255, 0.88) !important;
     box-shadow:
-        0 24px 56px -18px rgba(24, 58, 40, 0.16),
-        0 8px 24px -10px rgba(20, 24, 21, 0.07),
-        inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+        0 26px 60px -16px rgba(13, 68, 40, 0.24),
+        0 8px 24px -10px rgba(16, 40, 28, 0.1),
+        inset 0 1px 0 rgba(255, 255, 255, 0.98) !important;
 }
 
 html.light .auth-submit-btn {
@@ -453,20 +485,6 @@ html.light .auth-submit-btn {
 
 html.light .auth-submit-btn:hover:not(:disabled) {
     background: linear-gradient(135deg, #1a6e44 0%, #228752 54%, #2b9860 100%) !important;
-}
-
-/* Keep the login page wave mesh lines clearly visible on warm cream light background */
-html.light .login-wave-svg {
-    opacity: 1 !important;
-}
-
-html.light .login-wave-svg g {
-    stroke: #1f5c3a !important;
-    stroke-width: 1.35 !important;
-}
-
-html.light .login-wave-svg path {
-    opacity: 0.4 !important;
 }
 
 /* Desktop sidebar hover-overlay elevation shadow (shows it clearly floating on top of page content) */
