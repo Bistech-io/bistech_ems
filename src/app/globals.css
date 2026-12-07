@@ -362,7 +362,7 @@ html.light select option {
     color: #272521 !important;
 }
 
-/* Auth MacBook-Style Smooth Dimmed Silk Wave Wallpaper & Floating Card (Dark + Light, Mobile + Desktop) */
+/* Auth MacBook-Style Smooth Dimmed 7-Layer Silk Wave Wallpaper (GPU-composited, zero frame repaints) */
 .auth-shell-bg {
     background: radial-gradient(
         120% 95% at 15% 10%,
@@ -370,13 +370,17 @@ html.light select option {
         #060e0a 50%,
         #040706 100%
     );
-    --wave-shadow: #020705;
     --wave-top-a: #0f3b25;
     --wave-top-b: #0a2819;
     --wave-top-c: #06140d;
+    --wave-canopy-a: #12482c;
+    --wave-canopy-b: #092618;
     --wave-mid-a: #134f31;
     --wave-mid-b: #0d3a24;
     --wave-mid-c: #082718;
+    --wave-ribbon-a: #165c39;
+    --wave-ribbon-b: #0e4027;
+    --wave-ribbon-c: #0b3320;
     --wave-back-a: #10492d;
     --wave-back-b: #196640;
     --wave-back-c: #0b3621;
@@ -388,12 +392,26 @@ html.light select option {
     --wave-crest-c: #58c990;
 }
 
+.login-wave-stage {
+    contain: strict;
+}
+
+.login-wave-plane {
+    position: absolute;
+    inset: -6% -10%;
+    width: 120%;
+    height: 112%;
+    will-change: transform;
+    backface-visibility: hidden;
+    transform: translate3d(0, 0, 0);
+}
+
 .login-wave-wash-tl {
     background: radial-gradient(
         circle,
         rgba(46, 168, 108, 0.14) 0%,
-        rgba(24, 96, 60, 0.05) 54%,
-        transparent 76%
+        rgba(24, 96, 60, 0.05) 48%,
+        transparent 72%
     );
 }
 
@@ -401,121 +419,86 @@ html.light select option {
     background: radial-gradient(
         circle,
         rgba(38, 140, 89, 0.15) 0%,
-        rgba(16, 74, 45, 0.05) 54%,
-        transparent 76%
+        rgba(16, 74, 45, 0.05) 48%,
+        transparent 72%
     );
 }
 
-/* Ultra-slow, velvety GPU-composited wave motion */
-@keyframes login-wave-drift-1 {
+/* Pure GPU transform-only slow ambient wave motion (zero layout/paint pressure) */
+@keyframes login-wave-glide-right {
     0% {
-        transform: translate3d(-26px, -10px, 0) scale(1.02);
+        transform: translate3d(-4%, -1.2%, 0);
     }
     50% {
-        transform: translate3d(24px, 12px, 0) scale(1.04);
+        transform: translate3d(4%, 1.4%, 0);
     }
     100% {
-        transform: translate3d(-14px, 6px, 0) scale(1.02);
+        transform: translate3d(-4%, -1.2%, 0);
     }
 }
 
-@keyframes login-wave-drift-2 {
+@keyframes login-wave-glide-left {
     0% {
-        transform: translate3d(30px, 10px, 0) scale(1.03);
+        transform: translate3d(4.2%, 1.2%, 0);
     }
     50% {
-        transform: translate3d(-32px, -14px, 0) scale(1.01);
+        transform: translate3d(-4.2%, -1.4%, 0);
     }
     100% {
-        transform: translate3d(18px, 14px, 0) scale(1.03);
+        transform: translate3d(4.2%, 1.2%, 0);
     }
 }
 
-@keyframes login-wave-drift-3 {
+@keyframes login-wave-sway {
     0% {
-        transform: translate3d(-36px, 12px, 0);
+        transform: translate3d(-3.2%, 1.8%, 0);
     }
     50% {
-        transform: translate3d(34px, -10px, 0);
+        transform: translate3d(3.4%, -1.6%, 0);
     }
     100% {
-        transform: translate3d(-20px, 8px, 0);
-    }
-}
-
-@keyframes login-wave-drift-4 {
-    0% {
-        transform: translate3d(28px, 14px, 0);
-    }
-    50% {
-        transform: translate3d(-34px, -8px, 0);
-    }
-    100% {
-        transform: translate3d(22px, 10px, 0);
-    }
-}
-
-@keyframes login-wave-drift-5 {
-    0% {
-        transform: translate3d(-22px, 8px, 0);
-    }
-    50% {
-        transform: translate3d(28px, -12px, 0);
-    }
-    100% {
-        transform: translate3d(-16px, 10px, 0);
+        transform: translate3d(-3.2%, 1.8%, 0);
     }
 }
 
 .login-wave-layer-1 {
-    transform-origin: center;
-    will-change: transform;
-    animation: login-wave-drift-1 38s ease-in-out infinite alternate;
+    animation: login-wave-glide-right 44s ease-in-out infinite;
 }
 
 .login-wave-layer-2 {
-    transform-origin: center;
-    will-change: transform;
-    animation: login-wave-drift-2 32s ease-in-out infinite alternate;
+    animation: login-wave-glide-left 40s ease-in-out infinite;
+    animation-delay: -9s;
 }
 
 .login-wave-layer-3 {
-    transform-origin: center;
-    will-change: transform;
-    animation: login-wave-drift-3 28s ease-in-out infinite alternate;
+    animation: login-wave-sway 36s ease-in-out infinite;
+    animation-delay: -5s;
 }
 
 .login-wave-layer-4 {
-    transform-origin: center;
-    will-change: transform;
-    animation: login-wave-drift-4 24s ease-in-out infinite alternate;
+    animation: login-wave-glide-left 31s ease-in-out infinite;
+    animation-delay: -14s;
 }
 
 .login-wave-layer-5 {
-    transform-origin: center;
-    will-change: transform;
-    animation: login-wave-drift-5 34s ease-in-out infinite alternate;
+    animation: login-wave-glide-right 27s ease-in-out infinite;
+    animation-delay: -7s;
 }
 
-.login-wave-drift-slow {
-    will-change: transform;
-    animation: login-wave-drift-1 42s ease-in-out infinite alternate;
+.login-wave-layer-6 {
+    animation: login-wave-glide-left 23s ease-in-out infinite;
+    animation-delay: -11s;
 }
 
-.login-wave-drift-reverse {
-    will-change: transform;
-    animation: login-wave-drift-2 36s ease-in-out infinite alternate-reverse;
+.login-wave-layer-7 {
+    animation: login-wave-sway 33s ease-in-out infinite;
+    animation-delay: -3s;
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .login-wave-layer-1,
-    .login-wave-layer-2,
-    .login-wave-layer-3,
-    .login-wave-layer-4,
-    .login-wave-layer-5,
-    .login-wave-drift-slow,
-    .login-wave-drift-reverse {
+    .login-wave-plane {
         animation: none !important;
+        will-change: auto;
     }
 }
 
@@ -541,13 +524,17 @@ html.light .auth-shell-bg {
         #faf9f4 48%,
         #ecf2eb 100%
     ) !important;
-    --wave-shadow: #17462d;
     --wave-top-a: #cde2d3;
     --wave-top-b: #dfece2;
     --wave-top-c: #f6f8f4;
+    --wave-canopy-a: #c5decd;
+    --wave-canopy-b: #e6f1e9;
     --wave-mid-a: #b4d5be;
     --wave-mid-b: #82b895;
     --wave-mid-c: #54966e;
+    --wave-ribbon-a: #9ac9aa;
+    --wave-ribbon-b: #6ea884;
+    --wave-ribbon-c: #4c8c66;
     --wave-back-a: #78b38d;
     --wave-back-b: #4e9168;
     --wave-back-c: #316f4b;

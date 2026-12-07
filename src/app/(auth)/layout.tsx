@@ -5,119 +5,145 @@ function MacBookWaveBackground() {
   return (
     <div
       aria-hidden="true"
-      className="pointer-events-none absolute inset-0 overflow-hidden"
+      className="login-wave-stage pointer-events-none absolute inset-0 overflow-hidden"
     >
-      {/* Dimmed, soft atmospheric corner washes */}
-      <div className="login-wave-wash-tl login-wave-drift-slow absolute -top-36 -left-32 h-[440px] w-[440px] rounded-full blur-[120px] lg:h-[620px] lg:w-[620px]" />
-      <div className="login-wave-wash-mid login-wave-drift-reverse absolute top-[24%] -right-32 h-[420px] w-[420px] rounded-full blur-[130px] lg:right-[-6%] lg:h-[580px] lg:w-[580px]" />
+      {/* Static soft radial ambient glows (zero animation/filter cost per frame) */}
+      <div className="login-wave-wash-tl absolute -top-32 -left-28 h-[420px] w-[420px] rounded-full lg:h-[600px] lg:w-[600px]" />
+      <div className="login-wave-wash-mid absolute top-[22%] -right-28 h-[400px] w-[400px] rounded-full lg:right-[-4%] lg:h-[560px] lg:w-[560px]" />
 
-      {/* Smooth, dimmed, ultra-slowly drifting MacBook-style silk waves (Mobile + Desktop) */}
+      {/* 7 lightweight GPU-composited silk wave layers (zero SVG blur filters = zero frame repaints) */}
+      {/* Layer 1: Upper-left sweeping mist veil */}
       <svg
         viewBox="0 0 1440 960"
-        preserveAspectRatio="xMidYMid slice"
-        className="login-wave-ribbon-svg absolute inset-0 h-full w-full"
+        preserveAspectRatio="none"
+        className="login-wave-plane login-wave-layer-1"
       >
         <defs>
-          {/* Velvety soft blur filters so wave edges feel smooth and diffused */}
-          <filter id="bistech-wave-soft" x="-20%" y="-25%" width="140%" height="150%">
-            <feGaussianBlur stdDeviation="28" />
-          </filter>
-
-          <filter id="bistech-wave-velvet" x="-20%" y="-25%" width="140%" height="150%">
-            <feGaussianBlur stdDeviation="14" />
-          </filter>
-
-          <filter id="bistech-wave-shadow" x="-20%" y="-25%" width="140%" height="150%">
-            <feGaussianBlur in="SourceAlpha" stdDeviation="18" result="blur" />
-            <feOffset dx="0" dy="-10" result="offsetBlur" />
-            <feFlood floodColor="var(--wave-shadow)" floodOpacity="0.22" result="shadowColor" />
-            <feComposite in="shadowColor" in2="offsetBlur" operator="in" result="shadow" />
-            <feMerge>
-              <feMergeNode in="shadow" />
-              <feMergeNode in="SourceGraphic" />
-            </feMerge>
-          </filter>
-
-          {/* Upper dimmed mist silk fold */}
-          <linearGradient id="bistech-silk-top" x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor="var(--wave-top-a)" stopOpacity="0.52" />
-            <stop offset="55%" stopColor="var(--wave-top-b)" stopOpacity="0.26" />
+          <linearGradient id="bw-l1" x1="0%" y1="0%" x2="85%" y2="100%">
+            <stop offset="0%" stopColor="var(--wave-top-a)" stopOpacity="0.46" />
+            <stop offset="55%" stopColor="var(--wave-top-b)" stopOpacity="0.22" />
             <stop offset="100%" stopColor="var(--wave-top-c)" stopOpacity="0" />
           </linearGradient>
+        </defs>
+        <path
+          d="M 0 0 L 1160 0 C 920 145, 640 195, 390 295 C 200 370, 80 410, 0 465 Z"
+          fill="url(#bw-l1)"
+        />
+      </svg>
 
-          {/* Mid-canvas broad smooth diagonal silk wave */}
-          <linearGradient id="bistech-silk-sweep" x1="10%" y1="0%" x2="90%" y2="100%">
-            <stop offset="0%" stopColor="var(--wave-mid-a)" stopOpacity="0.12" />
-            <stop offset="48%" stopColor="var(--wave-mid-b)" stopOpacity="0.34" />
-            <stop offset="100%" stopColor="var(--wave-mid-c)" stopOpacity="0.48" />
-          </linearGradient>
-
-          {/* Lower-back dimmed jade silk wave */}
-          <linearGradient id="bistech-silk-back" x1="0%" y1="15%" x2="100%" y2="85%">
-            <stop offset="0%" stopColor="var(--wave-back-a)" stopOpacity="0.56" />
-            <stop offset="52%" stopColor="var(--wave-back-b)" stopOpacity="0.46" />
-            <stop offset="100%" stopColor="var(--wave-back-c)" stopOpacity="0.6" />
-          </linearGradient>
-
-          {/* Lower-front smooth deep pine-emerald wave */}
-          <linearGradient id="bistech-silk-front" x1="0%" y1="90%" x2="100%" y2="10%">
-            <stop offset="0%" stopColor="var(--wave-front-a)" stopOpacity="0.62" />
-            <stop offset="50%" stopColor="var(--wave-front-b)" stopOpacity="0.66" />
-            <stop offset="100%" stopColor="var(--wave-front-c)" stopOpacity="0.72" />
-          </linearGradient>
-
-          {/* Subtle satin ambient highlight wave */}
-          <linearGradient id="bistech-silk-highlight" x1="0%" y1="100%" x2="100%" y2="0%">
-            <stop offset="0%" stopColor="var(--wave-crest-a)" stopOpacity="0.04" />
-            <stop offset="52%" stopColor="var(--wave-crest-b)" stopOpacity="0.24" />
-            <stop offset="100%" stopColor="var(--wave-crest-c)" stopOpacity="0.36" />
+      {/* Layer 2 (NEW): Upper-right soft counter-sweeping silk canopy */}
+      <svg
+        viewBox="0 0 1440 960"
+        preserveAspectRatio="none"
+        className="login-wave-plane login-wave-layer-2"
+      >
+        <defs>
+          <linearGradient id="bw-l2" x1="100%" y1="0%" x2="15%" y2="95%">
+            <stop offset="0%" stopColor="var(--wave-canopy-a)" stopOpacity="0.4" />
+            <stop offset="58%" stopColor="var(--wave-canopy-b)" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="var(--wave-canopy-b)" stopOpacity="0" />
           </linearGradient>
         </defs>
+        <path
+          d="M 420 0 L 1440 0 L 1440 520 C 1220 430, 995 365, 795 275 C 625 198, 515 95, 420 0 Z"
+          fill="url(#bw-l2)"
+        />
+      </svg>
 
-        {/* Layer 1: Upper-left wide silky veil (drifts very slowly) */}
-        <g className="login-wave-layer-1">
-          <path
-            d="M -220 -80 L 1220 -80 C 980 120, 680 185, 410 280 C 185 360, -10 390, -220 460 Z"
-            fill="url(#bistech-silk-top)"
-            filter="url(#bistech-wave-soft)"
-          />
-        </g>
+      {/* Layer 3: Broad mid-canvas diagonal translucent silk wave */}
+      <svg
+        viewBox="0 0 1440 960"
+        preserveAspectRatio="none"
+        className="login-wave-plane login-wave-layer-3"
+      >
+        <defs>
+          <linearGradient id="bw-l3" x1="20%" y1="0%" x2="80%" y2="100%">
+            <stop offset="0%" stopColor="var(--wave-mid-a)" stopOpacity="0" />
+            <stop offset="22%" stopColor="var(--wave-mid-a)" stopOpacity="0.22" />
+            <stop offset="65%" stopColor="var(--wave-mid-b)" stopOpacity="0.34" />
+            <stop offset="100%" stopColor="var(--wave-mid-c)" stopOpacity="0.44" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M 1440 240 C 1180 355, 920 365, 660 485 C 400 605, 160 635, 0 580 L 0 960 L 1440 960 Z"
+          fill="url(#bw-l3)"
+        />
+      </svg>
 
-        {/* Layer 2: Wide feathered mid-canvas diagonal silk wave */}
-        <g className="login-wave-layer-2">
-          <path
-            d="M 1680 230 C 1360 355, 1040 370, 740 495 C 440 620, 120 655, -220 585 L -220 1060 L 1680 1060 Z"
-            fill="url(#bistech-silk-sweep)"
-            filter="url(#bistech-wave-soft)"
-          />
-        </g>
+      {/* Layer 4 (NEW): Mid-lower counter-flowing velvety emerald ribbon */}
+      <svg
+        viewBox="0 0 1440 960"
+        preserveAspectRatio="none"
+        className="login-wave-plane login-wave-layer-4"
+      >
+        <defs>
+          <linearGradient id="bw-l4" x1="0%" y1="15%" x2="100%" y2="90%">
+            <stop offset="0%" stopColor="var(--wave-ribbon-a)" stopOpacity="0.34" />
+            <stop offset="48%" stopColor="var(--wave-ribbon-b)" stopOpacity="0.26" />
+            <stop offset="100%" stopColor="var(--wave-ribbon-c)" stopOpacity="0.42" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M 0 520 C 260 475, 515 615, 815 595 C 1075 578, 1265 455, 1440 495 L 1440 960 L 0 960 Z"
+          fill="url(#bw-l4)"
+        />
+      </svg>
 
-        {/* Layer 3: Smooth rolling emerald-teal back wave */}
-        <g className="login-wave-layer-3">
-          <path
-            d="M -220 715 C 120 645, 460 795, 840 740 C 1150 695, 1390 590, 1680 635 L 1680 1060 L -220 1060 Z"
-            fill="url(#bistech-silk-back)"
-            filter="url(#bistech-wave-velvet)"
-          />
-        </g>
+      {/* Layer 5: Rolling jade-teal lower-back wave */}
+      <svg
+        viewBox="0 0 1440 960"
+        preserveAspectRatio="none"
+        className="login-wave-plane login-wave-layer-5"
+      >
+        <defs>
+          <linearGradient id="bw-l5" x1="0%" y1="10%" x2="100%" y2="85%">
+            <stop offset="0%" stopColor="var(--wave-back-a)" stopOpacity="0.48" />
+            <stop offset="52%" stopColor="var(--wave-back-b)" stopOpacity="0.4" />
+            <stop offset="100%" stopColor="var(--wave-back-c)" stopOpacity="0.52" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M 0 685 C 250 615, 540 770, 865 715 C 1130 670, 1295 575, 1440 615 L 1440 960 L 0 960 Z"
+          fill="url(#bw-l5)"
+        />
+      </svg>
 
-        {/* Layer 4: Smooth deep pine-emerald front wave */}
-        <g className="login-wave-layer-4">
-          <path
-            d="M -220 860 C 160 905, 510 835, 870 735 C 1165 652, 1410 645, 1680 700 L 1680 1060 L -220 1060 Z"
-            fill="url(#bistech-silk-front)"
-            filter="url(#bistech-wave-shadow)"
-          />
-        </g>
+      {/* Layer 6: Deep pine-emerald foreground wave */}
+      <svg
+        viewBox="0 0 1440 960"
+        preserveAspectRatio="none"
+        className="login-wave-plane login-wave-layer-6"
+      >
+        <defs>
+          <linearGradient id="bw-l6" x1="0%" y1="90%" x2="100%" y2="10%">
+            <stop offset="0%" stopColor="var(--wave-front-a)" stopOpacity="0.54" />
+            <stop offset="50%" stopColor="var(--wave-front-b)" stopOpacity="0.58" />
+            <stop offset="100%" stopColor="var(--wave-front-c)" stopOpacity="0.64" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M 0 835 C 295 885, 585 815, 895 725 C 1145 650, 1305 645, 1440 690 L 1440 960 L 0 960 Z"
+          fill="url(#bw-l6)"
+        />
+      </svg>
 
-        {/* Layer 5: Soft dimmed satin sheen wave along bottom-right */}
-        <g className="login-wave-layer-5">
-          <path
-            d="M 240 1060 C 610 895, 1020 775, 1680 825 L 1680 1060 Z"
-            fill="url(#bistech-silk-highlight)"
-            filter="url(#bistech-wave-velvet)"
-          />
-        </g>
+      {/* Layer 7: Soft dimmed satin sheen along bottom-right */}
+      <svg
+        viewBox="0 0 1440 960"
+        preserveAspectRatio="none"
+        className="login-wave-plane login-wave-layer-7"
+      >
+        <defs>
+          <linearGradient id="bw-l7" x1="0%" y1="100%" x2="100%" y2="0%">
+            <stop offset="0%" stopColor="var(--wave-crest-a)" stopOpacity="0.04" />
+            <stop offset="52%" stopColor="var(--wave-crest-b)" stopOpacity="0.22" />
+            <stop offset="100%" stopColor="var(--wave-crest-c)" stopOpacity="0.34" />
+          </linearGradient>
+        </defs>
+        <path
+          d="M 320 960 C 660 835, 1020 755, 1440 795 L 1440 960 Z"
+          fill="url(#bw-l7)"
+        />
       </svg>
     </div>
   );
