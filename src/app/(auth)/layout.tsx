@@ -173,7 +173,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             className="hidden h-[124px] w-auto select-none object-contain lg:block xl:h-[136px]"
           />
 
-          <h1 className="mt-3 font-heading text-[15.5px] font-semibold tracking-[-0.015em] text-[#F0F5F2] sm:text-base lg:mt-4 lg:text-3xl lg:font-bold lg:tracking-[-0.03em]">
+          <h1 className="mt-3 pl-[0.22em] font-heading text-[13px] font-normal tracking-[0.22em] text-[#F0F5F2] sm:pl-[0.24em] sm:text-[13.5px] sm:tracking-[0.24em] lg:mt-4 lg:pl-[0.26em] lg:text-lg lg:font-normal lg:tracking-[0.26em] xl:text-xl">
             Build, Grow,{' '}
             <span className="text-[#4CAF7D]">Automate</span>
           </h1>

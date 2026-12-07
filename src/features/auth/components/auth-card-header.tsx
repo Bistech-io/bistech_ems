@@ -26,7 +26,7 @@ function resolveHeaderCopy(pathname: string | null): {
     };
   }
   return {
-    title: 'Employee Portal',
+    title: 'Workspace Login',
     subtitle: 'Sign in to your EMS workspace',
   };
 }
