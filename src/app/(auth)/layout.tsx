@@ -155,16 +155,16 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <MacBookWaveBackground />
 
       <main className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-7 lg:grid-cols-12 lg:gap-8">
-        {/* Brand Showcase: Centered hero above card on mobile, left column on desktop */}
+        {/* Brand Showcase: Centered text hero above card on mobile, full logo + wordmark on desktop */}
         <section className="flex flex-col items-center justify-center text-center lg:col-span-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/bistech-logo.png"
             alt="BisTech Logo"
-            className="h-[68px] w-[68px] object-contain sm:h-20 sm:w-20 lg:h-32 lg:w-32"
+            className="hidden h-32 w-32 object-contain lg:block"
           />
 
-          <p className="font-brand brand-wordmark mt-3 text-[30px] leading-none font-bold tracking-[0.04em] lowercase sm:text-4xl lg:mt-5 lg:text-5xl lg:tracking-[0.06em]">
+          <p className="font-brand brand-wordmark text-[34px] leading-none font-bold tracking-[0.04em] lowercase sm:text-4xl lg:mt-5 lg:text-5xl lg:tracking-[0.06em]">
             bistech
           </p>
 
