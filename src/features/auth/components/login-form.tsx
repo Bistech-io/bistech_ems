@@ -5,7 +5,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { motion } from 'framer-motion';
-import { AlertCircle, Eye, EyeOff, Loader2, Lock, User } from 'lucide-react';
+import { AlertCircle, ArrowRight, Check, Eye, EyeOff, Loader2, Lock, User } from 'lucide-react';
 import { useForm, useWatch } from 'react-hook-form';
 import { ApiError, getErrorMessageForCode } from '@/lib/api/errors';
 import { useAuth } from '@/providers/auth-provider';
@@ -35,6 +35,15 @@ function writeStoredUsername(username: string): void {
   }
 }
 
+function clearStoredUsername(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.localStorage?.removeItem(LAST_USERNAME_STORAGE_KEY);
+  } catch {
+    // Ignore storage errors
+  }
+}
+
 interface LoginFormProps {
   nextPath?: string;
 }
@@ -52,6 +61,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
   const loginMutation = useLoginMutation();
 
   const [showPassword, setShowPassword] = useState(false);
+  const [rememberMe, setRememberMe] = useState(true);
   const [formError, setFormError] = useState<string | null>(null);
   const errorBannerRef = useRef<HTMLDivElement>(null);
 
@@ -116,7 +126,11 @@ export function LoginForm({ nextPath }: LoginFormProps) {
 
     try {
       const authMe = await loginMutation.mutateAsync(values);
-      writeStoredUsername(authMe.user.username || values.username);
+      if (rememberMe) {
+        writeStoredUsername(authMe.user.username || values.username);
+      } else {
+        clearStoredUsername();
+      }
       setSession(authMe);
       router.replace(getSafeNextPath(nextPath));
       router.refresh();
@@ -176,8 +190,8 @@ export function LoginForm({ nextPath }: LoginFormProps) {
       )}
 
       {/* Username */}
-      <div className="space-y-2">
-        <label htmlFor="login-username" className="block text-xs font-medium text-[#A3B3AC]">
+      <div className="space-y-1.5">
+        <label htmlFor="login-username" className="sr-only">
           Username
         </label>
         <div className="relative">
@@ -189,7 +203,7 @@ export function LoginForm({ nextPath }: LoginFormProps) {
             disabled={isBusy}
             aria-invalid={Boolean(errors.username)}
             aria-describedby={errors.username ? 'login-username-error' : undefined}
-            placeholder="Enter your username"
+            placeholder="Username"
             onKeyDown={handleUsernameKeyDown}
             {...register('username')}
             className="h-12 w-full rounded-2xl border border-[#23302B] bg-[#0B0F0E]/90 pr-4 pl-11 text-sm text-[#F0F5F2] placeholder-[#6E8078] transition-colors outline-none focus:border-[#4CAF7D] disabled:cursor-not-allowed disabled:opacity-60"
@@ -203,18 +217,10 @@ export function LoginForm({ nextPath }: LoginFormProps) {
       </div>
 
       {/* Password */}
-      <div className="space-y-2">
-        <div className="flex items-center justify-between gap-2">
-          <label htmlFor="login-password" className="block text-xs font-medium text-[#A3B3AC]">
-            Password
-          </label>
-          <Link
-            href={forgotPasswordHref}
-            className="text-xs font-medium text-[#4CAF7D] transition-colors hover:text-[#6EE7A8] focus-visible:outline-none focus-visible:underline"
-          >
-            Forgot password?
-          </Link>
-        </div>
+      <div className="space-y-1.5">
+        <label htmlFor="login-password" className="sr-only">
+          Password
+        </label>
         <div className="relative">
           <Lock className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[#6E8078]" />
           <input
@@ -246,11 +252,44 @@ export function LoginForm({ nextPath }: LoginFormProps) {
         )}
       </div>
 
-      <div className="pt-2">
+      {/* Remember me & Forgot password */}
+      <div className="flex items-center justify-between gap-2 pt-0.5">
+        <label
+          htmlFor="login-remember-me"
+          className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-[#A3B3AC] select-none"
+        >
+          <span className="relative inline-flex h-[18px] w-[18px] shrink-0 items-center justify-center">
+            <input
+              id="login-remember-me"
+              type="checkbox"
+              checked={rememberMe}
+              disabled={isBusy}
+              onChange={(e) => setRememberMe(e.target.checked)}
+              className="peer sr-only"
+            />
+            <span
+              aria-hidden="true"
+              className="flex h-[18px] w-[18px] items-center justify-center rounded-[5px] border border-[#23302B] bg-[#0B0F0E]/90 transition-colors peer-checked:border-[#2E8B57] peer-checked:bg-[#2E8B57] peer-focus-visible:ring-2 peer-focus-visible:ring-[#4CAF7D]"
+            >
+              {rememberMe && <Check className="h-3 w-3 stroke-[3] text-white" />}
+            </span>
+          </span>
+          <span>Remember me</span>
+        </label>
+
+        <Link
+          href={forgotPasswordHref}
+          className="text-xs font-medium text-[#4CAF7D] transition-colors hover:text-[#6EE7A8] focus-visible:outline-none focus-visible:underline"
+        >
+          Forgot password?
+        </Link>
+      </div>
+
+      <div className="pt-1.5">
         <button
           type="submit"
           disabled={isBusy}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#3CA36E] px-5 text-sm font-semibold text-[#0B0F0E] shadow-[0_10px_28px_-6px_rgba(60,163,110,0.6)] transition-colors hover:bg-[#4CAF7D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D] disabled:cursor-not-allowed disabled:opacity-60"
+          className="auth-submit-btn flex h-12 w-full items-center justify-center gap-2 rounded-full px-5 text-sm font-semibold transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D] active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
         >
           {isBusy ? (
             <>
@@ -258,7 +297,10 @@ export function LoginForm({ nextPath }: LoginFormProps) {
               <span>Signing in...</span>
             </>
           ) : (
-            <span>Sign in</span>
+            <>
+              <span>Sign In</span>
+              <ArrowRight className="h-4 w-4" />
+            </>
           )}
         </button>
       </div>

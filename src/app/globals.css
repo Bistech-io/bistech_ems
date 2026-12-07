@@ -362,6 +362,99 @@ html.light select option {
     color: #272521 !important;
 }
 
+/* Auth Wavy Texture & Floating Card (Dark + Light, Mobile + Desktop) */
+.auth-shell-bg {
+    --login-silk-light: #4caf7d;
+    --login-silk-mid: #2e8b57;
+    --login-silk-deep: #144329;
+    --login-silk-sheen: #6ee7b7;
+}
+
+.login-wave-wash-tl {
+    background: radial-gradient(
+        circle,
+        rgba(46, 139, 87, 0.24) 0%,
+        rgba(46, 139, 87, 0.06) 55%,
+        transparent 75%
+    );
+}
+
+.login-wave-wash-mid {
+    background: radial-gradient(
+        circle,
+        rgba(76, 175, 125, 0.18) 0%,
+        rgba(46, 139, 87, 0.05) 55%,
+        transparent 75%
+    );
+}
+
+.auth-submit-btn {
+    background: linear-gradient(135deg, #217a4d 0%, #2e8b57 52%, #3ca36e 100%);
+    color: #f6fbf8;
+    box-shadow:
+        0 12px 28px -8px rgba(46, 139, 87, 0.58),
+        inset 0 1px 0 rgba(255, 255, 255, 0.24);
+}
+
+.auth-submit-btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, #278a57 0%, #359d63 52%, #47b37a 100%);
+    box-shadow:
+        0 16px 32px -8px rgba(76, 175, 125, 0.66),
+        inset 0 1px 0 rgba(255, 255, 255, 0.3);
+}
+
+html.light .auth-shell-bg {
+    background: linear-gradient(
+        165deg,
+        #f5f7f1 0%,
+        #f9f8f2 46%,
+        #eef3ec 100%
+    ) !important;
+    --login-silk-light: #b9dbc4;
+    --login-silk-mid: #7eb893;
+    --login-silk-deep: #3b8059;
+    --login-silk-sheen: #e3f1e7;
+}
+
+html.light .login-wave-wash-tl {
+    background: radial-gradient(
+        circle,
+        rgba(143, 198, 162, 0.34) 0%,
+        rgba(143, 198, 162, 0.1) 52%,
+        transparent 75%
+    );
+}
+
+html.light .login-wave-wash-mid {
+    background: radial-gradient(
+        circle,
+        rgba(167, 212, 182, 0.3) 0%,
+        rgba(167, 212, 182, 0.08) 54%,
+        transparent 75%
+    );
+}
+
+html.light .auth-login-card {
+    background-color: rgba(255, 254, 250, 0.92) !important;
+    border-color: rgba(226, 223, 213, 0.9) !important;
+    box-shadow:
+        0 24px 56px -18px rgba(24, 58, 40, 0.16),
+        0 8px 24px -10px rgba(20, 24, 21, 0.07),
+        inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
+}
+
+html.light .auth-submit-btn {
+    background: linear-gradient(135deg, #16603b 0%, #1d7648 54%, #248854 100%) !important;
+    color: #ffffff !important;
+    box-shadow:
+        0 12px 26px -8px rgba(22, 96, 59, 0.45),
+        inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+
+html.light .auth-submit-btn:hover:not(:disabled) {
+    background: linear-gradient(135deg, #1a6e44 0%, #228752 54%, #2b9860 100%) !important;
+}
+
 /* Keep the login page wave mesh lines clearly visible on warm cream light background */
 html.light .login-wave-svg {
     opacity: 1 !important;
@@ -369,11 +462,11 @@ html.light .login-wave-svg {
 
 html.light .login-wave-svg g {
     stroke: #1f5c3a !important;
-    stroke-width: 1.45 !important;
+    stroke-width: 1.35 !important;
 }
 
 html.light .login-wave-svg path {
-    opacity: 0.42 !important;
+    opacity: 0.4 !important;
 }
 
 /* Desktop sidebar hover-overlay elevation shadow (shows it clearly floating on top of page content) */
