@@ -222,7 +222,7 @@ export function MyTeamDashboard() {
         ) : teamMembers.length === 0 ? (
           <div className="py-14 text-center text-sm text-[#6E8078]">No team members found.</div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="overflow-hidden md:overflow-x-auto">
             <table className="mobile-card-table w-full table-fixed text-left text-sm">
               <thead>
                 <tr className="border-b border-[#23302B] bg-[#0B0F0E]/40 text-[12.5px] font-semibold tracking-[0.06em] text-[#6E8078] uppercase">
@@ -245,9 +245,9 @@ export function MyTeamDashboard() {
                       className="cursor-pointer transition-colors hover:bg-[#1A2420]/75"
                     >
                       <td data-primary="true" className="px-6 py-4">
-                        <div className="flex items-center gap-3.5">
+                        <div className="flex min-w-0 items-center gap-3">
                           <EmployeeAvatar name={emp.fullName} avatarUrl={avatarUrl} size="md" />
-                          <div className="min-w-0">
+                          <div className="min-w-0 flex-1">
                             <div className="truncate font-medium text-[#F0F5F2]">
                               {emp.fullName}
                             </div>
@@ -259,20 +259,20 @@ export function MyTeamDashboard() {
                       </td>
                       <td
                         data-label="Department"
-                        className="truncate px-6 py-4 text-xs text-[#A3B3AC]"
+                        className="px-6 py-4 text-xs text-[#A3B3AC] md:truncate"
                       >
-                        {emp.department.name}
+                        <span className="min-w-0 truncate">{emp.department.name}</span>
                       </td>
                       <td
                         data-label="Designation"
-                        className="truncate px-6 py-4 text-xs font-medium text-[#F0F5F2]"
+                        className="px-6 py-4 text-xs font-medium text-[#F0F5F2] md:truncate"
                       >
-                        {emp.designation.title}
+                        <span className="min-w-0 truncate">{emp.designation.title}</span>
                       </td>
                       <td data-label="Status" className="px-6 py-4 text-right">
                         <span
                           className={cn(
-                            'inline-flex items-center rounded-full border px-3 py-1 text-[12.5px] font-medium',
+                            'inline-flex shrink-0 items-center whitespace-nowrap rounded-full border px-3 py-1 text-[12.5px] font-medium',
                             style.badge,
                           )}
                         >
