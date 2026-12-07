@@ -151,10 +151,10 @@ function MacBookWaveBackground() {
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="auth-shell-bg relative flex min-h-dvh items-start justify-center overflow-hidden bg-[#060B09] px-5 pt-[calc(3.25rem+env(safe-area-inset-top,0px))] pb-10 text-[#F0F5F2] sm:px-6 sm:pt-16 md:px-12 lg:items-center lg:py-8">
+    <div className="auth-shell-bg relative flex min-h-dvh flex-col overflow-hidden bg-[#060B09] px-5 pt-[env(safe-area-inset-top,0px)] pb-[env(safe-area-inset-bottom,0px)] text-[#F0F5F2] sm:px-6 md:px-12 lg:flex-row lg:items-center lg:justify-center lg:py-8">
       <MacBookWaveBackground />
 
-      <main className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-8 lg:grid-cols-12 lg:gap-8">
+      <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-1 flex-col items-center justify-evenly gap-6 py-6 lg:grid lg:flex-none lg:grid-cols-12 lg:items-center lg:gap-8 lg:py-0">
         {/* Brand Showcase: Balanced upper hero on mobile, full logo + wordmark on desktop */}
         <section className="flex flex-col items-center justify-center text-center lg:col-span-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
