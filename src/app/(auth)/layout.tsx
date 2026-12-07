@@ -151,11 +151,11 @@ function MacBookWaveBackground() {
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="auth-shell-bg relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#060B09] px-5 py-8 text-[#F0F5F2] sm:px-6 md:px-12">
+    <div className="auth-shell-bg relative flex min-h-dvh items-start justify-center overflow-hidden bg-[#060B09] px-5 pt-[calc(3.25rem+env(safe-area-inset-top,0px))] pb-10 text-[#F0F5F2] sm:px-6 sm:pt-16 md:px-12 lg:items-center lg:py-8">
       <MacBookWaveBackground />
 
-      <main className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-7 lg:grid-cols-12 lg:gap-8">
-        {/* Brand Showcase: Centered text hero above card on mobile, full logo + wordmark on desktop */}
+      <main className="relative z-10 mx-auto grid w-full max-w-6xl items-center gap-8 lg:grid-cols-12 lg:gap-8">
+        {/* Brand Showcase: Balanced upper hero on mobile, full logo + wordmark on desktop */}
         <section className="flex flex-col items-center justify-center text-center lg:col-span-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -164,11 +164,11 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             className="hidden h-32 w-32 object-contain lg:block"
           />
 
-          <p className="font-brand brand-wordmark text-[34px] leading-none font-bold tracking-[0.04em] lowercase sm:text-4xl lg:mt-5 lg:text-5xl lg:tracking-[0.06em]">
+          <p className="font-brand brand-wordmark text-[38px] leading-none font-bold tracking-[0.04em] lowercase sm:text-[42px] lg:mt-5 lg:text-5xl lg:tracking-[0.06em]">
             bistech
           </p>
 
-          <h1 className="mt-2 font-heading text-[15px] font-semibold tracking-[-0.015em] text-[#F0F5F2] sm:text-base lg:mt-3 lg:text-3xl lg:font-bold lg:tracking-[-0.03em]">
+          <h1 className="mt-2.5 font-heading text-[15.5px] font-semibold tracking-[-0.015em] text-[#F0F5F2] sm:text-base lg:mt-3 lg:text-3xl lg:font-bold lg:tracking-[-0.03em]">
             Build, Grow,{' '}
             <span className="text-[#4CAF7D]">Automate</span>
           </h1>

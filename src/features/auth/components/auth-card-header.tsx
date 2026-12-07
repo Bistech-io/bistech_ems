@@ -36,16 +36,16 @@ export function AuthCardHeader() {
   const { title, subtitle } = resolveHeaderCopy(pathname);
 
   return (
-    <div className="mb-6 flex items-start justify-between gap-3">
-      <div className="min-w-0">
+    <div className="mb-6">
+      <div className="flex items-center justify-between gap-3">
         <h2 className="font-heading text-[24px] leading-tight font-bold tracking-[-0.025em] text-[#F0F5F2] sm:text-[26px]">
           {title}
         </h2>
-        <p className="mt-1 text-[13px] leading-snug text-[#A3B3AC]">
-          {subtitle}
-        </p>
+        <AuthThemeToggle />
       </div>
-      <AuthThemeToggle />
+      <p className="mt-1.5 text-[13px] leading-snug text-[#A3B3AC]">
+        {subtitle}
+      </p>
     </div>
   );
 }

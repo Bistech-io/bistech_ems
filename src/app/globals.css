@@ -398,9 +398,9 @@ html.light select option {
 
 .login-wave-plane {
     position: absolute;
-    inset: -6% -10%;
-    width: 120%;
-    height: 112%;
+    inset: -8% -12%;
+    width: 124%;
+    height: 116%;
     will-change: transform;
     backface-visibility: hidden;
     transform: translate3d(0, 0, 0);
@@ -424,75 +424,75 @@ html.light select option {
     );
 }
 
-/* Pure GPU transform-only slow ambient wave motion (zero layout/paint pressure) */
+/* Pure GPU transform-only calm, eye-catching ambient wave motion (zero layout/paint pressure) */
 @keyframes login-wave-glide-right {
     0% {
-        transform: translate3d(-4%, -1.2%, 0);
+        transform: translate3d(-5.8%, -1.8%, 0);
     }
     50% {
-        transform: translate3d(4%, 1.4%, 0);
+        transform: translate3d(5.8%, 2.1%, 0);
     }
     100% {
-        transform: translate3d(-4%, -1.2%, 0);
+        transform: translate3d(-5.8%, -1.8%, 0);
     }
 }
 
 @keyframes login-wave-glide-left {
     0% {
-        transform: translate3d(4.2%, 1.2%, 0);
+        transform: translate3d(6.2%, 1.8%, 0);
     }
     50% {
-        transform: translate3d(-4.2%, -1.4%, 0);
+        transform: translate3d(-6.2%, -2.2%, 0);
     }
     100% {
-        transform: translate3d(4.2%, 1.2%, 0);
+        transform: translate3d(6.2%, 1.8%, 0);
     }
 }
 
 @keyframes login-wave-sway {
     0% {
-        transform: translate3d(-3.2%, 1.8%, 0);
+        transform: translate3d(-4.8%, 2.6%, 0);
     }
     50% {
-        transform: translate3d(3.4%, -1.6%, 0);
+        transform: translate3d(5.2%, -2.4%, 0);
     }
     100% {
-        transform: translate3d(-3.2%, 1.8%, 0);
+        transform: translate3d(-4.8%, 2.6%, 0);
     }
 }
 
 .login-wave-layer-1 {
-    animation: login-wave-glide-right 44s ease-in-out infinite;
+    animation: login-wave-glide-right 20s ease-in-out infinite;
 }
 
 .login-wave-layer-2 {
-    animation: login-wave-glide-left 40s ease-in-out infinite;
-    animation-delay: -9s;
-}
-
-.login-wave-layer-3 {
-    animation: login-wave-sway 36s ease-in-out infinite;
+    animation: login-wave-glide-left 18s ease-in-out infinite;
     animation-delay: -5s;
 }
 
-.login-wave-layer-4 {
-    animation: login-wave-glide-left 31s ease-in-out infinite;
-    animation-delay: -14s;
+.login-wave-layer-3 {
+    animation: login-wave-sway 16s ease-in-out infinite;
+    animation-delay: -3s;
 }
 
-.login-wave-layer-5 {
-    animation: login-wave-glide-right 27s ease-in-out infinite;
+.login-wave-layer-4 {
+    animation: login-wave-glide-left 14.5s ease-in-out infinite;
     animation-delay: -7s;
 }
 
+.login-wave-layer-5 {
+    animation: login-wave-glide-right 13s ease-in-out infinite;
+    animation-delay: -4s;
+}
+
 .login-wave-layer-6 {
-    animation: login-wave-glide-left 23s ease-in-out infinite;
-    animation-delay: -11s;
+    animation: login-wave-glide-left 11s ease-in-out infinite;
+    animation-delay: -6s;
 }
 
 .login-wave-layer-7 {
-    animation: login-wave-sway 33s ease-in-out infinite;
-    animation-delay: -3s;
+    animation: login-wave-sway 15s ease-in-out infinite;
+    animation-delay: -2s;
 }
 
 @media (prefers-reduced-motion: reduce) {
