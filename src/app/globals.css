@@ -449,14 +449,33 @@ html.light select option {
     --wave-crest-c: #58c990;
 }
 
+/* Ensure iOS Safari / standalone PWA never exposes a white or black safe-area strip beneath the login waves */
+html:has(.login-wave-stage),
+body:has(.login-wave-stage) {
+    height: auto !important;
+    min-height: 100vh !important;
+    min-height: 100lvh !important;
+    min-height: calc(
+        100% + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px)
+    ) !important;
+    background-color: #0e3422 !important;
+}
+
+html.light:has(.login-wave-stage),
+html.light body:has(.login-wave-stage) {
+    background-color: #549674 !important;
+}
+
 .login-wave-stage {
     position: fixed;
     top: calc(-1 * env(safe-area-inset-top, 0px) - 40px);
     left: 0;
-    right: 0;
-    bottom: calc(-1 * env(safe-area-inset-bottom, 0px) - 80px);
-    min-height: 100lvh;
-    contain: strict;
+    width: 100vw;
+    height: calc(100vh + 160px);
+    height: calc(
+        100lvh + env(safe-area-inset-top, 0px) + env(safe-area-inset-bottom, 0px) + 160px
+    );
+    overflow: hidden;
 }
 
 .login-wave-plane {

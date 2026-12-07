@@ -986,10 +986,10 @@ export function TasksDashboard() {
                     key={opt.id}
                     type="button"
                     onClick={() => setOldRangePreset(opt.id)}
-                    className={`rounded-lg px-2.5 py-1 text-xs font-medium transition-colors ${
+                    className={`rounded-xl px-3 py-1.5 text-xs font-medium transition-colors ${
                       active
-                        ? 'bg-[#4CAF7D] text-[#0D1210]'
-                        : 'border border-[#23302B] bg-[#0D1210] text-[#A3B3AC] hover:text-[#F0F5F2]'
+                        ? 'bg-[#2E8B57] text-[#F0F5F2] shadow-sm'
+                        : 'border border-[#23302B] bg-[#0B0F0E] text-[#A3B3AC] hover:border-[#2E8B57]/50 hover:text-[#F0F5F2]'
                     }`}
                   >
                     {opt.label}
@@ -1024,7 +1024,7 @@ export function TasksDashboard() {
                   value={customFromDate}
                   onChange={setCustomFromDate}
                   max={customToDate || undefined}
-                  className="w-44 rounded-lg border border-[#23302B] bg-[#0D1210] px-2.5 py-1.5 text-xs text-[#F0F5F2] focus:border-[#4CAF7D] focus:outline-none"
+                  className="w-44 rounded-lg border border-[#23302B] bg-[#0B0F0E] px-2.5 py-1.5 text-xs text-[#F0F5F2] focus:border-[#4CAF7D] focus:outline-none"
                 />
               </div>
               <div>
@@ -1039,7 +1039,7 @@ export function TasksDashboard() {
                   value={customToDate}
                   onChange={setCustomToDate}
                   min={customFromDate || undefined}
-                  className="w-44 rounded-lg border border-[#23302B] bg-[#0D1210] px-2.5 py-1.5 text-xs text-[#F0F5F2] focus:border-[#4CAF7D] focus:outline-none"
+                  className="w-44 rounded-lg border border-[#23302B] bg-[#0B0F0E] px-2.5 py-1.5 text-xs text-[#F0F5F2] focus:border-[#4CAF7D] focus:outline-none"
                 />
               </div>
               {customRangeError && (
