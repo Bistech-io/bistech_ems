@@ -26,7 +26,7 @@ import {
 } from '@/features/account/lib/use-employee-avatars';
 import { can, getRoleLabel, isCustomRoleName } from '@/lib/auth/permissions';
 import { ApiError, formatApiErrorMessage } from '@/lib/api/errors';
-import { useRegisterRightDrawer } from '@/lib/ui/right-drawer';
+import { useRegisterRightDrawer, useSwipeRightToClose } from '@/lib/ui/right-drawer';
 import {
   BACKDROP_TRANSITION,
   DRAWER_RIGHT_ANIMATE,
@@ -109,6 +109,10 @@ export function EmployeeProfileModal({
   onLiveStatusChange,
 }: EmployeeProfileModalProps) {
   useRegisterRightDrawer(Boolean(employee), 512);
+  const { x: drawerDragX, ...drawerSwipeHandlers } = useSwipeRightToClose(
+    Boolean(employee),
+    onClose,
+  );
   const avatars = useEmployeeAvatars();
   const auth = useOptionalAuth();
   const canManageRoles = can(auth?.user ?? null, 'role.manage', 'org');
@@ -334,8 +338,14 @@ export function EmployeeProfileModal({
             animate={DRAWER_RIGHT_ANIMATE}
             exit={DRAWER_RIGHT_EXIT}
             transition={SIDE_PANEL_TRANSITION}
-            className="relative z-10 flex h-full w-full max-w-lg flex-col overflow-y-auto border-l border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
+            style={{ x: drawerDragX }}
+            {...drawerSwipeHandlers}
+            className="relative z-10 flex h-full w-full max-w-lg touch-pan-y flex-col overflow-y-auto border-l border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
           >
+            <span
+              aria-hidden="true"
+              className="pointer-events-none fixed top-1/2 left-1.5 z-20 h-12 w-1 -translate-y-1/2 rounded-full bg-[#A3B3AC]/30 md:hidden"
+            />
             {/* Header */}
             <div className="flex items-start justify-between gap-4 border-b border-[#23302B] pb-5">
               <div className="flex items-center gap-3.5">

@@ -24,6 +24,7 @@ const boardPostSchema = z.object({
   body: z.string(),
   status: z.enum(['open', 'in_review', 'resolved', 'closed']),
   resolutionNote: z.string().nullable().optional().default(null),
+  pinExpiresAt: z.string().nullable().optional().default(null),
   commentCount: z.number().optional().default(0),
   submitter: boardAuthorSchema,
   handler: z
@@ -77,15 +78,20 @@ export async function fetchBoardPosts(params?: {
 export async function createBoardPost(
   payload: CreateBoardPostPayload,
 ): Promise<BoardPostItem> {
+  const body: Record<string, unknown> = {
+    isNotice: payload.isNotice,
+    kind: payload.kind,
+    category: payload.category,
+    subject: payload.subject,
+    body: payload.body,
+  };
+  if (payload.isNotice && payload.pinExpiresAt) {
+    body.pinExpiresAt = payload.pinExpiresAt;
+  }
+
   const res = await apiRequest('/feedback', {
     method: 'POST',
-    body: {
-      isNotice: payload.isNotice,
-      kind: payload.kind,
-      category: payload.category,
-      subject: payload.subject,
-      body: payload.body,
-    },
+    body,
     schema: singleBoardPostResponseSchema,
   });
   return res.data;

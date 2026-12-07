@@ -119,12 +119,6 @@ export function FirstLoginPasswordModal() {
   const strengthChecks = useMemo(
     () => [
       { label: 'At least 8 characters', passed: newPassword.length >= 8 && newPassword.length <= 128 },
-      {
-        label: 'Uppercase & lowercase letter',
-        passed: /[a-z]/.test(newPassword) && /[A-Z]/.test(newPassword),
-      },
-      { label: 'At least one number', passed: /[0-9]/.test(newPassword) },
-      { label: 'At least one special character', passed: /[^A-Za-z0-9]/.test(newPassword) },
     ],
     [newPassword],
   );

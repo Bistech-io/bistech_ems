@@ -68,9 +68,6 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
   const strengthChecks = useMemo(
     () => [
       { label: 'At least 8 characters', passed: watchedNewPassword.length >= 8 },
-      { label: 'Uppercase & lowercase letter', passed: /[a-z]/.test(watchedNewPassword) && /[A-Z]/.test(watchedNewPassword) },
-      { label: 'At least one number', passed: /[0-9]/.test(watchedNewPassword) },
-      { label: 'At least one special character', passed: /[^A-Za-z0-9]/.test(watchedNewPassword) },
     ],
     [watchedNewPassword],
   );

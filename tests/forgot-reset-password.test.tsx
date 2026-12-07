@@ -172,6 +172,7 @@ describe('Forgot, Verify OTP & Reset Password Forms', () => {
     );
 
     expect(screen.getByTestId('otp-countdown')).toHaveTextContent('Expires in 05:00');
+    expect(screen.getByText(/check your/i)).toHaveTextContent(/inbox or spam \/ junk/i);
     const digit1 = screen.getByLabelText('OTP digit 1');
 
     // Paste wrong code 000000 and verify OTP_INVALID banner
@@ -278,20 +279,25 @@ describe('Forgot, Verify OTP & Reset Password Forms', () => {
       </QueryProvider>,
     );
 
-    await user.type(screen.getByLabelText(/^new password$/i), 'StrongPass#2026');
-    await user.type(screen.getByLabelText(/^confirm new password$/i), 'DifferentPass#2026');
+    expect(screen.getByText(/at least 8 characters/i)).toBeInTheDocument();
+    expect(screen.queryByText(/uppercase & lowercase letter/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/at least one number/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/at least one special character/i)).not.toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/^new password$/i), 'simplepass');
+    await user.type(screen.getByLabelText(/^confirm new password$/i), 'differentpass');
     await user.click(screen.getByRole('button', { name: /reset password/i }));
     expect(await screen.findByText(/passwords do not match/i)).toBeInTheDocument();
 
     const confirmInput = screen.getByLabelText(/^confirm new password$/i);
     await user.clear(confirmInput);
-    await user.type(confirmInput, 'StrongPass#2026');
+    await user.type(confirmInput, 'simplepass');
     await user.click(screen.getByRole('button', { name: /reset password/i }));
 
     await waitFor(() => {
       expect(capturedPayload).toEqual({
         token: 'raw-reset-token-abc',
-        newPassword: 'StrongPass#2026',
+        newPassword: 'simplepass',
       });
     });
 

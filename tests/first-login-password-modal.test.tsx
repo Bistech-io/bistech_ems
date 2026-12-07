@@ -34,38 +34,38 @@ describe('FirstLoginPasswordModal', () => {
     vi.spyOn(attendanceApi, 'postCheckIn').mockResolvedValue({} as never);
   });
 
-  it('displays all strong-password requirements and keeps submit disabled until strength, identity, and match rules pass', async () => {
+  it('displays minimum 8-character requirement and keeps submit disabled until length, identity, and match rules pass', async () => {
     const user = userEvent.setup();
     render(<FirstLoginPasswordModal />);
 
     expect(await screen.findByText(/set your password/i)).toBeInTheDocument();
     expect(screen.getByText(/at least 8 characters/i)).toBeInTheDocument();
-    expect(screen.getByText(/uppercase & lowercase letter/i)).toBeInTheDocument();
-    expect(screen.getByText(/at least one number/i)).toBeInTheDocument();
-    expect(screen.getByText(/at least one special character/i)).toBeInTheDocument();
+    expect(screen.queryByText(/uppercase & lowercase letter/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/at least one number/i)).not.toBeInTheDocument();
+    expect(screen.queryByText(/at least one special character/i)).not.toBeInTheDocument();
     expect(screen.getByText(/cannot contain your name, username, or email/i)).toBeInTheDocument();
 
     const submitBtn = screen.getByRole('button', { name: /set password & check in/i });
     const newInput = screen.getByLabelText(/^new password$/i);
     const confirmInput = screen.getByLabelText(/^confirm password$/i);
 
-    // 11-char lowercase password (what triggered 400 previously) keeps submit disabled
-    await user.type(newInput, 'weakpassone');
-    await user.type(confirmInput, 'weakpassone');
+    // Shorter than 8 characters keeps submit disabled
+    await user.type(newInput, 'short1');
+    await user.type(confirmInput, 'short1');
     expect(submitBtn).toBeDisabled();
 
     // Password containing identity token keeps submit disabled
     await user.clear(newInput);
     await user.clear(confirmInput);
-    await user.type(newInput, 'TariqPass#2026');
-    await user.type(confirmInput, 'TariqPass#2026');
+    await user.type(newInput, 'tariqpass');
+    await user.type(confirmInput, 'tariqpass');
     expect(submitBtn).toBeDisabled();
 
-    // Strong valid password enables submit
+    // Any 8+ character password without identity tokens enables submit
     await user.clear(newInput);
     await user.clear(confirmInput);
-    await user.type(newInput, 'StrongPass#2026');
-    await user.type(confirmInput, 'StrongPass#2026');
+    await user.type(newInput, 'simplepass');
+    await user.type(confirmInput, 'simplepass');
     expect(submitBtn).toBeEnabled();
   });
 
