@@ -83,7 +83,7 @@ export function MobileAppHeader() {
             <div className="mobile-header-logo relative flex h-8 w-8 shrink-0 items-center justify-center rounded-[11px] p-[7px] transition-transform duration-200 group-active:scale-95 md:hidden">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
-                src="/bistech-logo.png"
+                src="/bistech-logo.svg"
                 alt="Bistech"
                 draggable={false}
                 className="h-full w-full select-none object-contain"
@@ -92,7 +92,7 @@ export function MobileAppHeader() {
 
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src="/bistech-wordmark.png"
+              src="/bistech-wordmark.svg"
               alt="Bistech"
               draggable={false}
               className="hidden h-[22px] w-auto shrink-0 select-none object-contain transition-transform duration-200 group-active:scale-95 md:block"

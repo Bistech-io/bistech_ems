@@ -155,11 +155,11 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
       <MacBookWaveBackground />
 
       <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center justify-center gap-6 lg:grid lg:grid-cols-12 lg:items-center lg:gap-8">
-        {/* Brand Showcase: Official wordmark on mobile, stacked full logo on desktop */}
+        {/* Brand Showcase: Official vector wordmark on mobile, stacked full logo on desktop */}
         <section className="flex flex-col items-center justify-center text-center lg:col-span-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/bistech-wordmark.png"
+            src="/bistech-wordmark.svg"
             alt="Bistech"
             draggable={false}
             className="h-9 w-auto select-none object-contain sm:h-10 lg:hidden"
@@ -167,10 +167,10 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
 
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
-            src="/bistech-full-logo.png"
+            src="/bistech-full-logo.svg"
             alt="Bistech"
             draggable={false}
-            className="hidden h-[124px] w-auto select-none object-contain lg:block xl:h-[136px]"
+            className="hidden h-[148px] w-auto select-none object-contain lg:block xl:h-[164px]"
           />
 
           <h1 className="mt-3 pl-[0.22em] font-heading text-[13px] font-normal tracking-[0.22em] text-[#F0F5F2] sm:pl-[0.24em] sm:text-[13.5px] sm:tracking-[0.24em] lg:mt-4 lg:pl-[0.26em] lg:text-lg lg:font-normal lg:tracking-[0.26em] xl:text-xl">

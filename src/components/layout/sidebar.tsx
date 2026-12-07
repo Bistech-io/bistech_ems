@@ -131,7 +131,7 @@ export function Sidebar() {
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src="/bistech-wordmark.png"
+                    src="/bistech-wordmark.svg"
                     alt="Bistech"
                     draggable={false}
                     className="h-[22px] w-auto shrink-0 select-none object-contain"
@@ -151,7 +151,7 @@ export function Sidebar() {
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src="/bistech-logo.png"
+                    src="/bistech-logo.svg"
                     alt="Bistech"
                     draggable={false}
                     className="h-full w-full select-none object-contain"
