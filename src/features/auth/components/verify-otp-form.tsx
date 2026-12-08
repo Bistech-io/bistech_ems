@@ -59,6 +59,7 @@ export function VerifyOtpForm({ initialUsername, initialEmail }: VerifyOtpFormPr
 
   const inputRefs = useRef<Array<HTMLInputElement | null>>([]);
   const errorBannerRef = useRef<HTMLDivElement>(null);
+  const isSubmittingRef = useRef(false);
 
   const isExpired = remainingSeconds <= 0;
   const otpValue = digits.join('');
@@ -94,6 +95,7 @@ export function VerifyOtpForm({ initialUsername, initialEmail }: VerifyOtpFormPr
       }
       setDigits(next);
       inputRefs.current[OTP_LENGTH - 1]?.focus();
+      void submitOtpCode(next.join(''));
       return;
     }
 
@@ -104,6 +106,13 @@ export function VerifyOtpForm({ initialUsername, initialEmail }: VerifyOtpFormPr
       cursor += 1;
     }
     setDigits(next);
+
+    if (next.every((d) => d.length === 1)) {
+      inputRefs.current[OTP_LENGTH - 1]?.focus();
+      void submitOtpCode(next.join(''));
+      return;
+    }
+
     const targetFocus = Math.min(cursor, OTP_LENGTH - 1);
     inputRefs.current[targetFocus]?.focus();
   }
@@ -119,6 +128,11 @@ export function VerifyOtpForm({ initialUsername, initialEmail }: VerifyOtpFormPr
     const next = [...digits];
     next[index] = cleaned;
     setDigits(next);
+
+    if (next.every((d) => d.length === 1)) {
+      void submitOtpCode(next.join(''));
+      return;
+    }
 
     if (cleaned && index < OTP_LENGTH - 1) {
       inputRefs.current[index + 1]?.focus();
@@ -179,8 +193,11 @@ export function VerifyOtpForm({ initialUsername, initialEmail }: VerifyOtpFormPr
     }
   }
 
-  async function onSubmit(e: FormEvent<HTMLFormElement>) {
-    e.preventDefault();
+  async function submitOtpCode(code: string) {
+    if (isBusy || isSubmittingRef.current) {
+      return;
+    }
+
     setFormError(null);
     setStatusMessage(null);
 
@@ -192,25 +209,35 @@ export function VerifyOtpForm({ initialUsername, initialEmail }: VerifyOtpFormPr
     const candidatePayload = {
       ...(normalizedInitialUsername ? { username: normalizedInitialUsername } : {}),
       email: email.trim(),
-      otp: otpValue,
+      otp: code,
     };
 
     const parsed = verifyOtpRequestSchema.safeParse(candidatePayload);
     if (!parsed.success) {
       const firstIssue = parsed.error.issues[0];
       setFormError(firstIssue?.message || 'Enter the 6-digit verification code');
-      if (otpValue.length < OTP_LENGTH) {
-        inputRefs.current[Math.min(otpValue.length, OTP_LENGTH - 1)]?.focus();
+      if (code.length < OTP_LENGTH) {
+        inputRefs.current[Math.min(code.length, OTP_LENGTH - 1)]?.focus();
       }
       return;
     }
 
+    isSubmittingRef.current = true;
     try {
       const result = await verifyOtpMutation.mutateAsync(parsed.data);
       router.push(`/reset-password?token=${encodeURIComponent(result.resetToken)}`);
     } catch (err) {
       setFormError(formatApiErrorMessage(err, getErrorMessageForCode('INTERNAL_ERROR')));
+      setDigits(Array(OTP_LENGTH).fill(''));
+      inputRefs.current[0]?.focus();
+    } finally {
+      isSubmittingRef.current = false;
     }
+  }
+
+  async function onSubmit(e: FormEvent<HTMLFormElement>) {
+    e.preventDefault();
+    await submitOtpCode(otpValue);
   }
 
   return (
@@ -330,7 +357,7 @@ export function VerifyOtpForm({ initialUsername, initialEmail }: VerifyOtpFormPr
               pattern="[0-9]*"
               autoComplete={index === 0 ? 'one-time-code' : 'off'}
               maxLength={6}
-              disabled={isBusy}
+              disabled={isBusy || isExpired}
               value={digit}
               aria-label={`OTP digit ${index + 1}`}
               onChange={(event) => handleDigitChange(index, event.target.value)}
@@ -341,6 +368,16 @@ export function VerifyOtpForm({ initialUsername, initialEmail }: VerifyOtpFormPr
           ))}
         </div>
 
+        {verifyOtpMutation.isPending && (
+          <div
+            role="status"
+            className="flex items-center justify-center gap-2 pt-1 text-xs font-medium text-[#4CAF7D]"
+          >
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            <span>Verifying code...</span>
+          </div>
+        )}
+
         {isExpired && (
           <p className="text-[11px] text-[#FCA5A5]">
             This 5-minute verification code has expired. Request a new code to continue.
@@ -349,21 +386,6 @@ export function VerifyOtpForm({ initialUsername, initialEmail }: VerifyOtpFormPr
       </div>
 
       <div className="space-y-3 pt-1">
-        <button
-          type="submit"
-          disabled={isBusy || isExpired || otpValue.length < OTP_LENGTH}
-          className="flex h-12 w-full items-center justify-center gap-2 rounded-2xl bg-[#3CA36E] px-5 text-sm font-semibold text-[#0B0F0E] shadow-[0_10px_28px_-6px_rgba(60,163,110,0.6)] transition-colors hover:bg-[#4CAF7D] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D] disabled:cursor-not-allowed disabled:opacity-60"
-        >
-          {verifyOtpMutation.isPending ? (
-            <>
-              <Loader2 className="h-4 w-4 animate-spin" />
-              <span>Verifying code...</span>
-            </>
-          ) : (
-            <span>Verify OTP</span>
-          )}
-        </button>
-
         <div className="flex items-center justify-between pt-0.5 text-xs">
           {normalizedInitialUsername ? (
             <button
