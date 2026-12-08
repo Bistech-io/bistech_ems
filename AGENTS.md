@@ -123,6 +123,7 @@ Multiple agents must never work on the same ticket or the same files at once.
 
 ### Honesty and verification
 - Run the ticket's tests and the full CI checks locally before opening a PR. Report real results; never claim a test passed if it was not run.
+- **ALWAYS verify before `dev -> main`:** Never merge or promote `dev` into `main` without first completing and passing full frontend tests/build and cross-repo smoke verification on `dev`.
 - If something cannot be verified (e.g. no network, missing credentials), say so in the PR.
 - State assumptions explicitly in the PR description (with Q-id where relevant).
 - When unsure, ask. Stopping to ask is always acceptable; guessing on security, data or permissions is not.
@@ -234,6 +235,19 @@ Agent: agent-1
 - CI must be green. The PR needs approval from someone other than the author.
 - Merge strategy: squash-merge with a Conventional Commit message, so history stays readable. The squash message must keep the `Refs`/`Closes` footer.
 - After merge: update `CLAIMS.md` to `done`, delete the branch, and ask the human before starting the next ticket.
+
+### Mandatory Pre-Main Promotion Gate (`dev -> main`)
+- **ALWAYS run full testing and smoke verification before promoting `dev -> main`** to minimize production release risk:
+  1. Sync with `origin/dev` and run all frontend verification checks:
+     - `npx vitest run` (or `npx vitest run --maxWorkers=2` if worker contention occurs)
+     - `npm run typecheck`
+     - `npm run lint`
+     - `npm run build`
+  2. When changes involve backend contracts, auth, or live integration flows (or during joint repo releases), also run backend smoke & validation checks from `../bistech_ems_server`:
+     - `npm run smoke:api -- --target dev`
+     - `npm run smoke:validation -- --target dev`
+  3. **Hard Gate:** If any test, typecheck, lint, build, or smoke check fails, do NOT merge `dev -> main`. Fix on a `siam/*` branch -> `dev`, re-verify all checks, and only then promote `dev -> main` (with human approval).
+  4. **Post-Promotion Check:** After merging/pushing `dev -> main` and production deployment finishes, run `npm run smoke:api -- --target web-prod` (from `../bistech_ems_server`) to confirm production web/API health.
 
 ---
 
