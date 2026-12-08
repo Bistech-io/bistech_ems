@@ -37,7 +37,10 @@ import {
   EmployeeProfileModal,
   type TeamRoleAssignment,
 } from '@/features/employees/components/employee-profile-modal';
-import { LIVE_STATUS_STYLES } from '@/features/employees/components/employees-dashboard';
+import {
+  deriveEmployeeLiveStatus,
+  LIVE_STATUS_STYLES,
+} from '@/features/employees/components/employees-dashboard';
 import type {
   DesignationOption,
   EmployeeItem,
@@ -78,14 +81,6 @@ function format24hTo12h(hhmm: string): string {
   const period = h >= 12 ? 'PM' : 'AM';
   const hour12 = h % 12 === 0 ? 12 : h % 12;
   return `${String(hour12).padStart(2, '0')}:${String(m).padStart(2, '0')} ${period}`;
-}
-
-function parseHhMmToMinutes(hhmm: string, fallback: number): number {
-  const [hStr, mStr] = hhmm.split(':');
-  const h = Number(hStr);
-  const m = Number(mStr ?? 0);
-  if (Number.isNaN(h) || Number.isNaN(m)) return fallback;
-  return h * 60 + m;
 }
 
 function buildFallbackEmployeeProfile(
@@ -239,6 +234,7 @@ export function LeadershipDashboard() {
         workDate: myBoard.today.workDate,
         status: myBoard.today.status,
         checkInAt: myBoard.today.checkInAt,
+        checkOutAt: myBoard.today.checkOutAt ?? null,
       };
     }
     setAttendanceMap(nextAttMap);
@@ -303,6 +299,7 @@ export function LeadershipDashboard() {
               workDate: myBoard.today.workDate,
               status: myBoard.today.status,
               checkInAt: myBoard.today.checkInAt,
+              checkOutAt: myBoard.today.checkOutAt ?? null,
             };
           }
           setAttendanceMap(nextAttMap);
@@ -319,11 +316,43 @@ export function LeadershipDashboard() {
       }
     };
 
+    const handleAttendanceSync = () => {
+      const currentDayIso = new Date().toISOString().slice(0, 10);
+      Promise.all([
+        currentEmployeeId ? fetchMyAttendanceBoard().catch(() => null) : Promise.resolve(null),
+        fetchTodayOrgAttendance(currentDayIso).catch(() => [] as OrgAttendanceItem[]),
+      ]).then(([myBoard, todayOrgAtt]) => {
+        if (cancelled) return;
+        const nextAttMap: Record<string, OrgAttendanceItem> = {};
+        for (const item of todayOrgAtt) {
+          if (item.employeeId) nextAttMap[item.employeeId] = item;
+        }
+        if (
+          myBoard?.today &&
+          myBoard.today.status !== 'not_checked_in' &&
+          currentEmployeeId
+        ) {
+          nextAttMap[currentEmployeeId] = {
+            employeeId: currentEmployeeId,
+            workDate: myBoard.today.workDate,
+            status: myBoard.today.status,
+            checkInAt: myBoard.today.checkInAt,
+            checkOutAt: myBoard.today.checkOutAt ?? null,
+          };
+        }
+        setAttendanceMap(nextAttMap);
+      });
+    };
+
     window.addEventListener('ems:shift-updated', handleShiftUpdated);
+    window.addEventListener('ems:attendance-checked-in', handleAttendanceSync);
+    window.addEventListener('ems:attendance-updated', handleAttendanceSync);
 
     return () => {
       cancelled = true;
       window.removeEventListener('ems:shift-updated', handleShiftUpdated);
+      window.removeEventListener('ems:attendance-checked-in', handleAttendanceSync);
+      window.removeEventListener('ems:attendance-updated', handleAttendanceSync);
     };
   }, [currentEmployeeId]);
 
@@ -351,28 +380,12 @@ export function LeadershipDashboard() {
       const override = statusOverrides[employeeId];
       if (override) return override;
 
-      if (employmentStatus !== 'active') {
-        return 'absent';
-      }
-
-      const att = attendanceMap[employeeId];
-      const hasCheckedInToday = Boolean(
-        att && (att.status === 'present' || att.status === 'late' || att.status === 'first_day'),
-      );
-
-      const currentMinutes = now ? now.getHours() * 60 + now.getMinutes() : 10 * 60;
-      const endCutoff = parseHhMmToMinutes(shiftSettings?.workEnd ?? '', 18 * 60 + 30);
-      const isWorkingHourEnded = currentMinutes >= endCutoff;
-
-      if (isWorkingHourEnded) {
-        return hasCheckedInToday ? 'after_hours' : 'absent';
-      }
-
-      if (hasCheckedInToday) {
-        return 'available';
-      }
-
-      return 'arriving';
+      return deriveEmployeeLiveStatus({
+        employmentStatus,
+        attendance: attendanceMap[employeeId],
+        now,
+        workEnd: shiftSettings?.workEnd,
+      });
     },
     [statusOverrides, attendanceMap, now, shiftSettings],
   );

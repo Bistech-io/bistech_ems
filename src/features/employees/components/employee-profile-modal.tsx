@@ -340,7 +340,7 @@ export function EmployeeProfileModal({
             transition={SIDE_PANEL_TRANSITION}
             style={{ x: drawerDragX }}
             {...drawerSwipeHandlers}
-            className="relative z-10 flex h-full w-full max-w-lg touch-pan-y flex-col overflow-y-auto border-l border-[#23302B] bg-[#131A17] p-6 shadow-2xl"
+            className="relative z-10 flex h-full w-full max-w-lg touch-pan-y flex-col overflow-y-auto border-l border-[#23302B] bg-[#131A17] p-4 pb-[calc(2rem+env(safe-area-inset-bottom,0px))] shadow-2xl sm:p-6"
           >
             <span
               aria-hidden="true"
@@ -381,7 +381,7 @@ export function EmployeeProfileModal({
             </div>
 
             {/* Profile Details Grid */}
-            <div className="mt-5 grid grid-cols-2 gap-3 text-xs">
+            <div className="mt-5 grid grid-cols-1 gap-3 text-xs sm:grid-cols-2">
               <div className="rounded-2xl border border-[#23302B]/80 bg-[#0B0F0E]/75 p-3.5">
                 <span className="text-[#6E8078]">Username</span>
                 <p className="mt-1 text-sm font-medium text-[#F0F5F2]">
@@ -451,6 +451,7 @@ export function EmployeeProfileModal({
                     >
                       <option value="auto">Auto (From Attendance)</option>
                       <option value="available">Available</option>
+                      <option value="unavailable">Unavailable</option>
                       <option value="arriving">Not Arrived Yet</option>
                       <option value="absent">Absent</option>
                       <option value="on_vacation">On Vacation</option>

@@ -173,24 +173,21 @@ describe('Forgot, Verify OTP & Reset Password Forms', () => {
 
     expect(screen.getByTestId('otp-countdown')).toHaveTextContent('Expires in 05:00');
     expect(screen.getByText(/check your/i)).toHaveTextContent(/inbox or spam \/ junk/i);
+    expect(screen.queryByRole('button', { name: /verify otp/i })).not.toBeInTheDocument();
     const digit1 = screen.getByLabelText('OTP digit 1');
 
-    // Paste wrong code 000000 and verify OTP_INVALID banner
+    // Paste wrong code 000000 -> auto-submits and displays OTP_INVALID banner
     await user.click(digit1);
     await user.paste('000000');
-    await user.click(screen.getByRole('button', { name: /verify otp/i }));
 
     expect(await screen.findByText(/you have 4 attempts remaining/i)).toBeInTheDocument();
 
-    // Type valid code digit-by-digit and submit
+    // Type valid code digit-by-digit -> auto-submits when all 6 digits are entered
     const digits = ['4', '8', '2', '9', '1', '0'];
     for (let i = 0; i < digits.length; i++) {
       const box = screen.getByLabelText(`OTP digit ${i + 1}`);
-      await user.clear(box);
       await user.type(box, digits[i]);
     }
-
-    await user.click(screen.getByRole('button', { name: /verify otp/i }));
 
     await waitFor(() => {
       expect(verifiedPayload).toEqual({
@@ -231,7 +228,7 @@ describe('Forgot, Verify OTP & Reset Password Forms', () => {
     });
 
     expect(screen.getByTestId('otp-countdown')).toHaveTextContent('Expired (00:00)');
-    expect(screen.getByRole('button', { name: /verify otp/i })).toBeDisabled();
+    expect(screen.getByLabelText('OTP digit 1')).toBeDisabled();
 
     // Click Resend OTP with real timers restored for async fetch
     vi.useRealTimers();

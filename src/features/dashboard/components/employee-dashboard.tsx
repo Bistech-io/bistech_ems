@@ -350,7 +350,7 @@ export function EmployeeDashboard() {
       className="space-y-6"
     >
       {/* Clean Role Header with Eye-Catchy Dynamic Designation */}
-      <header className="flex flex-wrap items-center justify-between gap-4 border-b border-[#23302B] pb-5">
+      <header className="flex flex-col gap-3.5 border-b border-[#23302B] pb-4 lg:flex-row lg:items-center lg:justify-between lg:gap-4 lg:pb-5">
         {isAuthLoading ? (
           <div className="space-y-2.5">
             <div className="h-3.5 w-36 animate-pulse rounded bg-[#1A2420]" />
@@ -358,30 +358,32 @@ export function EmployeeDashboard() {
             <div className="h-6 w-48 animate-pulse rounded-full bg-[#1A2420]" />
           </div>
         ) : (
-          <div>
+          <div className="min-w-0">
             <p className="text-xs font-semibold tracking-[0.08em] text-[#4CAF7D] uppercase">
               {meta.badge}
             </p>
             <h1 className="mt-1 font-heading text-2xl font-bold tracking-[-0.02em] text-[#F0F5F2] md:text-3xl">
               {meta.title}
             </h1>
-            <div className="mt-2.5 flex flex-wrap items-center gap-3">
-              <span className="font-heading text-lg font-semibold tracking-[-0.01em] text-[#F0F5F2] md:text-xl">
+            <div className="mt-2 flex flex-wrap items-center gap-2 sm:mt-2.5 sm:gap-3">
+              <span className="font-heading text-base font-semibold tracking-[-0.01em] text-[#F0F5F2] sm:text-lg md:text-xl">
                 {persona.fullName}
               </span>
-              <span className="inline-flex items-center gap-1.5 rounded-full border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-3 py-1 text-xs font-semibold tracking-wide text-[#4CAF7D]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[#4CAF7D]" />
-                {persona.designation}
+              <span className="inline-flex max-w-full items-center gap-1.5 truncate rounded-full border border-[#2E8B57]/40 bg-[#1F5C3A]/35 px-3 py-1 text-xs font-semibold tracking-wide text-[#4CAF7D]">
+                <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-[#4CAF7D]" />
+                <span className="truncate">{persona.designation}</span>
               </span>
             </div>
           </div>
         )}
 
-        <div className="flex flex-wrap items-center gap-2.5">
-          <div className="flex items-center gap-2 rounded-2xl border border-[#23302B] bg-[#131A17] px-3.5 py-2 text-xs">
-            <Clock className="h-4 w-4 text-[#4CAF7D]" />
-            <span className="text-[#A3B3AC]">Shift:</span>
-            <strong className="min-w-[130px] text-[#F0F5F2]">
+        <div className="grid grid-cols-1 gap-2 sm:flex sm:flex-wrap sm:items-center sm:gap-2.5">
+          <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#23302B] bg-[#131A17] px-3.5 py-2 text-xs sm:justify-start">
+            <span className="inline-flex items-center gap-2">
+              <Clock className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
+              <span className="text-[#A3B3AC]">Shift:</span>
+            </span>
+            <strong className="whitespace-nowrap text-[#F0F5F2]">
               {shiftSettings ? (
                 `${format24hTo12h(shiftSettings.workStart)} – ${format24hTo12h(shiftSettings.workEnd)}`
               ) : (
@@ -390,10 +392,12 @@ export function EmployeeDashboard() {
             </strong>
           </div>
 
-          <div className="flex items-center gap-2.5 rounded-2xl border border-[#23302B] bg-[#131A17] px-4 py-2.5">
-            <ShieldCheck className="h-4 w-4 text-[#4CAF7D]" />
-            <span className="text-xs font-medium text-[#A3B3AC]">Role:</span>
-            <span className="text-xs font-semibold text-[#F0F5F2]">
+          <div className="flex items-center justify-between gap-2 rounded-2xl border border-[#23302B] bg-[#131A17] px-3.5 py-2 text-xs sm:justify-start sm:px-4 sm:py-2.5">
+            <span className="inline-flex items-center gap-2">
+              <ShieldCheck className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
+              <span className="font-medium text-[#A3B3AC]">Role:</span>
+            </span>
+            <span className="truncate font-semibold text-[#F0F5F2]">
               {isAuthLoading ? (
                 <span className="inline-block h-3.5 w-20 animate-pulse rounded bg-[#1A2420] align-middle" />
               ) : (
@@ -406,7 +410,7 @@ export function EmployeeDashboard() {
 
       {isWaitingForSummary ? (
         <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
             {[1, 2, 3, 4].map((card) => (
               <div
                 key={card}
@@ -414,7 +418,7 @@ export function EmployeeDashboard() {
               />
             ))}
           </div>
-          <div className="grid gap-6 lg:grid-cols-12">
+          <div className="grid gap-5 sm:gap-6 lg:grid-cols-12">
             <div className="h-64 animate-pulse rounded-3xl border border-[#23302B] bg-[#131A17] lg:col-span-7" />
             <div className="h-64 animate-pulse rounded-3xl border border-[#23302B] bg-[#131A17] lg:col-span-5" />
           </div>
@@ -423,14 +427,14 @@ export function EmployeeDashboard() {
         <>
           {/* SUPER ADMIN / CUSTOM GOVERNANCE VIEW */}
           {resolvedView === 'super_admin' && (
-            <div className="space-y-6">
-              <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-5">
-                  <div className="flex items-center justify-between">
+            <div className="space-y-5 sm:space-y-6">
+              <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#A3B3AC]">Active Workforce</span>
-                    <Users className="h-4 w-4 text-[#4CAF7D]" />
+                    <Users className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
                   </div>
-                  <p className="mt-3 font-heading text-2xl font-bold text-[#F0F5F2]">
+                  <p className="mt-2.5 font-heading text-2xl font-bold text-[#F0F5F2] sm:mt-3">
                     {company?.workforce.activeEmployees ?? 0}
                   </p>
                   <p className="mt-1 text-xs text-[#6E8078]">
@@ -438,12 +442,12 @@ export function EmployeeDashboard() {
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-5">
-                  <div className="flex items-center justify-between">
+                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#A3B3AC]">Today Attendance</span>
-                    <CalendarCheck className="h-4 w-4 text-[#4CAF7D]" />
+                    <CalendarCheck className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
                   </div>
-                  <p className="mt-3 font-heading text-2xl font-bold text-[#F0F5F2]">
+                  <p className="mt-2.5 font-heading text-2xl font-bold text-[#F0F5F2] sm:mt-3">
                     {company?.todayAttendance.attendanceRatePercent ?? 0}%
                   </p>
                   <p className="mt-1 text-xs text-[#6E8078]">
@@ -452,12 +456,12 @@ export function EmployeeDashboard() {
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-[#A3B3AC]">Departments Covered</span>
-                    <Building2 className="h-4 w-4 text-[#4CAF7D]" />
+                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[#A3B3AC]">Departments</span>
+                    <Building2 className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
                   </div>
-                  <p className="mt-3 font-heading text-2xl font-bold text-[#F0F5F2]">
+                  <p className="mt-2.5 font-heading text-2xl font-bold text-[#F0F5F2] sm:mt-3">
                     {company?.governance.departmentsWithHead ?? 0} /{' '}
                     {company?.governance.totalDepartments ?? 0}
                   </p>
@@ -466,12 +470,12 @@ export function EmployeeDashboard() {
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-5">
-                  <div className="flex items-center justify-between">
+                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#A3B3AC]">Open Org Tasks</span>
-                    <Layers className="h-4 w-4 text-[#38BDF8]" />
+                    <Layers className="h-4 w-4 shrink-0 text-[#38BDF8]" />
                   </div>
-                  <p className="mt-3 font-heading text-2xl font-bold text-[#F0F5F2]">
+                  <p className="mt-2.5 font-heading text-2xl font-bold text-[#F0F5F2] sm:mt-3">
                     {company?.tasks.openCount ?? 0}
                   </p>
                   <p className="mt-1 text-xs text-[#6E8078]">
@@ -481,9 +485,9 @@ export function EmployeeDashboard() {
                 </div>
               </section>
 
-              <div className="grid gap-6 lg:grid-cols-12">
+              <div className="grid gap-5 sm:gap-6 lg:grid-cols-12">
                 {/* Department Breakdown */}
-                <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-6 lg:col-span-7">
+                <section className="min-w-0 rounded-3xl border border-[#23302B] bg-[#131A17] p-4 sm:p-6 lg:col-span-7">
                   <div className="flex items-center justify-between">
                     <h2 className="font-heading text-base font-semibold text-[#F0F5F2]">
                       Department Headcount
@@ -521,12 +525,12 @@ export function EmployeeDashboard() {
                 </section>
 
                 {/* Recent Audit Events & Quick Actions */}
-                <section className="flex flex-col gap-5 rounded-3xl border border-[#23302B] bg-[#131A17] p-6 lg:col-span-5">
+                <section className="flex min-w-0 flex-col gap-5 rounded-3xl border border-[#23302B] bg-[#131A17] p-4 sm:p-6 lg:col-span-5">
                   <div className="flex items-center justify-between">
                     <h2 className="font-heading text-base font-semibold text-[#F0F5F2]">
                       Recent Governance Activity
                     </h2>
-                    <Crown className="h-4 w-4 text-[#4CAF7D]" />
+                    <Crown className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
                   </div>
 
                   <div className="space-y-2.5">
@@ -541,10 +545,10 @@ export function EmployeeDashboard() {
                           className="rounded-2xl border border-[#23302B]/80 bg-[#0B0F0E]/70 px-3.5 py-2.5 text-xs"
                         >
                           <div className="flex items-center justify-between gap-2">
-                            <span className="font-mono font-medium text-[#4CAF7D]">
+                            <span className="min-w-0 truncate font-mono font-medium text-[#4CAF7D]">
                               {log.action}
                             </span>
-                            <span className="text-[12.5px] text-[#6E8078]">
+                            <span className="shrink-0 text-[12.5px] text-[#6E8078]">
                               {log.actorName ?? 'System'}
                             </span>
                           </div>
@@ -594,14 +598,14 @@ export function EmployeeDashboard() {
 
           {/* HR MANAGER / ORG WORKFORCE VIEW */}
           {resolvedView === 'hr_manager' && (
-            <div className="space-y-6">
-              <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-5">
-                  <div className="flex items-center justify-between">
+            <div className="space-y-5 sm:space-y-6">
+              <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#A3B3AC]">Active Employees</span>
-                    <UserCheck className="h-4 w-4 text-[#4CAF7D]" />
+                    <UserCheck className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
                   </div>
-                  <p className="mt-3 font-heading text-2xl font-bold text-[#F0F5F2]">
+                  <p className="mt-2.5 font-heading text-2xl font-bold text-[#F0F5F2] sm:mt-3">
                     {hr?.workforce.activeEmployees ?? 0}
                   </p>
                   <p className="mt-1 text-xs text-[#6E8078]">
@@ -609,48 +613,48 @@ export function EmployeeDashboard() {
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-5">
-                  <div className="flex items-center justify-between">
+                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#A3B3AC]">Checked In Today</span>
-                    <CalendarCheck className="h-4 w-4 text-[#4CAF7D]" />
+                    <CalendarCheck className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
                   </div>
-                  <p className="mt-3 font-heading text-2xl font-bold text-[#F0F5F2]">
+                  <p className="mt-2.5 font-heading text-2xl font-bold text-[#F0F5F2] sm:mt-3">
                     {(hr?.todayAttendance.presentCount ?? 0) +
                       (hr?.todayAttendance.lateCount ?? 0)}
                   </p>
                   <p className="mt-1 text-xs text-[#6E8078]">
-                    {hr?.todayAttendance.notCheckedInCount ?? 0} not arrived yet ·{' '}
+                    {hr?.todayAttendance.notCheckedInCount ?? 0} not arrived ·{' '}
                     {hr?.todayAttendance.absentCount ?? 0} absent
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-5">
-                  <div className="flex items-center justify-between">
+                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#A3B3AC]">Attendance Rate</span>
-                    <TrendingUp className="h-4 w-4 text-[#4CAF7D]" />
+                    <TrendingUp className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
                   </div>
-                  <p className="mt-3 font-heading text-2xl font-bold text-[#F0F5F2]">
+                  <p className="mt-2.5 font-heading text-2xl font-bold text-[#F0F5F2] sm:mt-3">
                     {hr?.monthlyAttendance.attendanceRatePercent ?? 0}%
                   </p>
-                  <p className="mt-1 text-xs text-[#6E8078]">Monthly organization average</p>
+                  <p className="mt-1 text-xs text-[#6E8078]">Monthly org average</p>
                 </div>
 
-                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-5">
-                  <div className="flex items-center justify-between">
+                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#A3B3AC]">Ongoing Tasks</span>
-                    <Clock className="h-4 w-4 text-[#38BDF8]" />
+                    <Clock className="h-4 w-4 shrink-0 text-[#38BDF8]" />
                   </div>
-                  <p className="mt-3 font-heading text-2xl font-bold text-[#F0F5F2]">
+                  <p className="mt-2.5 font-heading text-2xl font-bold text-[#F0F5F2] sm:mt-3">
                     {hr?.tasks.openCount ?? 0}
                   </p>
                   <p className="mt-1 text-xs text-[#6E8078]">
-                    {hr?.tasks.completionRatePercent ?? 0}% completion rate
+                    {hr?.tasks.completionRatePercent ?? 0}% completion
                   </p>
                 </div>
               </section>
 
-              <div className="grid gap-6 lg:grid-cols-12">
-                <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-6 lg:col-span-7">
+              <div className="grid gap-5 sm:gap-6 lg:grid-cols-12">
+                <section className="min-w-0 rounded-3xl border border-[#23302B] bg-[#131A17] p-4 sm:p-6 lg:col-span-7">
                   <div className="flex items-center justify-between">
                     <h2 className="font-heading text-base font-semibold text-[#F0F5F2]">
                       Recent Joiners
@@ -690,7 +694,7 @@ export function EmployeeDashboard() {
                   </div>
                 </section>
 
-                <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-6 lg:col-span-5">
+                <section className="min-w-0 rounded-3xl border border-[#23302B] bg-[#131A17] p-4 sm:p-6 lg:col-span-5">
                   <div className="flex items-center justify-between">
                     <h2 className="font-heading text-base font-semibold text-[#F0F5F2]">
                       Department Distribution
@@ -726,44 +730,44 @@ export function EmployeeDashboard() {
 
           {/* DEPARTMENT HEAD VIEW */}
           {resolvedView === 'dept_head' && (
-            <div className="space-y-6">
-              <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-5">
-                  <div className="flex items-center justify-between">
+            <div className="space-y-5 sm:space-y-6">
+              <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#A3B3AC]">Open Tasks</span>
-                    <CheckSquare className="h-4 w-4 text-[#4CAF7D]" />
+                    <CheckSquare className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
                   </div>
-                  <p className="mt-3 font-heading text-2xl font-bold text-[#F0F5F2]">
+                  <p className="mt-2.5 font-heading text-2xl font-bold text-[#F0F5F2] sm:mt-3">
                     {me?.tasks.openCount ?? 0}
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-5">
-                  <div className="flex items-center justify-between">
+                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#A3B3AC]">In Review</span>
-                    <Clock className="h-4 w-4 text-[#38BDF8]" />
+                    <Clock className="h-4 w-4 shrink-0 text-[#38BDF8]" />
                   </div>
-                  <p className="mt-3 font-heading text-2xl font-bold text-[#F0F5F2]">
+                  <p className="mt-2.5 font-heading text-2xl font-bold text-[#F0F5F2] sm:mt-3">
                     {me?.tasks.countsByStatus.inReview ?? 0}
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-5">
-                  <div className="flex items-center justify-between">
+                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#A3B3AC]">Overdue</span>
-                    <AlertTriangle className="h-4 w-4 text-[#F59E0B]" />
+                    <AlertTriangle className="h-4 w-4 shrink-0 text-[#F59E0B]" />
                   </div>
-                  <p className="mt-3 font-heading text-2xl font-bold text-[#F0F5F2]">
+                  <p className="mt-2.5 font-heading text-2xl font-bold text-[#F0F5F2] sm:mt-3">
                     {me?.tasks.overdueCount ?? 0}
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-5">
-                  <div className="flex items-center justify-between">
+                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#A3B3AC]">Monthly Attendance</span>
-                    <CalendarCheck className="h-4 w-4 text-[#4CAF7D]" />
+                    <CalendarCheck className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
                   </div>
-                  <p className="mt-3 font-heading text-2xl font-bold text-[#F0F5F2]">
+                  <p className="mt-2.5 font-heading text-2xl font-bold text-[#F0F5F2] sm:mt-3">
                     {me?.monthlyAttendance.attendanceRatePercent ?? 100}%
                   </p>
                 </div>
@@ -775,14 +779,14 @@ export function EmployeeDashboard() {
 
           {/* EMPLOYEE VIEW */}
           {resolvedView === 'employee' && (
-            <div className="space-y-6">
-              <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-5">
-                  <div className="flex items-center justify-between">
+            <div className="space-y-5 sm:space-y-6">
+              <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#A3B3AC]">Attendance Rate</span>
-                    <CalendarCheck className="h-4 w-4 text-[#4CAF7D]" />
+                    <CalendarCheck className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
                   </div>
-                  <p className="mt-3 font-heading text-2xl font-bold text-[#F0F5F2]">
+                  <p className="mt-2.5 font-heading text-2xl font-bold text-[#F0F5F2] sm:mt-3">
                     {me?.monthlyAttendance.attendanceRatePercent ?? 100}%
                   </p>
                   <p className="mt-1 text-xs text-[#6E8078]">
@@ -791,12 +795,12 @@ export function EmployeeDashboard() {
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-5">
-                  <div className="flex items-center justify-between">
+                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#A3B3AC]">Active Tasks</span>
-                    <CheckSquare className="h-4 w-4 text-[#38BDF8]" />
+                    <CheckSquare className="h-4 w-4 shrink-0 text-[#38BDF8]" />
                   </div>
-                  <p className="mt-3 font-heading text-2xl font-bold text-[#F0F5F2]">
+                  <p className="mt-2.5 font-heading text-2xl font-bold text-[#F0F5F2] sm:mt-3">
                     {me?.tasks.openCount ?? 0}
                   </p>
                   <p className="mt-1 text-xs text-[#6E8078]">
@@ -804,12 +808,12 @@ export function EmployeeDashboard() {
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-5">
-                  <div className="flex items-center justify-between">
+                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#A3B3AC]">Completed Tasks</span>
-                    <CheckCircle2 className="h-4 w-4 text-[#4CAF7D]" />
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
                   </div>
-                  <p className="mt-3 font-heading text-2xl font-bold text-[#F0F5F2]">
+                  <p className="mt-2.5 font-heading text-2xl font-bold text-[#F0F5F2] sm:mt-3">
                     {me?.tasks.countsByStatus.done ?? 0}
                   </p>
                   <p className="mt-1 text-xs text-[#6E8078]">
@@ -817,12 +821,12 @@ export function EmployeeDashboard() {
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-5">
-                  <div className="flex items-center justify-between">
+                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#A3B3AC]">Today Status</span>
-                    <Clock className="h-4 w-4 text-[#4CAF7D]" />
+                    <Clock className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
                   </div>
-                  <p className="mt-3 font-heading text-lg font-bold capitalize text-[#F0F5F2]">
+                  <p className="mt-2.5 truncate font-heading text-lg font-bold capitalize text-[#F0F5F2] sm:mt-3">
                     {(() => {
                       const rawStatus = me?.todayAttendance.status ?? 'not_checked_in';
                       const workStart = shiftSettings?.workStart ?? '10:00';
@@ -842,7 +846,7 @@ export function EmployeeDashboard() {
                     className="mt-1 inline-flex items-center gap-1 text-xs font-medium text-[#4CAF7D] hover:underline"
                   >
                     <span>Open Attendance</span>
-                    <ArrowUpRight className="h-3 w-3" />
+                    <ArrowUpRight className="h-3 w-3 shrink-0" />
                   </Link>
                 </div>
               </section>
@@ -853,14 +857,14 @@ export function EmployeeDashboard() {
 
           {/* CUSTOM ROLE DYNAMIC WORKSPACE VIEW */}
           {resolvedView === 'custom' && (
-            <div className="space-y-6">
-              <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-5">
-                  <div className="flex items-center justify-between">
+            <div className="space-y-5 sm:space-y-6">
+              <section className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
+                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#A3B3AC]">Active Role</span>
-                    <ShieldCheck className="h-4 w-4 text-[#4CAF7D]" />
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
                   </div>
-                  <p className="mt-3 font-heading text-xl font-bold text-[#F0F5F2]">
+                  <p className="mt-2.5 truncate font-heading text-lg font-bold text-[#F0F5F2] sm:mt-3 sm:text-xl">
                     {roleDisplayLabel}
                   </p>
                   <p className="mt-1 text-xs text-[#6E8078]">
@@ -868,40 +872,40 @@ export function EmployeeDashboard() {
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-[#A3B3AC]">Granted Permissions</span>
-                    <KeyRound className="h-4 w-4 text-[#4CAF7D]" />
+                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[#A3B3AC]">Permissions</span>
+                    <KeyRound className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
                   </div>
-                  <p className="mt-3 font-heading text-2xl font-bold text-[#F0F5F2]">
+                  <p className="mt-2.5 font-heading text-2xl font-bold text-[#F0F5F2] sm:mt-3">
                     {permissionEntries.length}
                   </p>
-                  <p className="mt-1 text-xs text-[#6E8078]">Active scoped capabilities</p>
+                  <p className="mt-1 text-xs text-[#6E8078]">Active capabilities</p>
                 </div>
 
-                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-5">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-medium text-[#A3B3AC]">Accessible Workspaces</span>
-                    <LayoutGrid className="h-4 w-4 text-[#38BDF8]" />
+                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-medium text-[#A3B3AC]">Workspaces</span>
+                    <LayoutGrid className="h-4 w-4 shrink-0 text-[#38BDF8]" />
                   </div>
-                  <p className="mt-3 font-heading text-2xl font-bold text-[#F0F5F2]">
+                  <p className="mt-2.5 font-heading text-2xl font-bold text-[#F0F5F2] sm:mt-3">
                     {authorizedModules.length}
                   </p>
-                  <p className="mt-1 text-xs text-[#6E8078]">Available modules in sidebar</p>
+                  <p className="mt-1 text-xs text-[#6E8078]">Available modules</p>
                 </div>
 
-                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-5">
-                  <div className="flex items-center justify-between">
+                <div className="rounded-2xl border border-[#23302B] bg-[#131A17] p-4 sm:p-5">
+                  <div className="flex items-center justify-between gap-2">
                     <span className="text-xs font-medium text-[#A3B3AC]">Session Status</span>
-                    <CheckCircle2 className="h-4 w-4 text-[#4CAF7D]" />
+                    <CheckCircle2 className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
                   </div>
-                  <p className="mt-3 font-heading text-xl font-bold text-[#F0F5F2]">Active</p>
-                  <p className="mt-1 text-xs text-[#6E8078]">Custom access policy applied</p>
+                  <p className="mt-2.5 font-heading text-xl font-bold text-[#F0F5F2] sm:mt-3">Active</p>
+                  <p className="mt-1 text-xs text-[#6E8078]">Custom policy applied</p>
                 </div>
               </section>
 
-              <div className="grid gap-6 lg:grid-cols-12">
-                <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-6 lg:col-span-7">
+              <div className="grid gap-5 sm:gap-6 lg:grid-cols-12">
+                <section className="min-w-0 rounded-3xl border border-[#23302B] bg-[#131A17] p-4 sm:p-6 lg:col-span-7">
                   <div className="flex items-center justify-between">
                     <h2 className="font-heading text-base font-semibold text-[#F0F5F2]">
                       Authorized Workspaces
@@ -936,7 +940,7 @@ export function EmployeeDashboard() {
                   </div>
                 </section>
 
-                <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-6 lg:col-span-5">
+                <section className="min-w-0 rounded-3xl border border-[#23302B] bg-[#131A17] p-4 sm:p-6 lg:col-span-5">
                   <div className="flex items-center justify-between">
                     <h2 className="font-heading text-base font-semibold text-[#F0F5F2]">
                       Granted Permissions

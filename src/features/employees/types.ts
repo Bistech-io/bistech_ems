@@ -3,6 +3,7 @@ export type EmploymentStatus = 'active' | 'inactive' | 'suspended';
 
 export type EmployeeLiveStatus =
   | 'available'
+  | 'unavailable'
   | 'arriving'
   | 'absent'
   | 'on_vacation'

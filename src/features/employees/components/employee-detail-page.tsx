@@ -47,6 +47,10 @@ import {
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import {
+  fetchMyAttendanceBoard,
+  fetchOrganizationSettings,
+} from '@/features/attendance/api';
+import {
   createDesignation,
   fetchDepartments,
   fetchDesignations,
@@ -65,7 +69,7 @@ import type {
   EmploymentType,
 } from '../types';
 import type { TeamRoleAssignment } from './employee-profile-modal';
-import { LIVE_STATUS_STYLES } from './employees-dashboard';
+import { deriveEmployeeLiveStatus, LIVE_STATUS_STYLES } from './employees-dashboard';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const ALPHA_NAME_RE = /^[A-Za-z\s]+$/;
@@ -218,6 +222,8 @@ export function EmployeeDetailPage({
     let cancelled = false;
     const todayIso = new Date().toISOString().slice(0, 10);
 
+    const isSelfProfile = Boolean(user?.employeeId && user.employeeId === employeeId);
+
     Promise.all([
       fetchEmployeeById(employeeId),
       fetchDepartments().catch(() => [] as DepartmentOption[]),
@@ -225,20 +231,31 @@ export function EmployeeDetailPage({
       canReadSensitive ? fetchEmployeeProfileById(employeeId).catch(() => null) : Promise.resolve(null),
       canManageRoles ? fetchOrgRoles().catch(() => [] as OrgRoleItem[]) : Promise.resolve([] as OrgRoleItem[]),
       fetchTodayOrgAttendance(todayIso).catch(() => []),
+      fetchOrganizationSettings().catch(() => null),
+      isSelfProfile ? fetchMyAttendanceBoard().catch(() => null) : Promise.resolve(null),
     ])
-      .then(([emp, depts, desigs, profile, rolesList, attendance]) => {
+      .then(([emp, depts, desigs, profile, rolesList, attendance, orgSettings, myBoard]) => {
         if (cancelled) return;
         setEmployee(emp);
         setDepartments(depts);
         setDesignations(desigs);
         setAvailableCustomRoles(rolesList.filter((r) => !r.isSystem));
 
-        const attRecord = attendance.find((a) => a.employeeId === emp.id);
-        const derived: EmployeeLiveStatus = attRecord
-          ? attRecord.status === 'absent'
-            ? 'absent'
-            : 'available'
-          : 'arriving';
+        const orgAttRecord = attendance.find((a) => a.employeeId === emp.id) ?? null;
+        const effectiveAtt =
+          isSelfProfile && myBoard?.today && myBoard.today.status !== 'not_checked_in'
+            ? {
+                status: myBoard.today.status,
+                checkOutAt: myBoard.today.checkOutAt ?? orgAttRecord?.checkOutAt ?? null,
+              }
+            : orgAttRecord;
+
+        const derived = deriveEmployeeLiveStatus({
+          employmentStatus: emp.employmentStatus,
+          attendance: effectiveAtt,
+          now: new Date(),
+          workEnd: orgSettings?.workEnd ?? myBoard?.workEnd,
+        });
         setLiveStatus(derived);
         setDraftStatus(derived);
 
@@ -280,7 +297,7 @@ export function EmployeeDetailPage({
     return () => {
       cancelled = true;
     };
-  }, [employeeId, canReadSensitive, canManageRoles]);
+  }, [employeeId, canReadSensitive, canManageRoles, user?.employeeId]);
 
   const availableDepartments = useMemo<DepartmentOption[]>(() => {
     if (!employee) return departments;
@@ -584,22 +601,22 @@ export function EmployeeDetailPage({
     >
       {/* Top Bar */}
       {!embedded && (
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex items-center gap-3">
+        <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
+          <div className="flex flex-wrap items-center gap-2.5 sm:gap-3">
             <Link
               href={backHref}
-              className="inline-flex items-center gap-2 rounded-xl border border-[#23302B] bg-[#131A17] px-3.5 py-2 text-xs font-medium text-[#A3B3AC] transition-colors hover:border-[#4CAF7D]/40 hover:text-[#F0F5F2]"
+              className="inline-flex items-center gap-2 rounded-xl border border-[#23302B] bg-[#131A17] px-3 py-2 text-xs font-medium text-[#A3B3AC] transition-colors hover:border-[#4CAF7D]/40 hover:text-[#F0F5F2] sm:px-3.5"
             >
-              <ArrowLeft className="h-3.5 w-3.5" />
-              {backLabel}
+              <ArrowLeft className="h-3.5 w-3.5 shrink-0" />
+              <span>{backLabel}</span>
             </Link>
-            <h1 className="font-heading text-2xl font-bold tracking-tight text-[#F0F5F2]">
+            <h1 className="font-heading text-xl font-bold tracking-tight text-[#F0F5F2] sm:text-2xl">
               Employee Profile
             </h1>
           </div>
 
           {!canUpdate && (
-            <div className="inline-flex items-center gap-1.5 rounded-full border border-[#23302B] bg-[#131A17] px-3.5 py-1.5 text-xs text-[#A3B3AC]">
+            <div className="inline-flex self-start items-center gap-1.5 rounded-full border border-[#23302B] bg-[#131A17] px-3.5 py-1.5 text-xs text-[#A3B3AC] sm:self-auto">
               <Lock className="h-3.5 w-3.5 text-[#6E8078]" />
               <span>Read-only view</span>
             </div>
@@ -608,67 +625,65 @@ export function EmployeeDetailPage({
       )}
 
       {/* Header Card (My Profile Style) */}
-      <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-6">
-        <div className="flex flex-wrap items-center justify-between gap-5">
-          <div className="flex items-center gap-5">
-            <EmployeeAvatar
-              name={employee.fullName}
-              avatarUrl={resolveEmployeeAvatarUrl(avatars, employee.user.id, employee.id)}
-              size="xl"
-              className="border-[#2E8B57]/40 bg-[#1F5C3A]/30"
-            />
-            <div>
-              <div className="flex flex-wrap items-center gap-2.5">
-                <h2 className="font-heading text-2xl font-bold text-[#F0F5F2]">
-                  {employee.fullName}
-                </h2>
-                <span className="rounded-full border border-[#2E8B57]/40 bg-[#1F5C3A]/30 px-2.5 py-0.5 font-mono text-xs font-medium text-[#4CAF7D]">
-                  {employee.employeeCode}
-                </span>
-                <span
-                  className={cn(
-                    'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium',
-                    statusStyle.badge,
-                  )}
-                >
-                  {statusStyle.label}
-                </span>
-                {isAccountFrozen && (
-                  <span className="inline-flex items-center rounded-full border border-[#EF4444]/40 bg-[#EF4444]/10 px-2.5 py-0.5 text-xs font-medium text-[#FCA5A5]">
-                    Frozen
-                  </span>
+      <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-4 sm:p-6">
+        <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:gap-5">
+          <EmployeeAvatar
+            name={employee.fullName}
+            avatarUrl={resolveEmployeeAvatarUrl(avatars, employee.user.id, employee.id)}
+            size="xl"
+            className="shrink-0 border-[#2E8B57]/40 bg-[#1F5C3A]/30"
+          />
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2 sm:gap-2.5">
+              <h2 className="break-words font-heading text-xl font-bold text-[#F0F5F2] sm:text-2xl">
+                {employee.fullName}
+              </h2>
+              <span className="rounded-full border border-[#2E8B57]/40 bg-[#1F5C3A]/30 px-2.5 py-0.5 font-mono text-xs font-medium text-[#4CAF7D]">
+                {employee.employeeCode}
+              </span>
+              <span
+                className={cn(
+                  'inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-medium',
+                  statusStyle.badge,
                 )}
-              </div>
-              <p className="mt-1 text-sm text-[#A3B3AC]">
-                {employee.designation.title} · {employee.department.name}
-              </p>
-              <div className="mt-2 flex flex-wrap items-center gap-2 text-xs text-[#6E8078]">
-                <span className="rounded-lg border border-[#23302B] bg-[#0B0F0E] px-2.5 py-1">
-                  @{employee.user.username}
+              >
+                {statusStyle.label}
+              </span>
+              {isAccountFrozen && (
+                <span className="inline-flex items-center rounded-full border border-[#EF4444]/40 bg-[#EF4444]/10 px-2.5 py-0.5 text-xs font-medium text-[#FCA5A5]">
+                  Frozen
                 </span>
-                <span className="rounded-lg border border-[#23302B] bg-[#0B0F0E] px-2.5 py-1">
-                  {employee.workEmail}
+              )}
+            </div>
+            <p className="mt-1 text-sm text-[#A3B3AC]">
+              {employee.designation.title} · {employee.department.name}
+            </p>
+            <div className="mt-2.5 flex flex-wrap items-center gap-1.5 text-xs text-[#6E8078] sm:gap-2">
+              <span className="max-w-full truncate rounded-lg border border-[#23302B] bg-[#0B0F0E] px-2.5 py-1">
+                @{employee.user.username}
+              </span>
+              <span className="max-w-full truncate rounded-lg border border-[#23302B] bg-[#0B0F0E] px-2.5 py-1">
+                {employee.workEmail}
+              </span>
+              {employee.user.roles.map((role) => (
+                <span
+                  key={role}
+                  className="rounded-lg border border-[#2E8B57]/30 bg-[#1F5C3A]/20 px-2.5 py-1 text-[#4CAF7D]"
+                >
+                  {getRoleLabel(role)}
                 </span>
-                {employee.user.roles.map((role) => (
-                  <span
-                    key={role}
-                    className="rounded-lg border border-[#2E8B57]/30 bg-[#1F5C3A]/20 px-2.5 py-1 text-[#4CAF7D]"
-                  >
-                    {getRoleLabel(role)}
-                  </span>
-                ))}
-              </div>
+              ))}
             </div>
           </div>
         </div>
       </section>
 
       {/* Main Two-Column Grid */}
-      <div className="grid gap-6 lg:grid-cols-12">
+      <div className="grid gap-5 sm:gap-6 lg:grid-cols-12">
         {/* Left Column: Work & Identity + Personal Details */}
-        <div className="space-y-6 lg:col-span-7">
+        <div className="min-w-0 space-y-5 sm:space-y-6 lg:col-span-7">
           {/* Work & Identity Details */}
-          <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-6">
+          <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-4 sm:p-6">
             <div className="flex items-center justify-between">
               <div>
                 <h3 className="font-heading text-base font-semibold text-[#F0F5F2]">
@@ -859,7 +874,7 @@ export function EmployeeDetailPage({
                   <button
                     type="submit"
                     disabled={isSavingWork}
-                    className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2E8B57] px-4 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#3A9D67] disabled:opacity-50"
+                    className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#2E8B57] px-4 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#3A9D67] disabled:opacity-50 sm:w-auto"
                   >
                     {isSavingWork && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                     Save Work &amp; Identity Info
@@ -904,7 +919,7 @@ export function EmployeeDetailPage({
 
           {/* Personal Details (Editable by Super Admin & HR) */}
           {canReadSensitive && (
-            <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-6">
+            <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-4 sm:p-6">
               <div>
                 <h3 className="font-heading text-base font-semibold text-[#F0F5F2]">
                   Personal Details
@@ -1145,7 +1160,7 @@ export function EmployeeDetailPage({
                     <button
                       type="submit"
                       disabled={isSavingPersonal}
-                      className="inline-flex h-10 items-center gap-2 rounded-xl bg-[#2E8B57] px-4 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#3A9D67] disabled:opacity-50"
+                      className="inline-flex h-10 w-full items-center justify-center gap-2 rounded-xl bg-[#2E8B57] px-4 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#3A9D67] disabled:opacity-50 sm:w-auto"
                     >
                       {isSavingPersonal && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                       Save Personal Details
@@ -1158,18 +1173,18 @@ export function EmployeeDetailPage({
         </div>
 
         {/* Right Column: Status, Designation, Department, Role, Account Access (from Modal) */}
-        <div className="space-y-6 lg:col-span-5">
+        <div className="min-w-0 space-y-5 sm:space-y-6 lg:col-span-5">
           {canUpdate && (
             <>
               {/* Change Status */}
-              <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-6">
+              <section className="rounded-3xl border border-[#23302B] bg-[#131A17] p-4 sm:p-6">
                 <label
                   htmlFor="emp-live-status-select"
                   className="text-xs font-semibold uppercase tracking-wider text-[#4CAF7D]"
                 >
                   Change Status
                 </label>
-                <div className="mt-3 flex items-center gap-2.5">
+                <div className="mt-3 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2.5">
                   <select
                     id="emp-live-status-select"
                     value={draftStatus}
@@ -1177,9 +1192,10 @@ export function EmployeeDetailPage({
                       setDraftStatus(e.target.value as EmployeeLiveStatus | 'auto');
                       setSavedStatusNotice(false);
                     }}
-                    className="h-10 flex-1 rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+                    className="h-10 w-full min-w-0 flex-1 rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
                   >
                     <option value="available">Available</option>
+                    <option value="unavailable">Unavailable</option>
                     <option value="arriving">Not Arrived Yet</option>
                     <option value="absent">Absent</option>
                     <option value="on_vacation">On Vacation</option>
@@ -1190,7 +1206,7 @@ export function EmployeeDetailPage({
                     type="button"
                     onClick={handleConfirmStatus}
                     disabled={draftStatus === liveStatus}
-                    className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#2E8B57] px-4 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#3A9D67] disabled:cursor-not-allowed disabled:opacity-50"
+                    className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#2E8B57] px-4 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#3A9D67] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                   >
                     Confirm
                   </button>
@@ -1204,7 +1220,7 @@ export function EmployeeDetailPage({
               </section>
 
               {/* Change Designation & Department */}
-              <section className="space-y-4 rounded-3xl border border-[#23302B] bg-[#131A17] p-6">
+              <section className="space-y-4 rounded-3xl border border-[#23302B] bg-[#131A17] p-4 sm:p-6">
                 <div>
                   <label
                     htmlFor="emp-designation-input"
@@ -1212,8 +1228,8 @@ export function EmployeeDetailPage({
                   >
                     Change Designation
                   </label>
-                  <div className="mt-2 flex items-center gap-2.5">
-                    <div className="relative flex-1">
+                  <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2.5">
+                    <div className="relative min-w-0 flex-1">
                       <input
                         id="emp-designation-input"
                         type="text"
@@ -1240,7 +1256,7 @@ export function EmployeeDetailPage({
                         !designationInput.trim() ||
                         designationInput.trim() === employee.designation.title
                       }
-                      className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#2E8B57] px-4 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#3A9D67] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#2E8B57] px-4 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#3A9D67] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                     >
                       {isSavingDesignation && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                       Update
@@ -1268,7 +1284,7 @@ export function EmployeeDetailPage({
                     <Building2 className="h-3.5 w-3.5 text-[#4CAF7D]" />
                     Change Department
                   </label>
-                  <div className="mt-2 flex items-center gap-2.5">
+                  <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center sm:gap-2.5">
                     <select
                       id="emp-department-select"
                       value={selectedDepartmentId}
@@ -1276,7 +1292,7 @@ export function EmployeeDetailPage({
                         setSelectedDepartmentId(e.target.value);
                         setSavedDepartmentNotice(false);
                       }}
-                      className="h-10 flex-1 rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
+                      className="h-10 w-full min-w-0 flex-1 rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-sm text-[#F0F5F2] outline-none focus:border-[#4CAF7D]"
                     >
                       {availableDepartments.map((dept) => (
                         <option key={dept.id} value={dept.id}>
@@ -1292,7 +1308,7 @@ export function EmployeeDetailPage({
                         !selectedDepartmentId ||
                         selectedDepartmentId === employee.department.id
                       }
-                      className="inline-flex h-10 items-center gap-1.5 rounded-xl bg-[#2E8B57] px-4 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#3A9D67] disabled:cursor-not-allowed disabled:opacity-50"
+                      className="inline-flex h-10 w-full shrink-0 items-center justify-center gap-1.5 rounded-xl bg-[#2E8B57] px-4 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#3A9D67] disabled:cursor-not-allowed disabled:opacity-50 sm:w-auto"
                     >
                       {isSavingDepartment && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                       Update
@@ -1317,12 +1333,12 @@ export function EmployeeDetailPage({
 
           {/* Assign Role */}
           {canManageRoles && (
-            <section className="space-y-3 rounded-3xl border border-[#23302B] bg-[#131A17] p-6">
+            <section className="space-y-3 rounded-3xl border border-[#23302B] bg-[#131A17] p-4 sm:p-6">
               <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#4CAF7D]">
                 <UserCog className="h-3.5 w-3.5" />
                 Assign Role
               </div>
-              <div className="grid grid-cols-3 gap-2">
+              <div className="grid grid-cols-1 gap-2 min-[400px]:grid-cols-3">
                 {(
                   [
                     { id: 'team_member', label: 'Team Member' },
@@ -1438,9 +1454,9 @@ export function EmployeeDetailPage({
 
           {/* Account Access (Freeze / Unfreeze) */}
           {canUpdate && (
-            <section className="space-y-3 rounded-3xl border border-[#23302B] bg-[#131A17] p-6">
-              <div className="flex items-center justify-between gap-2">
-                <div>
+            <section className="space-y-3 rounded-3xl border border-[#23302B] bg-[#131A17] p-4 sm:p-6">
+              <div className="flex items-start justify-between gap-2.5">
+                <div className="min-w-0">
                   <div className="flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-[#F59E0B]">
                     {isAccountFrozen ? (
                       <Lock className="h-3.5 w-3.5 text-[#EF4444]" />
@@ -1457,7 +1473,7 @@ export function EmployeeDetailPage({
                 </div>
                 <span
                   className={cn(
-                    'rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium',
+                    'shrink-0 rounded-full border px-2.5 py-0.5 text-[12.5px] font-medium',
                     isAccountFrozen
                       ? 'border-[#EF4444]/40 bg-[#EF4444]/10 text-[#FCA5A5]'
                       : 'border-[#2E8B57]/40 bg-[#1F5C3A]/30 text-[#4CAF7D]',

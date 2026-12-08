@@ -5,7 +5,7 @@ function MacBookWaveBackground() {
   return (
     <div
       aria-hidden="true"
-      className="login-wave-stage pointer-events-none absolute inset-0 overflow-hidden"
+      className="auth-shell-bg login-wave-stage pointer-events-none z-0 overflow-hidden bg-[#060B09]"
     >
       {/* Static soft radial ambient glows (zero animation/filter cost per frame) */}
       <div className="login-wave-wash-tl absolute -top-32 -left-28 h-[420px] w-[420px] rounded-full lg:h-[600px] lg:w-[600px]" />
@@ -151,10 +151,10 @@ function MacBookWaveBackground() {
 
 export default function AuthLayout({ children }: { children: ReactNode }) {
   return (
-    <div className="auth-shell-bg relative flex min-h-dvh items-center justify-center overflow-hidden bg-[#060B09] px-5 pt-[max(1.5rem,env(safe-area-inset-top,0px))] pb-[max(5.5rem,calc(4.5rem+env(safe-area-inset-bottom,0px)))] text-[#F0F5F2] sm:px-6 sm:pb-24 md:px-12 lg:py-8">
+    <div className="relative flex min-h-dvh items-center justify-center px-5 pt-[max(1.5rem,env(safe-area-inset-top,0px))] pb-[max(5.5rem,calc(4.5rem+env(safe-area-inset-bottom,0px)))] text-[#F0F5F2] sm:px-6 sm:pb-24 md:px-12 lg:py-8">
       <MacBookWaveBackground />
 
-      <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center justify-center gap-6 lg:grid lg:grid-cols-12 lg:items-center lg:gap-8">
+      <main className="relative z-10 mx-auto flex w-full max-w-6xl flex-col items-center justify-center gap-6 overflow-x-clip lg:grid lg:grid-cols-12 lg:items-center lg:gap-8">
         {/* Brand Showcase: Official vector wordmark on mobile, stacked full logo on desktop */}
         <section className="flex flex-col items-center justify-center text-center lg:col-span-6">
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -173,7 +173,7 @@ export default function AuthLayout({ children }: { children: ReactNode }) {
             className="hidden h-[148px] w-auto select-none object-contain lg:block xl:h-[164px]"
           />
 
-          <h1 className="mt-3 pl-[0.22em] font-heading text-[13px] font-normal tracking-[0.22em] text-[#F0F5F2] sm:pl-[0.24em] sm:text-[13.5px] sm:tracking-[0.24em] lg:mt-4 lg:pl-[0.26em] lg:text-lg lg:font-normal lg:tracking-[0.26em] xl:text-xl">
+          <h1 className="mt-3 pl-[0.22em] font-heading text-[15px] font-bold tracking-[0.22em] text-[#F0F5F2] sm:pl-[0.24em] sm:text-[15.5px] sm:tracking-[0.24em] lg:mt-4 lg:pl-[0.26em] lg:text-xl lg:font-bold lg:tracking-[0.26em] xl:text-2xl">
             Build, Grow,{' '}
             <span className="text-[#4CAF7D]">Automate</span>
           </h1>

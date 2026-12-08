@@ -73,12 +73,14 @@ export const orgAttendanceItemSchema = z
     workDate: z.string(),
     status: z.enum(['present', 'late', 'first_day', 'absent']),
     checkInAt: z.string().nullable().optional(),
+    checkOutAt: z.string().nullable().optional(),
   })
   .transform((val) => ({
     employeeId: val.employeeId ?? val.employee?.id ?? '',
     workDate: val.workDate,
     status: val.status,
     checkInAt: val.checkInAt,
+    checkOutAt: val.checkOutAt ?? null,
   }));
 
 export type OrgAttendanceItem = z.infer<typeof orgAttendanceItemSchema>;
