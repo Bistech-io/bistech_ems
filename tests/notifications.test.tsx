@@ -5,6 +5,8 @@ import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
 import { MobileAppHeader } from '@/components/layout/mobile-app-header';
 import { RecentNotificationsCard } from '@/features/dashboard/components/recent-notifications-card';
+import { NotificationPreferencesCard } from '@/features/notifications/components/notification-preferences-card';
+import { NotificationsCenterPage } from '@/features/notifications/components/notifications-center-page';
 import { NOTIFICATION_POLL_INTERVAL_MS } from '@/features/notifications/hooks';
 import { resolveNotificationHref } from '@/features/notifications/lib/resolve-notification-href';
 import { authHandlers, resetMockSessionState } from '@/mocks/handlers';
@@ -67,6 +69,16 @@ describe('Phase 1 Notifications (P0)', () => {
     );
     expect(resolveNotificationHref('attendance.late')).toBe('/attendance');
     expect(resolveNotificationHref('attendance.late_pattern')).toBe('/attendance/employees');
+    expect(
+      resolveNotificationHref('attendance.late_pattern', {
+        employeeId: 'emp-101',
+        workDate: '2026-12-10',
+        href: '/attendance/employees',
+      }),
+    ).toBe('/attendance/employees?employeeId=emp-101&workDate=2026-12-10');
+    expect(resolveNotificationHref('attendance.late_pattern', { employeeId: 'emp-101' })).toBe(
+      '/attendance/employees?employeeId=emp-101',
+    );
     expect(resolveNotificationHref('employee.welcome')).toBe('/account/profile');
     expect(resolveNotificationHref('auth.password_changed')).toBe('/account/profile');
     expect(resolveNotificationHref('user.account_status_changed')).toBe('/account/profile');
@@ -130,7 +142,7 @@ describe('Phase 1 Notifications (P0)', () => {
             limit: 20,
             total: items.length,
             totalPages: 1,
-            unreadCount: [ 'n-1', 'n-2' ].filter((id) => !readCalls.includes(id)).length,
+            unreadCount: ['n-1', 'n-2'].filter((id) => !readCalls.includes(id)).length,
           },
         });
       }),
@@ -230,6 +242,208 @@ describe('Phase 1 Notifications (P0)', () => {
     await user.click(link);
     await waitFor(() => {
       expect(markedId).toBe('dash-notif-1');
+    });
+  });
+});
+
+describe('Phase 4 Notifications (P3)', () => {
+  it('resolves organization and sub-task deep-link routes safely', () => {
+    expect(resolveNotificationHref('task.sub_task_added', { taskId: 'task-9' })).toBe(
+      '/tasks?taskId=task-9',
+    );
+    expect(resolveNotificationHref('task.sub_tasks_completed', { taskId: 'task-9' })).toBe(
+      '/tasks?taskId=task-9',
+    );
+    expect(resolveNotificationHref('organization.settings_updated')).toBe('/attendance');
+    expect(resolveNotificationHref('organization.holiday_upcoming')).toBe('/attendance');
+  });
+
+  it('shows drawer footer links to full history and notification preferences', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <ThemeProvider>
+        <QueryProvider>
+          <AuthProvider initialSession={EMPLOYEE_SESSION}>
+            <MobileAppHeader />
+          </AuthProvider>
+        </QueryProvider>
+      </ThemeProvider>,
+    );
+
+    await user.click(await screen.findByRole('button', { name: /notifications/i }));
+
+    const historyLink = await screen.findByRole('link', { name: /view full history/i });
+    const prefsLink = await screen.findByRole('link', { name: /preferences/i });
+
+    expect(historyLink).toHaveAttribute('href', '/notifications');
+    expect(prefsLink).toHaveAttribute('href', '/account/profile#notifications');
+  });
+
+  it('filters notification history by category and supports pagination in NotificationsCenterPage', async () => {
+    const user = userEvent.setup();
+    const seenRequests: Array<{ category: string | null; page: string | null }> = [];
+
+    server.use(
+      http.get('/api/v1/notifications', ({ request }) => {
+        const url = new URL(request.url);
+        const category = url.searchParams.get('category');
+        const page = Number(url.searchParams.get('page') ?? 1) || 1;
+        seenRequests.push({ category, page: String(page) });
+
+        if (category === 'organization') {
+          return HttpResponse.json({
+            success: true,
+            message: 'Notifications retrieved',
+            data: [
+              {
+                id: 'org-1',
+                type: 'organization.holiday_upcoming',
+                title: 'Upcoming holiday: Victory Day',
+                body: 'Office closed on Dec 16',
+                payload: { href: '/attendance' },
+                readAt: null,
+                createdAt: '2026-12-10T09:00:00.000Z',
+              },
+            ],
+            meta: {
+              page: 1,
+              limit: 20,
+              total: 1,
+              totalPages: 1,
+              unreadCount: 2,
+            },
+          });
+        }
+
+        return HttpResponse.json({
+          success: true,
+          message: 'Notifications retrieved',
+          data: [
+            page === 2
+              ? {
+                id: 'task-page-2',
+                type: 'task.sub_tasks_completed',
+                title: 'All sub-tasks completed: API Migration',
+                body: '5/5 sub-tasks complete',
+                payload: { taskId: 'task-page-2' },
+                readAt: null,
+                createdAt: '2026-12-10T08:30:00.000Z',
+              }
+              : {
+                id: 'task-page-1',
+                type: 'task.sub_task_added',
+                title: 'New sub-task added: Write smoke test',
+                body: 'Assigned by lead',
+                payload: { taskId: 'task-page-1' },
+                readAt: null,
+                createdAt: '2026-12-10T09:30:00.000Z',
+              },
+          ],
+          meta: {
+            page,
+            limit: 20,
+            total: 25,
+            totalPages: 2,
+            unreadCount: 2,
+          },
+        });
+      }),
+    );
+
+    render(
+      <QueryProvider>
+        <AuthProvider initialSession={EMPLOYEE_SESSION}>
+          <NotificationsCenterPage />
+        </AuthProvider>
+      </QueryProvider>,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('New sub-task added: Write smoke test')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /^next$/i }));
+    await waitFor(() => {
+      expect(screen.getByText('All sub-tasks completed: API Migration')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByRole('button', { name: /^organization$/i }));
+    await waitFor(() => {
+      expect(screen.getByText('Upcoming holiday: Victory Day')).toBeInTheDocument();
+    });
+
+    expect(seenRequests).toEqual(
+      expect.arrayContaining([
+        { category: null, page: '1' },
+        { category: null, page: '2' },
+        { category: 'organization', page: '1' },
+      ]),
+    );
+  });
+
+  it('loads and saves category mutes and digest preferences in NotificationPreferencesCard', async () => {
+    const user = userEvent.setup();
+    let savedPayload: Record<string, unknown> | null = null;
+
+    server.use(
+      http.get('/api/v1/notifications/preferences', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'Notification preferences retrieved',
+          data: {
+            mutedCategories: ['board'],
+            emailEnabled: true,
+            digestMode: 'immediate',
+            availableCategories: ['tasks', 'subtasks', 'teams', 'board', 'attendance', 'organization'],
+          },
+          meta: null,
+        }),
+      ),
+      http.patch('/api/v1/notifications/preferences', async ({ request }) => {
+        savedPayload = (await request.json()) as Record<string, unknown>;
+        return HttpResponse.json({
+          success: true,
+          message: 'Notification preferences updated',
+          data: {
+            mutedCategories: savedPayload.mutedCategories ?? [],
+            emailEnabled: savedPayload.emailEnabled ?? true,
+            digestMode: savedPayload.digestMode ?? 'immediate',
+            availableCategories: ['tasks', 'subtasks', 'teams', 'board', 'attendance', 'organization'],
+          },
+          meta: null,
+        });
+      }),
+    );
+
+    render(<NotificationPreferencesCard />);
+
+    const boardCheckbox = await screen.findByRole('checkbox', {
+      name: /enable public board notifications/i,
+    });
+    const teamsCheckbox = screen.getByRole('checkbox', {
+      name: /enable teams notifications/i,
+    });
+
+    await waitFor(() => {
+      expect(boardCheckbox).not.toBeChecked();
+      expect(teamsCheckbox).toBeChecked();
+    });
+
+    // Unmute board, mute teams, switch digest to daily, and save
+    await user.click(boardCheckbox);
+    await user.click(teamsCheckbox);
+    await user.click(screen.getByRole('button', { name: /daily digest summary/i }));
+    await user.click(screen.getByRole('button', { name: /save notification preferences/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Notification preferences saved.')).toBeInTheDocument();
+    });
+
+    expect(savedPayload).toEqual({
+      mutedCategories: ['teams'],
+      emailEnabled: true,
+      digestMode: 'daily',
     });
   });
 });

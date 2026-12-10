@@ -37,6 +37,7 @@ import {
   type OrganizationShiftSettings,
 } from '@/features/attendance/api';
 import { changePassword } from '@/features/auth/api';
+import { NotificationPreferencesCard } from '@/features/notifications/components/notification-preferences-card';
 import { formatApiErrorMessage } from '@/lib/api/errors';
 import { getRoleLabel } from '@/lib/auth/permissions';
 import { useAuth } from '@/providers/auth-provider';
@@ -1103,6 +1104,8 @@ export function ProfileView() {
               </button>
             </form>
           </section>
+
+          <NotificationPreferencesCard />
         </div>
       </div>
     </motion.div>

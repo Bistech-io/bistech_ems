@@ -92,6 +92,49 @@ let mockNotifications: MockNotificationRow[] = INITIAL_MOCK_NOTIFICATIONS.map((i
   payload: { ...item.payload },
 }));
 
+interface MockNotificationPreferences {
+  mutedCategories: string[];
+  emailEnabled: boolean;
+  digestMode: 'immediate' | 'daily' | 'off';
+  availableCategories: string[];
+}
+
+const DEFAULT_MOCK_NOTIFICATION_PREFERENCES: MockNotificationPreferences = {
+  mutedCategories: [],
+  emailEnabled: true,
+  digestMode: 'immediate',
+  availableCategories: ['tasks', 'subtasks', 'teams', 'board', 'attendance', 'organization'],
+};
+
+let mockNotificationPreferences: MockNotificationPreferences = {
+  ...DEFAULT_MOCK_NOTIFICATION_PREFERENCES,
+  mutedCategories: [],
+  availableCategories: [...DEFAULT_MOCK_NOTIFICATION_PREFERENCES.availableCategories],
+};
+
+function matchesMockNotificationCategory(type: string, category: string): boolean {
+  switch (category) {
+    case 'tasks':
+      return type.startsWith('task.') && !type.startsWith('task.sub_task');
+    case 'subtasks':
+      return type.startsWith('task.sub_task');
+    case 'teams':
+      return type.startsWith('team.');
+    case 'board':
+      return type.startsWith('board.') || type.startsWith('feedback.');
+    case 'attendance':
+      return type.startsWith('attendance.');
+    case 'organization':
+      return type.startsWith('organization.');
+    case 'governance':
+      return type.startsWith('rbac.') || type.startsWith('department.') || type.startsWith('employee.');
+    case 'security':
+      return type.startsWith('auth.') || type === 'user.account_status_changed';
+    default:
+      return true;
+  }
+}
+
 export function resetMockSessionState() {
   state.authenticated = false;
   state.sessionData = null;
@@ -102,6 +145,11 @@ export function resetMockSessionState() {
     ...item,
     payload: { ...item.payload },
   }));
+  mockNotificationPreferences = {
+    ...DEFAULT_MOCK_NOTIFICATION_PREFERENCES,
+    mutedCategories: [],
+    availableCategories: [...DEFAULT_MOCK_NOTIFICATION_PREFERENCES.availableCategories],
+  };
   setMockSessionCookie(false);
 }
 
@@ -433,12 +481,14 @@ export const authHandlers = [
     const url = new URL(request.url);
     const unreadOnly = url.searchParams.get('unreadOnly') === 'true';
     const type = url.searchParams.get('type');
+    const category = url.searchParams.get('category');
     const page = Math.max(1, Number(url.searchParams.get('page') ?? 1) || 1);
     const limit = Math.min(50, Math.max(1, Number(url.searchParams.get('limit') ?? 20) || 20));
 
     const filtered = mockNotifications.filter((item) => {
       if (unreadOnly && item.readAt) return false;
       if (type && item.type !== type) return false;
+      if (category && !matchesMockNotificationCategory(item.type, category)) return false;
       return true;
     });
 
@@ -491,6 +541,31 @@ export const authHandlers = [
       success: true,
       message: 'All notifications marked as read',
       data: { updatedCount },
+      meta: null,
+    });
+  }),
+
+  http.get('/api/v1/notifications/preferences', () => {
+    return HttpResponse.json({
+      success: true,
+      message: 'Notification preferences retrieved',
+      data: mockNotificationPreferences,
+      meta: null,
+    });
+  }),
+
+  http.patch('/api/v1/notifications/preferences', async ({ request }) => {
+    const body = (await request.json().catch(() => ({}))) as Partial<MockNotificationPreferences>;
+    mockNotificationPreferences = {
+      ...mockNotificationPreferences,
+      ...(Array.isArray(body.mutedCategories) ? { mutedCategories: body.mutedCategories } : {}),
+      ...(typeof body.emailEnabled === 'boolean' ? { emailEnabled: body.emailEnabled } : {}),
+      ...(body.digestMode ? { digestMode: body.digestMode } : {}),
+    };
+    return HttpResponse.json({
+      success: true,
+      message: 'Notification preferences updated',
+      data: mockNotificationPreferences,
       meta: null,
     });
   }),

@@ -3,19 +3,26 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/providers/auth-provider';
 import {
+  fetchNotificationPreferences,
   fetchNotifications,
   fetchUnreadNotificationCount,
   markAllNotificationsAsRead,
   markNotificationAsRead,
+  updateNotificationPreferences,
   type FetchNotificationsParams,
 } from './api';
-import type { NotificationsListResponse } from './types';
+import type {
+  NotificationPreferences,
+  NotificationsListResponse,
+  UpdateNotificationPreferencesInput,
+} from './types';
 
 export const NOTIFICATION_POLL_INTERVAL_MS = 30_000;
 
 export const notificationKeys = {
   all: ['notifications'] as const,
   unreadCount: ['notifications', 'unread-count'] as const,
+  preferences: ['notifications', 'preferences'] as const,
   lists: () => ['notifications', 'list'] as const,
   list: (params: FetchNotificationsParams) => ['notifications', 'list', params] as const,
 };
@@ -124,6 +131,29 @@ export function useMarkAllNotificationsRead() {
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
       void queryClient.invalidateQueries({ queryKey: ['dashboard'] });
+    },
+  });
+}
+
+export function useNotificationPreferences(enabled = true) {
+  const { user, isAuthenticated, isLoading } = useAuth();
+
+  return useQuery({
+    queryKey: notificationKeys.preferences,
+    queryFn: fetchNotificationPreferences,
+    enabled: Boolean(enabled && isAuthenticated && !isLoading && user?.userId),
+    staleTime: 30_000,
+    retry: false,
+  });
+}
+
+export function useUpdateNotificationPreferences() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (input: UpdateNotificationPreferencesInput) => updateNotificationPreferences(input),
+    onSuccess: (updated: NotificationPreferences) => {
+      queryClient.setQueryData(notificationKeys.preferences, updated);
     },
   });
 }

@@ -6,14 +6,17 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
   Bell,
+  Building2,
   CheckCheck,
   CheckCircle2,
   CheckSquare,
   Clock,
   Crown,
+  ListChecks,
   MessageSquare,
   Pin,
   RefreshCw,
+  Settings2,
   ShieldAlert,
   ShieldCheck,
   StickyNote,
@@ -36,6 +39,7 @@ import {
   useUnreadNotificationCount,
 } from '../hooks';
 import {
+  dispatchNotificationDeepLink,
   formatRelativeNotificationTime,
   resolveNotificationHref,
 } from '../lib/resolve-notification-href';
@@ -79,6 +83,13 @@ function NotificationCategoryBadge({ type }: { type: string }) {
       </span>
     );
   }
+  if (type.startsWith('task.sub_task')) {
+    return (
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 text-[#4CAF7D]">
+        <ListChecks className="h-4 w-4" />
+      </span>
+    );
+  }
   if (type === 'task.commented') {
     return (
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#38BDF8]/35 bg-[#38BDF8]/15 text-[#38BDF8]">
@@ -111,6 +122,13 @@ function NotificationCategoryBadge({ type }: { type: string }) {
     return (
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#F59E0B]/35 bg-[#F59E0B]/15 text-[#F59E0B]">
         <Crown className="h-4 w-4" />
+      </span>
+    );
+  }
+  if (type.startsWith('organization.')) {
+    return (
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#38BDF8]/35 bg-[#38BDF8]/15 text-[#38BDF8]">
+        <Building2 className="h-4 w-4" />
       </span>
     );
   }
@@ -177,18 +195,7 @@ export function NotificationBellMenu() {
     if (!item.readAt && !markReadMutation.isPending) {
       markReadMutation.mutate(item.id);
     }
-    if (item.type.startsWith('task.') && typeof item.payload?.taskId === 'string') {
-      window.dispatchEvent(
-        new CustomEvent('ems:open-task', { detail: { taskId: item.payload.taskId } }),
-      );
-    } else if (
-      (item.type.startsWith('board.') || item.type.startsWith('feedback.')) &&
-      typeof item.payload?.feedbackId === 'string'
-    ) {
-      window.dispatchEvent(
-        new CustomEvent('ems:open-board-post', { detail: { postId: item.payload.feedbackId } }),
-      );
-    }
+    dispatchNotificationDeepLink(item);
     setOpen(false);
   };
 
@@ -406,6 +413,25 @@ export function NotificationBellMenu() {
                     </button>
                   </div>
                 )}
+              </div>
+
+              {/* Drawer Footer */}
+              <div className="flex items-center justify-between gap-2 border-t border-[#23302B] bg-[#131A17]/80 px-4 py-3">
+                <Link
+                  href="/notifications"
+                  onClick={() => setOpen(false)}
+                  className="text-xs font-medium text-[#4CAF7D] transition-colors hover:text-[#F0F5F2]"
+                >
+                  View full history
+                </Link>
+                <Link
+                  href="/account/profile#notifications"
+                  onClick={() => setOpen(false)}
+                  className="inline-flex items-center gap-1.5 rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 py-1.5 text-xs font-medium text-[#A3B3AC] transition-colors hover:border-[#2E8B57]/50 hover:text-[#F0F5F2]"
+                >
+                  <Settings2 className="h-3.5 w-3.5" />
+                  <span>Preferences</span>
+                </Link>
               </div>
             </motion.aside>
           </div>
