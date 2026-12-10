@@ -178,7 +178,7 @@ export function NotificationsCenterPage() {
   const totalPages = Math.max(1, meta?.totalPages ?? 1);
 
   const handleNotificationSelect = (item: NotificationItem) => {
-    if (!item.readAt && !markReadMutation.isPending) {
+    if (!item.readAt) {
       markReadMutation.mutate(item.id);
     }
     dispatchNotificationDeepLink(item);

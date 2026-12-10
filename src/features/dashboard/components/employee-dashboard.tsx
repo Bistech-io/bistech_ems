@@ -31,6 +31,10 @@ import { useAuth } from '@/providers/auth-provider';
 import { fetchOrganizationSettings } from '@/features/attendance/api';
 import { hasOfficeHoursStarted } from '@/features/attendance/lib/attendance-popup-window';
 import type { OrganizationShiftSettings } from '@/features/attendance/types';
+import {
+  NOTIFICATION_SYNC_EVENT,
+  type NotificationSyncDetail,
+} from '@/features/notifications/hooks';
 import { fetchDashboardSummary, type SummaryDashboardData } from '../api';
 import type { EmployeeTaskItem } from '../types';
 import { MyTasksTable } from './my-tasks-table';
@@ -291,8 +295,50 @@ export function EmployeeDashboard() {
       loadSummary(false);
     };
 
+    const handleNotificationSync = (event: Event) => {
+      const detail = (event as CustomEvent<NotificationSyncDetail>).detail;
+      const nowIso = new Date().toISOString();
+
+      if (detail?.action === 'mark-read' && detail.notificationId) {
+        setSummary((prev) => {
+          if (!prev?.me?.recentNotifications) return prev;
+          return {
+            ...prev,
+            me: {
+              ...prev.me,
+              recentNotifications: prev.me.recentNotifications.map((item) =>
+                item.id === detail.notificationId && !item.readAt
+                  ? { ...item, readAt: nowIso }
+                  : item,
+              ),
+            },
+          };
+        });
+        return;
+      }
+
+      if (detail?.action === 'mark-all-read') {
+        setSummary((prev) => {
+          if (!prev?.me?.recentNotifications) return prev;
+          return {
+            ...prev,
+            me: {
+              ...prev.me,
+              recentNotifications: prev.me.recentNotifications.map((item) =>
+                item.readAt ? item : { ...item, readAt: nowIso },
+              ),
+            },
+          };
+        });
+        return;
+      }
+
+      loadSummary(false);
+    };
+
     window.addEventListener('ems:attendance-checked-in', handleAttendanceSync);
     window.addEventListener('ems:attendance-updated', handleAttendanceSync);
+    window.addEventListener(NOTIFICATION_SYNC_EVENT, handleNotificationSync);
 
     return () => {
       settled = true;
@@ -300,6 +346,7 @@ export function EmployeeDashboard() {
       cancelled = true;
       window.removeEventListener('ems:attendance-checked-in', handleAttendanceSync);
       window.removeEventListener('ems:attendance-updated', handleAttendanceSync);
+      window.removeEventListener(NOTIFICATION_SYNC_EVENT, handleNotificationSync);
     };
   }, [isAuthenticated]);
 
