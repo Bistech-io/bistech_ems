@@ -28,20 +28,22 @@ export const subTaskProgressSchema = z.object({
   completionPercentage: z.number(),
 });
 
+const taskCreatorSchema = z
+  .object({
+    id: z.string(),
+    displayName: z.string(),
+    email: z.string().optional(),
+  })
+  .nullable()
+  .optional();
+
 export const subTaskItemSchema = z.object({
   id: z.string(),
   taskId: z.string(),
   title: z.string(),
   description: z.string().nullable().optional().default(null),
   status: subTaskStatusSchema,
-  creator: z
-    .object({
-      id: z.string(),
-      displayName: z.string(),
-      email: z.string().optional(),
-    })
-    .nullable()
-    .optional(),
+  creator: taskCreatorSchema,
   completedAt: z.string().nullable().optional().default(null),
   createdAt: z.string().default(() => '2026-11-23T00:00:00.000Z'),
   updatedAt: z.string().default(() => '2026-11-23T00:00:00.000Z'),
@@ -89,14 +91,7 @@ export const taskItemSchema = z.object({
     })
     .nullable()
     .optional(),
-  creator: z
-    .object({
-      id: z.string(),
-      displayName: z.string(),
-      email: z.string().optional(),
-    })
-    .nullable()
-    .optional(),
+  creator: taskCreatorSchema,
   progress: z
     .object({
       done: z.number(),
@@ -285,6 +280,7 @@ const myTaskAssignmentRowSchema = z.object({
       .object({ id: z.string(), name: z.string() })
       .nullable()
       .optional(),
+    creator: taskCreatorSchema,
   }),
 });
 
@@ -296,6 +292,7 @@ const reducedBoardCardSchema = z.object({
   priority: z.enum(['low', 'medium', 'high', 'urgent']).optional().default('medium'),
   status: z.enum(['todo', 'in_progress', 'in_review', 'done']),
   dueDate: z.string().nullable().optional().default(null),
+  creator: taskCreatorSchema,
   assignees: z.array(z.string()).default([]),
 });
 
@@ -334,6 +331,7 @@ export async function fetchMyTasks(employeeId?: string | null): Promise<TaskItem
       status: 'active',
       department: row.task.department,
       team: row.task.team,
+      creator: row.task.creator ?? null,
       progress: { done: row.status === 'done' ? 1 : 0, total: 1 },
       assignments: [
         {
@@ -371,6 +369,7 @@ export async function fetchDepartmentTaskBoard(
       assignmentType: 'individual',
       requiresReview: false,
       status: 'active',
+      creator: card.creator ?? null,
       progress: { done: card.status === 'done' ? 1 : 0, total: Math.max(1, card.assignees.length) },
       boardStatus: card.status,
       assigneeNames: card.assignees,
@@ -397,6 +396,7 @@ export async function fetchTeamTaskBoard(teamId?: string | null): Promise<TaskIt
       assignmentType: 'team',
       requiresReview: false,
       status: 'active',
+      creator: card.creator ?? null,
       progress: { done: card.status === 'done' ? 1 : 0, total: Math.max(1, card.assignees.length) },
       boardStatus: card.status,
       assigneeNames: card.assignees,
