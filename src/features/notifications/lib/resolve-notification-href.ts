@@ -31,7 +31,7 @@ export function resolveNotificationHref(
     return '/attendance/employees';
   }
 
-  if (type.startsWith('attendance.')) {
+  if (type.startsWith('attendance.') || type.startsWith('organization.')) {
     return '/attendance';
   }
 

@@ -54,17 +54,25 @@ export function RecentNotificationsCard({ notifications }: RecentNotificationsCa
           </div>
         </div>
 
-        {unreadCount > 0 && (
-          <button
-            type="button"
-            onClick={() => markAllReadMutation.mutate()}
-            disabled={markAllReadMutation.isPending}
-            className="inline-flex items-center gap-1.5 rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 py-1.5 text-xs font-medium text-[#A3B3AC] transition-colors hover:border-[#2E8B57]/50 hover:text-[#4CAF7D] disabled:opacity-50"
+        <div className="flex items-center gap-2">
+          {unreadCount > 0 && (
+            <button
+              type="button"
+              onClick={() => markAllReadMutation.mutate()}
+              disabled={markAllReadMutation.isPending}
+              className="inline-flex items-center gap-1.5 rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 py-1.5 text-xs font-medium text-[#A3B3AC] transition-colors hover:border-[#2E8B57]/50 hover:text-[#4CAF7D] disabled:opacity-50"
+            >
+              <CheckCheck className="h-3.5 w-3.5" />
+              <span>Mark all read</span>
+            </button>
+          )}
+          <Link
+            href="/notifications"
+            className="inline-flex items-center rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 py-1.5 text-xs font-medium text-[#A3B3AC] transition-colors hover:border-[#2E8B57]/50 hover:text-[#F0F5F2]"
           >
-            <CheckCheck className="h-3.5 w-3.5" />
-            <span>Mark all read</span>
-          </button>
-        )}
+            View all
+          </Link>
+        </div>
       </div>
 
       {notifications.length === 0 ? (

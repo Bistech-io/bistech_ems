@@ -1,7 +1,53 @@
 import { z } from 'zod';
 import { successEnvelopeSchema } from '@ems/contracts';
 import { apiRequest } from '@/lib/api/client';
-import type { NotificationsListResponse } from './types';
+import type {
+  NotificationDigestMode,
+  NotificationFilterCategory,
+  NotificationMuteableCategory,
+  NotificationPreferences,
+  NotificationsListResponse,
+  UpdateNotificationPreferencesInput,
+} from './types';
+
+export const NOTIFICATION_MUTEABLE_CATEGORIES: NotificationMuteableCategory[] = [
+  'tasks',
+  'subtasks',
+  'teams',
+  'board',
+  'attendance',
+  'organization',
+];
+
+export const NOTIFICATION_DIGEST_MODES: NotificationDigestMode[] = [
+  'immediate',
+  'daily',
+  'off',
+];
+
+const muteableCategoryEnum = z.enum([
+  'tasks',
+  'subtasks',
+  'teams',
+  'board',
+  'attendance',
+  'organization',
+]);
+
+const digestModeEnum = z.enum(['immediate', 'daily', 'off']);
+
+export const notificationPreferencesSchema = z.object({
+  mutedCategories: z.array(muteableCategoryEnum).default([]),
+  emailEnabled: z.boolean().default(true),
+  digestMode: digestModeEnum.default('immediate'),
+  availableCategories: z
+    .array(muteableCategoryEnum)
+    .default(NOTIFICATION_MUTEABLE_CATEGORIES),
+});
+
+const notificationPreferencesEnvelopeSchema = successEnvelopeSchema(
+  notificationPreferencesSchema,
+);
 
 export const notificationPayloadSchema = z.record(z.string(), z.unknown()).default({});
 
@@ -41,6 +87,7 @@ export interface FetchNotificationsParams {
   limit?: number;
   unreadOnly?: boolean;
   type?: string;
+  category?: NotificationFilterCategory;
 }
 
 export async function fetchNotifications(
@@ -51,6 +98,7 @@ export async function fetchNotifications(
   if (params.limit) qs.set('limit', String(params.limit));
   if (params.unreadOnly) qs.set('unreadOnly', 'true');
   if (params.type) qs.set('type', params.type);
+  if (params.category) qs.set('category', params.category);
 
   const query = qs.toString();
   const path = query ? `/notifications?${query}` : '/notifications';
@@ -106,6 +154,25 @@ export async function markAllNotificationsAsRead(): Promise<{ updatedCount: numb
   const res = await apiRequest('/notifications/read-all', {
     method: 'POST',
     schema: markAllReadEnvelopeSchema,
+  });
+  return res.data;
+}
+
+export async function fetchNotificationPreferences(): Promise<NotificationPreferences> {
+  const res = await apiRequest('/notifications/preferences', {
+    method: 'GET',
+    schema: notificationPreferencesEnvelopeSchema,
+  });
+  return res.data;
+}
+
+export async function updateNotificationPreferences(
+  input: UpdateNotificationPreferencesInput,
+): Promise<NotificationPreferences> {
+  const res = await apiRequest('/notifications/preferences', {
+    method: 'PATCH',
+    body: input,
+    schema: notificationPreferencesEnvelopeSchema,
   });
   return res.data;
 }
