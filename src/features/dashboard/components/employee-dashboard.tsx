@@ -34,6 +34,7 @@ import type { OrganizationShiftSettings } from '@/features/attendance/types';
 import { fetchDashboardSummary, type SummaryDashboardData } from '../api';
 import type { EmployeeTaskItem } from '../types';
 import { MyTasksTable } from './my-tasks-table';
+import { RecentNotificationsCard } from './recent-notifications-card';
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -774,6 +775,7 @@ export function EmployeeDashboard() {
               </section>
 
               <MyTasksTable tasks={myTaskRows} />
+              <RecentNotificationsCard notifications={me?.recentNotifications ?? []} />
             </div>
           )}
 
@@ -852,6 +854,7 @@ export function EmployeeDashboard() {
               </section>
 
               <MyTasksTable tasks={myTaskRows} />
+              <RecentNotificationsCard notifications={me?.recentNotifications ?? []} />
             </div>
           )}
 
