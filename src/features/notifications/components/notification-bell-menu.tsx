@@ -9,8 +9,11 @@ import {
   CheckCheck,
   CheckCircle2,
   CheckSquare,
+  Clock,
   MessageSquare,
+  Pin,
   RefreshCw,
+  StickyNote,
   Users,
   X,
 } from 'lucide-react';
@@ -37,10 +40,31 @@ import type { NotificationItem } from '../types';
 type InboxFilter = 'all' | 'unread';
 
 function NotificationCategoryBadge({ type }: { type: string }) {
-  if (type === 'task.cancelled') {
+  if (type === 'task.cancelled' || type === 'task.overdue') {
     return (
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#EF4444]/35 bg-[#EF4444]/15 text-[#EF4444]">
         <AlertCircle className="h-4 w-4" />
+      </span>
+    );
+  }
+  if (type === 'task.due_soon' || type.startsWith('attendance.')) {
+    return (
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#F59E0B]/35 bg-[#F59E0B]/15 text-[#F59E0B]">
+        <Clock className="h-4 w-4" />
+      </span>
+    );
+  }
+  if (type === 'board.notice.pinned') {
+    return (
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 text-[#4CAF7D]">
+        <Pin className="h-4 w-4" />
+      </span>
+    );
+  }
+  if (type.startsWith('board.') || type.startsWith('feedback.')) {
+    return (
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#38BDF8]/35 bg-[#38BDF8]/15 text-[#38BDF8]">
+        <StickyNote className="h-4 w-4" />
       </span>
     );
   }
@@ -124,6 +148,13 @@ export function NotificationBellMenu() {
     if (item.type.startsWith('task.') && typeof item.payload?.taskId === 'string') {
       window.dispatchEvent(
         new CustomEvent('ems:open-task', { detail: { taskId: item.payload.taskId } }),
+      );
+    } else if (
+      (item.type.startsWith('board.') || item.type.startsWith('feedback.')) &&
+      typeof item.payload?.feedbackId === 'string'
+    ) {
+      window.dispatchEvent(
+        new CustomEvent('ems:open-board-post', { detail: { postId: item.payload.feedbackId } }),
       );
     }
     setOpen(false);

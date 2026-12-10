@@ -62,6 +62,11 @@ describe('Phase 1 Notifications (P0)', () => {
       '/tasks',
     );
     expect(resolveNotificationHref('team.member.removed')).toBe('/team');
+    expect(resolveNotificationHref('board.notice.pinned', { feedbackId: 'post-42' })).toBe(
+      '/board?postId=post-42',
+    );
+    expect(resolveNotificationHref('attendance.late')).toBe('/attendance');
+    expect(resolveNotificationHref('attendance.late_pattern')).toBe('/attendance/employees');
   });
 
   it('shows unread badge on topbar bell, opens inbox drawer, filters unread, marks read, and marks all read', async () => {
