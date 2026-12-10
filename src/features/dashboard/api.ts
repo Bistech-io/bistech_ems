@@ -68,6 +68,7 @@ const employeeDashboardSchema = z.object({
         type: z.string(),
         title: z.string(),
         body: z.string().nullable().optional().default(null),
+        payload: z.record(z.string(), z.unknown()).optional().default({}),
         readAt: z.string().nullable().optional().default(null),
         createdAt: z.string(),
       }),

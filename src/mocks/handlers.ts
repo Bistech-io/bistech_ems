@@ -50,12 +50,58 @@ function setMockSessionCookie(active: boolean) {
   }
 }
 
+interface MockNotificationRow {
+  id: string;
+  type: string;
+  title: string;
+  body: string | null;
+  payload: Record<string, unknown>;
+  readAt: string | null;
+  createdAt: string;
+}
+
+const INITIAL_MOCK_NOTIFICATIONS: MockNotificationRow[] = [
+  {
+    id: 'notif-mock-1',
+    type: 'task.assigned',
+    title: 'New task assigned: Q4 Release Checklist',
+    body: 'Priority: high',
+    payload: {
+      taskId: 'task-mock-1',
+      href: '/tasks?taskId=task-mock-1',
+    },
+    readAt: null,
+    createdAt: '2026-12-10T09:30:00.000Z',
+  },
+  {
+    id: 'notif-mock-2',
+    type: 'team.member.added',
+    title: 'Added to team: Core Platform Squad',
+    body: 'Department: Engineering',
+    payload: {
+      teamId: 'team-mock-1',
+      href: '/team',
+    },
+    readAt: '2026-12-10T08:00:00.000Z',
+    createdAt: '2026-12-10T07:55:00.000Z',
+  },
+];
+
+let mockNotifications: MockNotificationRow[] = INITIAL_MOCK_NOTIFICATIONS.map((item) => ({
+  ...item,
+  payload: { ...item.payload },
+}));
+
 export function resetMockSessionState() {
   state.authenticated = false;
   state.sessionData = null;
   state.csrfToken = 'mock-csrf-initial';
   state.shouldExpireNextMe = false;
   state.shouldFailRefresh = false;
+  mockNotifications = INITIAL_MOCK_NOTIFICATIONS.map((item) => ({
+    ...item,
+    payload: { ...item.payload },
+  }));
   setMockSessionCookie(false);
 }
 
@@ -369,6 +415,82 @@ export const authHandlers = [
         name: 'BisTech',
         slug: 'bistech',
       },
+      meta: null,
+    });
+  }),
+
+  http.get('/api/v1/notifications/unread-count', () => {
+    const unreadCount = mockNotifications.filter((n) => !n.readAt).length;
+    return HttpResponse.json({
+      success: true,
+      message: 'Unread notification count retrieved',
+      data: { unreadCount },
+      meta: null,
+    });
+  }),
+
+  http.get('/api/v1/notifications', ({ request }) => {
+    const url = new URL(request.url);
+    const unreadOnly = url.searchParams.get('unreadOnly') === 'true';
+    const type = url.searchParams.get('type');
+    const page = Math.max(1, Number(url.searchParams.get('page') ?? 1) || 1);
+    const limit = Math.min(50, Math.max(1, Number(url.searchParams.get('limit') ?? 20) || 20));
+
+    const filtered = mockNotifications.filter((item) => {
+      if (unreadOnly && item.readAt) return false;
+      if (type && item.type !== type) return false;
+      return true;
+    });
+
+    const total = filtered.length;
+    const unreadCount = mockNotifications.filter((n) => !n.readAt).length;
+    const items = filtered.slice((page - 1) * limit, page * limit);
+
+    return HttpResponse.json({
+      success: true,
+      message: 'Notifications retrieved',
+      data: items,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+        unreadCount,
+      },
+    });
+  }),
+
+  http.patch('/api/v1/notifications/:id/read', ({ params }) => {
+    const id = String(params.id);
+    const target = mockNotifications.find((item) => item.id === id);
+    if (!target) {
+      return HttpResponse.json(buildErrorEnvelope('NOT_FOUND', 'Notification not found'), {
+        status: ERROR_CODE_HTTP_STATUS.NOT_FOUND,
+      });
+    }
+    const readAt = target.readAt ?? new Date().toISOString();
+    target.readAt = readAt;
+    return HttpResponse.json({
+      success: true,
+      message: 'Notification marked as read',
+      data: { id: target.id, readAt },
+      meta: null,
+    });
+  }),
+
+  http.post('/api/v1/notifications/read-all', () => {
+    const nowIso = new Date().toISOString();
+    let updatedCount = 0;
+    for (const item of mockNotifications) {
+      if (!item.readAt) {
+        item.readAt = nowIso;
+        updatedCount += 1;
+      }
+    }
+    return HttpResponse.json({
+      success: true,
+      message: 'All notifications marked as read',
+      data: { updatedCount },
       meta: null,
     });
   }),

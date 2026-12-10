@@ -335,6 +335,7 @@ export function TasksDashboard() {
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<TaskItem | null>(null);
+  const lastDeepLinkedTaskIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -368,6 +369,46 @@ export function TasksDashboard() {
       cancelled = true;
     };
   }, [currentEmployeeId, isSuperAdmin, isHrManager]);
+
+  const openTaskById = useCallback(
+    (taskId: string) => {
+      const pool = [...allTasks, ...myTasks, ...departmentBoardTasks, ...teamBoardTasks];
+      const existing = pool.find((item) => item.id === taskId);
+      if (existing) {
+        setSelectedTask(existing);
+        return;
+      }
+      void fetchTaskById(taskId)
+        .then((fetched) => {
+          setSelectedTask(fetched);
+        })
+        .catch(() => {
+          // Ignore deep link if task no longer exists or is inaccessible.
+        });
+    },
+    [allTasks, myTasks, departmentBoardTasks, teamBoardTasks],
+  );
+
+  useEffect(() => {
+    if (isLoading || typeof window === 'undefined') return;
+    const taskId = new URLSearchParams(window.location.search).get('taskId');
+    if (!taskId || lastDeepLinkedTaskIdRef.current === taskId) return;
+    lastDeepLinkedTaskIdRef.current = taskId;
+    openTaskById(taskId);
+  }, [isLoading, openTaskById]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleOpenTaskEvent = (event: Event) => {
+      const taskId = (event as CustomEvent<{ taskId?: string }>).detail?.taskId;
+      if (taskId) {
+        lastDeepLinkedTaskIdRef.current = taskId;
+        openTaskById(taskId);
+      }
+    };
+    window.addEventListener('ems:open-task', handleOpenTaskEvent);
+    return () => window.removeEventListener('ems:open-task', handleOpenTaskEvent);
+  }, [openTaskById]);
 
   const archiveFilterKey =
     activeTab === 'old_data' && isStrictSuperAdmin && activeDeleteOldFilter
@@ -1424,7 +1465,14 @@ export function TasksDashboard() {
         currentEmployeeId={currentEmployeeId}
         employees={employees}
         comments={selectedTask ? (taskCommentsMap[selectedTask.id] ?? []) : []}
-        onClose={() => setSelectedTask(null)}
+        onClose={() => {
+          setSelectedTask(null);
+          if (typeof window !== 'undefined' && window.location.search.includes('taskId=')) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('taskId');
+            window.history.replaceState(null, '', url.pathname + url.search);
+          }
+        }}
         onStatusChanged={handleStatusChanged}
         onTaskUpdated={handleTaskUpdated}
         onSubTaskProgressChanged={handleSubTaskProgressChanged}
