@@ -33,7 +33,7 @@ export function RecentNotificationsCard({ notifications }: RecentNotificationsCa
   const unreadCount = notifications.filter((item) => !item.readAt).length;
 
   const handleItemClick = (item: NotificationItem) => {
-    if (!item.readAt && !markReadMutation.isPending) {
+    if (!item.readAt) {
       markReadMutation.mutate(item.id);
     }
     dispatchNotificationDeepLink(item);

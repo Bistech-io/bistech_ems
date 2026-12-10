@@ -161,7 +161,7 @@ export function NotificationBellMenu() {
   const markReadMutation = useMarkNotificationRead();
   const markAllReadMutation = useMarkAllNotificationsRead();
 
-  const unreadCount = listQuery.data?.meta.unreadCount ?? unreadQuery.data ?? 0;
+  const unreadCount = unreadQuery.data ?? listQuery.data?.meta.unreadCount ?? 0;
   const items = listQuery.data?.items ?? [];
   const total = listQuery.data?.meta.total ?? items.length;
   const hasMore = items.length < total;
@@ -188,11 +188,15 @@ export function NotificationBellMenu() {
   }, [unreadCount]);
 
   const handleOpenToggle = () => {
-    setOpen((prev) => !prev);
+    const nextOpen = !open;
+    setOpen(nextOpen);
+    if (nextOpen) {
+      void unreadQuery.refetch();
+    }
   };
 
   const handleNotificationSelect = (item: NotificationItem) => {
-    if (!item.readAt && !markReadMutation.isPending) {
+    if (!item.readAt) {
       markReadMutation.mutate(item.id);
     }
     dispatchNotificationDeepLink(item);

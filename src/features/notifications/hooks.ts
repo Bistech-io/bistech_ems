@@ -1,5 +1,6 @@
 'use client';
 
+import { useEffect, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useAuth } from '@/providers/auth-provider';
 import {
@@ -18,6 +19,17 @@ import type {
 } from './types';
 
 export const NOTIFICATION_POLL_INTERVAL_MS = 30_000;
+export const NOTIFICATION_SYNC_EVENT = 'ems:notifications-updated';
+
+export type NotificationSyncDetail =
+  | { action: 'mark-read'; notificationId: string }
+  | { action: 'mark-all-read' }
+  | { action: 'refresh' };
+
+function emitNotificationSyncEvent(detail: NotificationSyncDetail): void {
+  if (typeof window === 'undefined') return;
+  window.dispatchEvent(new CustomEvent(NOTIFICATION_SYNC_EVENT, { detail }));
+}
 
 export const notificationKeys = {
   all: ['notifications'] as const,
@@ -28,30 +40,54 @@ export const notificationKeys = {
 };
 
 export function useUnreadNotificationCount() {
+  const queryClient = useQueryClient();
   const { user, isAuthenticated, isLoading } = useAuth();
   const enabled = Boolean(isAuthenticated && !isLoading && user?.userId);
+  const prevCountRef = useRef<number | undefined>(undefined);
 
-  return useQuery({
+  const query = useQuery({
     queryKey: notificationKeys.unreadCount,
     queryFn: fetchUnreadNotificationCount,
     enabled,
-    staleTime: 15_000,
-    refetchInterval: NOTIFICATION_POLL_INTERVAL_MS,
+    staleTime: 0,
+    refetchInterval: enabled ? NOTIFICATION_POLL_INTERVAL_MS : false,
     refetchIntervalInBackground: false,
-    refetchOnWindowFocus: true,
+    refetchOnWindowFocus: 'always',
     retry: false,
   });
+
+  useEffect(() => {
+    if (typeof query.data !== 'number') return;
+    const prev = prevCountRef.current;
+    prevCountRef.current = query.data;
+    if (prev !== undefined && prev !== query.data) {
+      void queryClient.invalidateQueries({ queryKey: notificationKeys.lists() });
+      emitNotificationSyncEvent({ action: 'refresh' });
+    }
+  }, [query.data, queryClient]);
+
+  return query;
 }
 
 export function useNotificationsList(params: FetchNotificationsParams & { enabled?: boolean }) {
+  const queryClient = useQueryClient();
   const { user, isAuthenticated, isLoading } = useAuth();
   const { enabled = true, ...queryParams } = params;
+  const isQueryEnabled = Boolean(enabled && isAuthenticated && !isLoading && user?.userId);
 
   return useQuery({
     queryKey: notificationKeys.list(queryParams),
-    queryFn: () => fetchNotifications(queryParams),
-    enabled: Boolean(enabled && isAuthenticated && !isLoading && user?.userId),
-    staleTime: 10_000,
+    queryFn: async () => {
+      const res = await fetchNotifications(queryParams);
+      queryClient.setQueryData<number>(notificationKeys.unreadCount, res.meta.unreadCount);
+      return res;
+    },
+    enabled: isQueryEnabled,
+    staleTime: 0,
+    refetchOnMount: 'always',
+    refetchOnWindowFocus: true,
+    refetchInterval: isQueryEnabled ? NOTIFICATION_POLL_INTERVAL_MS : false,
+    refetchIntervalInBackground: false,
     retry: false,
   });
 }
@@ -64,6 +100,7 @@ export function useMarkNotificationRead() {
     onMutate: async (notificationId: string) => {
       await queryClient.cancelQueries({ queryKey: notificationKeys.all });
       const nowIso = new Date().toISOString();
+      let foundInList = false;
       let wasUnread = false;
 
       queryClient.setQueriesData<NotificationsListResponse>(
@@ -71,6 +108,7 @@ export function useMarkNotificationRead() {
         (old) => {
           if (!old) return old;
           const target = old.items.find((item) => item.id === notificationId);
+          if (target) foundInList = true;
           if (target && !target.readAt) wasUnread = true;
           return {
             items: old.items.map((item) =>
@@ -89,11 +127,12 @@ export function useMarkNotificationRead() {
         },
       );
 
-      if (wasUnread) {
+      if (wasUnread || !foundInList) {
         queryClient.setQueryData<number>(notificationKeys.unreadCount, (old) =>
           typeof old === 'number' ? Math.max(0, old - 1) : 0,
         );
       }
+      emitNotificationSyncEvent({ action: 'mark-read', notificationId });
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });
@@ -127,6 +166,7 @@ export function useMarkAllNotificationsRead() {
         },
       );
       queryClient.setQueryData<number>(notificationKeys.unreadCount, 0);
+      emitNotificationSyncEvent({ action: 'mark-all-read' });
     },
     onSettled: () => {
       void queryClient.invalidateQueries({ queryKey: notificationKeys.all });

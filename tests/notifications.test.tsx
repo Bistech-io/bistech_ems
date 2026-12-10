@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor } from '@testing-library/react';
+import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -444,6 +444,130 @@ describe('Phase 4 Notifications (P3)', () => {
       mutedCategories: ['teams'],
       emailEnabled: true,
       digestMode: 'daily',
+    });
+  });
+
+  it('keeps bell badge and drawer list auto-synced after drawer close and across dashboard card clicks', async () => {
+    const user = userEvent.setup();
+    let hasNewNotification = false;
+    let markedDashRead = false;
+
+    server.use(
+      http.get('/api/v1/notifications/unread-count', () => {
+        const unreadCount = (hasNewNotification ? 1 : 0) + (markedDashRead ? 0 : 1);
+        return HttpResponse.json({
+          success: true,
+          message: 'ok',
+          data: { unreadCount },
+          meta: null,
+        });
+      }),
+      http.get('/api/v1/notifications', () => {
+        const items = [
+          ...(hasNewNotification
+            ? [
+                {
+                  id: 'fresh-1',
+                  type: 'task.assigned',
+                  title: 'Fresh task just arrived',
+                  body: 'Assigned now',
+                  payload: { taskId: 'fresh-task-1' },
+                  readAt: null,
+                  createdAt: '2026-12-10T10:15:00.000Z',
+                },
+              ]
+            : []),
+          {
+            id: 'dash-1',
+            type: 'task.commented',
+            title: 'New comment on Sprint Plan',
+            body: 'Check this out',
+            payload: { taskId: 'task-dash-1' },
+            readAt: markedDashRead ? '2026-12-10T10:20:00.000Z' : null,
+            createdAt: '2026-12-10T10:00:00.000Z',
+          },
+        ];
+        const unreadCount = items.filter((i) => !i.readAt).length;
+        return HttpResponse.json({
+          success: true,
+          message: 'ok',
+          data: items,
+          meta: {
+            page: 1,
+            limit: 20,
+            total: items.length,
+            totalPages: 1,
+            unreadCount,
+          },
+        });
+      }),
+      http.patch('/api/v1/notifications/:id/read', ({ params }) => {
+        if (String(params.id) === 'dash-1') markedDashRead = true;
+        return HttpResponse.json({
+          success: true,
+          message: 'Marked read',
+          data: { id: String(params.id), readAt: '2026-12-10T10:20:00.000Z' },
+          meta: null,
+        });
+      }),
+    );
+
+    render(
+      <ThemeProvider>
+        <QueryProvider>
+          <AuthProvider initialSession={EMPLOYEE_SESSION}>
+            <MobileAppHeader />
+            <RecentNotificationsCard
+              notifications={[
+                {
+                  id: 'dash-1',
+                  type: 'task.commented',
+                  title: 'New comment on Sprint Plan',
+                  body: 'Check this out',
+                  payload: { taskId: 'task-dash-1' },
+                  readAt: null,
+                  createdAt: '2026-12-10T10:00:00.000Z',
+                },
+              ]}
+            />
+          </AuthProvider>
+        </QueryProvider>
+      </ThemeProvider>,
+    );
+
+    // 1. Initial badge shows 1
+    expect(await screen.findByTestId('notification-unread-badge')).toHaveTextContent('1');
+
+    // 2. Open bell drawer once, then close it
+    await user.click(screen.getByRole('button', { name: /notifications/i }));
+    const firstDrawer = await screen.findByRole('dialog', { name: /notifications inbox/i });
+    expect(await within(firstDrawer).findByText('New comment on Sprint Plan')).toBeInTheDocument();
+    await user.click(within(firstDrawer).getByRole('button', { name: /close notifications/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: /notifications inbox/i })).not.toBeInTheDocument();
+    });
+
+    // 3. New notification arrives on server while drawer is closed; tab regains focus/visibility
+    hasNewNotification = true;
+    window.dispatchEvent(new Event('visibilitychange'));
+
+    await waitFor(() => {
+      expect(screen.getByTestId('notification-unread-badge')).toHaveTextContent('2');
+    });
+
+    // 4. Re-opening bell immediately fetches and shows the fresh notification
+    await user.click(screen.getByRole('button', { name: /notifications/i }));
+    const secondDrawer = await screen.findByRole('dialog', { name: /notifications inbox/i });
+    expect(await within(secondDrawer).findByText('Fresh task just arrived')).toBeInTheDocument();
+    await user.click(within(secondDrawer).getByRole('button', { name: /close notifications/i }));
+    await waitFor(() => {
+      expect(screen.queryByRole('dialog', { name: /notifications inbox/i })).not.toBeInTheDocument();
+    });
+
+    // 5. Clicking the dashboard notification decrements badge back to 1 immediately
+    await user.click(screen.getByRole('link', { name: /new comment on sprint plan/i }));
+    await waitFor(() => {
+      expect(screen.getByTestId('notification-unread-badge')).toHaveTextContent('1');
     });
   });
 });
