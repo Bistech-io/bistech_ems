@@ -10,10 +10,14 @@ import {
   CheckCircle2,
   CheckSquare,
   Clock,
+  Crown,
   MessageSquare,
   Pin,
   RefreshCw,
+  ShieldAlert,
+  ShieldCheck,
   StickyNote,
+  UserCheck,
   Users,
   X,
 } from 'lucide-react';
@@ -86,6 +90,34 @@ function NotificationCategoryBadge({ type }: { type: string }) {
     return (
       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#F59E0B]/35 bg-[#F59E0B]/15 text-[#F59E0B]">
         <Users className="h-4 w-4" />
+      </span>
+    );
+  }
+  if (type.startsWith('auth.') || type === 'user.account_status_changed') {
+    return (
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#EF4444]/35 bg-[#EF4444]/15 text-[#EF4444]">
+        <ShieldAlert className="h-4 w-4" />
+      </span>
+    );
+  }
+  if (type.startsWith('rbac.')) {
+    return (
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 text-[#4CAF7D]">
+        <ShieldCheck className="h-4 w-4" />
+      </span>
+    );
+  }
+  if (type.startsWith('department.')) {
+    return (
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#F59E0B]/35 bg-[#F59E0B]/15 text-[#F59E0B]">
+        <Crown className="h-4 w-4" />
+      </span>
+    );
+  }
+  if (type.startsWith('employee.')) {
+    return (
+      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 text-[#4CAF7D]">
+        <UserCheck className="h-4 w-4" />
       </span>
     );
   }

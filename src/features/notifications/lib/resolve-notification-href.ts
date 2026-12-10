@@ -35,6 +35,22 @@ export function resolveNotificationHref(
     return '/attendance';
   }
 
+  if (
+    type.startsWith('employee.') ||
+    type.startsWith('auth.') ||
+    type === 'user.account_status_changed'
+  ) {
+    return '/account/profile';
+  }
+
+  if (type === 'department.head_assigned') {
+    return '/team';
+  }
+
+  if (type.startsWith('rbac.') || type === 'department.head_removed') {
+    return '/dashboard';
+  }
+
   return '/dashboard';
 }
 
