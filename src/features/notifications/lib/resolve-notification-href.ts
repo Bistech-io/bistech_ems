@@ -23,7 +23,12 @@ export function resolveNotificationHref(
   }
 
   if (type.startsWith('board.') || type.startsWith('feedback.')) {
-    return '/board';
+    const feedbackId = typeof payload?.feedbackId === 'string' ? payload.feedbackId.trim() : '';
+    return feedbackId ? `/board?postId=${encodeURIComponent(feedbackId)}` : '/board';
+  }
+
+  if (type === 'attendance.late_pattern') {
+    return '/attendance/employees';
   }
 
   if (type.startsWith('attendance.')) {

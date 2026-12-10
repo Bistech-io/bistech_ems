@@ -114,6 +114,12 @@ export function BoardDashboard() {
       .then(async (items) => {
         if (cancelled) return;
         setPosts(items);
+        if (typeof window !== 'undefined') {
+          const postId = new URLSearchParams(window.location.search).get('postId');
+          if (postId && items.some((item) => item.id === postId)) {
+            setSelectedPostId(postId);
+          }
+        }
 
         // Fetch attached mini sticky-note comments for visible board items
         const commentEntries = await Promise.all(
@@ -142,6 +148,18 @@ export function BoardDashboard() {
       cancelled = true;
     };
   }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handleOpenBoardPost = (event: Event) => {
+      const postId = (event as CustomEvent<{ postId?: string }>).detail?.postId;
+      if (postId && posts.some((item) => item.id === postId)) {
+        setSelectedPostId(postId);
+      }
+    };
+    window.addEventListener('ems:open-board-post', handleOpenBoardPost);
+    return () => window.removeEventListener('ems:open-board-post', handleOpenBoardPost);
+  }, [posts]);
 
   // Tick every 30s so timed notices disappear live when their pin duration elapses
   useEffect(() => {
@@ -751,7 +769,14 @@ export function BoardDashboard() {
         currentUserId={user?.userId}
         canModerateAll={canModerateAll}
         canDeleteCommentsAny={canDeleteCommentsAny}
-        onClose={() => setSelectedPostId(null)}
+        onClose={() => {
+          setSelectedPostId(null);
+          if (typeof window !== 'undefined' && window.location.search.includes('postId=')) {
+            const url = new URL(window.location.href);
+            url.searchParams.delete('postId');
+            window.history.replaceState(null, '', url.pathname + url.search);
+          }
+        }}
         onCommentAdded={handleCommentAdded}
         onCommentUpdated={handleCommentUpdated}
         onCommentDeleted={handleCommentDeleted}
