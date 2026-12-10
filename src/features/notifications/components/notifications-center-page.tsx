@@ -33,6 +33,7 @@ import {
   useUnreadNotificationCount,
 } from '../hooks';
 import {
+  dispatchNotificationDeepLink,
   formatRelativeNotificationTime,
   resolveNotificationHref,
 } from '../lib/resolve-notification-href';
@@ -180,6 +181,7 @@ export function NotificationsCenterPage() {
     if (!item.readAt && !markReadMutation.isPending) {
       markReadMutation.mutate(item.id);
     }
+    dispatchNotificationDeepLink(item);
   };
 
   return (

@@ -9,8 +9,25 @@ export function resolveNotificationHref(
   payload?: NotificationPayload | null,
 ): string {
   const explicitHref = typeof payload?.href === 'string' ? payload.href.trim() : '';
-  if (explicitHref.startsWith('/') && !explicitHref.startsWith('//')) {
-    return explicitHref;
+  const safeExplicitHref =
+    explicitHref.startsWith('/') && !explicitHref.startsWith('//') ? explicitHref : '';
+
+  if (type === 'attendance.late_pattern') {
+    const employeeId = typeof payload?.employeeId === 'string' ? payload.employeeId.trim() : '';
+    if (
+      employeeId &&
+      (!safeExplicitHref || safeExplicitHref === '/attendance/employees')
+    ) {
+      const qs = new URLSearchParams({ employeeId });
+      const workDate = typeof payload?.workDate === 'string' ? payload.workDate.trim() : '';
+      if (workDate) qs.set('workDate', workDate);
+      return `/attendance/employees?${qs.toString()}`;
+    }
+    return safeExplicitHref || '/attendance/employees';
+  }
+
+  if (safeExplicitHref) {
+    return safeExplicitHref;
   }
 
   if (type.startsWith('task.')) {
@@ -28,7 +45,10 @@ export function resolveNotificationHref(
   }
 
   if (type === 'attendance.late_pattern') {
-    return '/attendance/employees';
+    const employeeId = typeof payload?.employeeId === 'string' ? payload.employeeId.trim() : '';
+    return employeeId
+      ? `/attendance/employees?employeeId=${encodeURIComponent(employeeId)}`
+      : '/attendance/employees';
   }
 
   if (type.startsWith('attendance.') || type.startsWith('organization.')) {
@@ -74,4 +94,33 @@ export function formatRelativeNotificationTime(isoDate: string, now: Date = new 
     month: 'short',
     day: 'numeric',
   });
+}
+
+export function dispatchNotificationDeepLink(notification: {
+  type: string;
+  payload?: NotificationPayload | null;
+}): void {
+  if (typeof window === 'undefined') return;
+  const { type, payload } = notification;
+  if (type.startsWith('task.') && typeof payload?.taskId === 'string') {
+    window.dispatchEvent(
+      new CustomEvent('ems:open-task', { detail: { taskId: payload.taskId } }),
+    );
+  } else if (
+    (type.startsWith('board.') || type.startsWith('feedback.')) &&
+    typeof payload?.feedbackId === 'string'
+  ) {
+    window.dispatchEvent(
+      new CustomEvent('ems:open-board-post', { detail: { postId: payload.feedbackId } }),
+    );
+  } else if (type === 'attendance.late_pattern' && typeof payload?.employeeId === 'string') {
+    window.dispatchEvent(
+      new CustomEvent('ems:open-employee-attendance', {
+        detail: {
+          employeeId: payload.employeeId,
+          workDate: typeof payload.workDate === 'string' ? payload.workDate : undefined,
+        },
+      }),
+    );
+  }
 }

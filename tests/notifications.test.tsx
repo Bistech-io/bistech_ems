@@ -69,6 +69,16 @@ describe('Phase 1 Notifications (P0)', () => {
     );
     expect(resolveNotificationHref('attendance.late')).toBe('/attendance');
     expect(resolveNotificationHref('attendance.late_pattern')).toBe('/attendance/employees');
+    expect(
+      resolveNotificationHref('attendance.late_pattern', {
+        employeeId: 'emp-101',
+        workDate: '2026-12-10',
+        href: '/attendance/employees',
+      }),
+    ).toBe('/attendance/employees?employeeId=emp-101&workDate=2026-12-10');
+    expect(resolveNotificationHref('attendance.late_pattern', { employeeId: 'emp-101' })).toBe(
+      '/attendance/employees?employeeId=emp-101',
+    );
     expect(resolveNotificationHref('employee.welcome')).toBe('/account/profile');
     expect(resolveNotificationHref('auth.password_changed')).toBe('/account/profile');
     expect(resolveNotificationHref('user.account_status_changed')).toBe('/account/profile');
@@ -132,7 +142,7 @@ describe('Phase 1 Notifications (P0)', () => {
             limit: 20,
             total: items.length,
             totalPages: 1,
-            unreadCount: [ 'n-1', 'n-2' ].filter((id) => !readCalls.includes(id)).length,
+            unreadCount: ['n-1', 'n-2'].filter((id) => !readCalls.includes(id)).length,
           },
         });
       }),
@@ -312,23 +322,23 @@ describe('Phase 4 Notifications (P3)', () => {
           data: [
             page === 2
               ? {
-                  id: 'task-page-2',
-                  type: 'task.sub_tasks_completed',
-                  title: 'All sub-tasks completed: API Migration',
-                  body: '5/5 sub-tasks complete',
-                  payload: { taskId: 'task-page-2' },
-                  readAt: null,
-                  createdAt: '2026-12-10T08:30:00.000Z',
-                }
+                id: 'task-page-2',
+                type: 'task.sub_tasks_completed',
+                title: 'All sub-tasks completed: API Migration',
+                body: '5/5 sub-tasks complete',
+                payload: { taskId: 'task-page-2' },
+                readAt: null,
+                createdAt: '2026-12-10T08:30:00.000Z',
+              }
               : {
-                  id: 'task-page-1',
-                  type: 'task.sub_task_added',
-                  title: 'New sub-task added: Write smoke test',
-                  body: 'Assigned by lead',
-                  payload: { taskId: 'task-page-1' },
-                  readAt: null,
-                  createdAt: '2026-12-10T09:30:00.000Z',
-                },
+                id: 'task-page-1',
+                type: 'task.sub_task_added',
+                title: 'New sub-task added: Write smoke test',
+                body: 'Assigned by lead',
+                payload: { taskId: 'task-page-1' },
+                readAt: null,
+                createdAt: '2026-12-10T09:30:00.000Z',
+              },
           ],
           meta: {
             page,

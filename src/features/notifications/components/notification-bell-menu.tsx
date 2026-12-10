@@ -39,6 +39,7 @@ import {
   useUnreadNotificationCount,
 } from '../hooks';
 import {
+  dispatchNotificationDeepLink,
   formatRelativeNotificationTime,
   resolveNotificationHref,
 } from '../lib/resolve-notification-href';
@@ -194,18 +195,7 @@ export function NotificationBellMenu() {
     if (!item.readAt && !markReadMutation.isPending) {
       markReadMutation.mutate(item.id);
     }
-    if (item.type.startsWith('task.') && typeof item.payload?.taskId === 'string') {
-      window.dispatchEvent(
-        new CustomEvent('ems:open-task', { detail: { taskId: item.payload.taskId } }),
-      );
-    } else if (
-      (item.type.startsWith('board.') || item.type.startsWith('feedback.')) &&
-      typeof item.payload?.feedbackId === 'string'
-    ) {
-      window.dispatchEvent(
-        new CustomEvent('ems:open-board-post', { detail: { postId: item.payload.feedbackId } }),
-      );
-    }
+    dispatchNotificationDeepLink(item);
     setOpen(false);
   };
 

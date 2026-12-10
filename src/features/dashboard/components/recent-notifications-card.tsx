@@ -7,6 +7,7 @@ import {
   useMarkNotificationRead,
 } from '@/features/notifications/hooks';
 import {
+  dispatchNotificationDeepLink,
   formatRelativeNotificationTime,
   resolveNotificationHref,
 } from '@/features/notifications/lib/resolve-notification-href';
@@ -35,6 +36,7 @@ export function RecentNotificationsCard({ notifications }: RecentNotificationsCa
     if (!item.readAt && !markReadMutation.isPending) {
       markReadMutation.mutate(item.id);
     }
+    dispatchNotificationDeepLink(item);
   };
 
   return (
