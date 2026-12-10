@@ -67,6 +67,12 @@ describe('Phase 1 Notifications (P0)', () => {
     );
     expect(resolveNotificationHref('attendance.late')).toBe('/attendance');
     expect(resolveNotificationHref('attendance.late_pattern')).toBe('/attendance/employees');
+    expect(resolveNotificationHref('employee.welcome')).toBe('/account/profile');
+    expect(resolveNotificationHref('auth.password_changed')).toBe('/account/profile');
+    expect(resolveNotificationHref('user.account_status_changed')).toBe('/account/profile');
+    expect(resolveNotificationHref('rbac.user_roles_updated')).toBe('/dashboard');
+    expect(resolveNotificationHref('department.head_assigned')).toBe('/team');
+    expect(resolveNotificationHref('department.head_removed')).toBe('/dashboard');
   });
 
   it('shows unread badge on topbar bell, opens inbox drawer, filters unread, marks read, and marks all read', async () => {
