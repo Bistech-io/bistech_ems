@@ -112,6 +112,70 @@ let mockNotificationPreferences: MockNotificationPreferences = {
   availableCategories: [...DEFAULT_MOCK_NOTIFICATION_PREFERENCES.availableCategories],
 };
 
+interface MockRemoteDesk {
+  employeeId: string;
+  displayName: string;
+  designation: string;
+  fullName: string;
+  orgUnitId: string | null;
+  status: 'active' | 'brb' | 'in_call' | 'prayer' | 'lunch' | 'meeting' | 'dnd';
+  statusUpdatedAt: string;
+  brbUntil: string | null;
+  talkText: string | null;
+  talkUntil: string | null;
+  note: string | null;
+  noteExpiresAt: string | null;
+  reservedAt: string;
+  avatar: {
+    genderSet: 'male' | 'female';
+    hairStyle: 'small' | 'medium' | 'big' | 'female_long' | 'female_bun';
+    hairColor: 'black' | 'dark_brown' | 'brown' | 'grey';
+    headCovering: 'none' | 'tupi' | 'cap' | 'hijab' | 'orna';
+    dressStyle: 'shirt' | 'tshirt' | 'panjabi' | 'kameez' | 'kurti' | 'abaya';
+    dressColor: 'white' | 'sky' | 'navy' | 'maroon' | 'green' | 'mustard' | 'grey' | 'black';
+    deskItems: Array<
+      | 'plant'
+      | 'coffee_mug'
+      | 'table_lamp'
+      | 'pen_pot'
+      | 'clock'
+      | 'calendar'
+      | 'notebook_stack'
+      | 'water_bottle'
+      | 'rubiks_cube'
+      | 'toy_car'
+    >;
+  };
+}
+
+let mockWorkspaceVersion = 1;
+let mockWorkspaceDesks: MockRemoteDesk[] = [];
+let mockWorkspaceAvatar: MockRemoteDesk['avatar'] = {
+  genderSet: 'male',
+  hairStyle: 'medium',
+  hairColor: 'black',
+  headCovering: 'none',
+  dressStyle: 'shirt',
+  dressColor: 'navy',
+  deskItems: [],
+};
+
+function buildMockWorkspaceSnapshot() {
+  return {
+    version: mockWorkspaceVersion,
+    serverNow: new Date().toISOString(),
+    shift: { start: '10:00', end: '18:30', timezone: 'Asia/Dhaka' },
+    zones:
+      mockWorkspaceDesks.length > 0
+        ? [
+            { id: 'dept-eng', name: 'Engineering', parentId: null, sortOrder: 0 },
+            { id: 'team-be', name: 'Backend', parentId: 'dept-eng', sortOrder: 0 },
+          ]
+        : [],
+    desks: mockWorkspaceDesks,
+  };
+}
+
 function matchesMockNotificationCategory(type: string, category: string): boolean {
   switch (category) {
     case 'tasks':
@@ -149,6 +213,17 @@ export function resetMockSessionState() {
     ...DEFAULT_MOCK_NOTIFICATION_PREFERENCES,
     mutedCategories: [],
     availableCategories: [...DEFAULT_MOCK_NOTIFICATION_PREFERENCES.availableCategories],
+  };
+  mockWorkspaceVersion = 1;
+  mockWorkspaceDesks = [];
+  mockWorkspaceAvatar = {
+    genderSet: 'male',
+    hairStyle: 'medium',
+    hairColor: 'black',
+    headCovering: 'none',
+    dressStyle: 'shirt',
+    dressColor: 'navy',
+    deskItems: [],
   };
   setMockSessionCookie(false);
 }
@@ -467,12 +542,18 @@ export const authHandlers = [
     });
   }),
 
-  http.get('/api/v1/notifications/unread-count', () => {
+  http.get('/api/v1/notifications/unread-count', ({ request }) => {
+    const url = new URL(request.url);
+    const versionParam = url.searchParams.get('workspaceVersion');
     const unreadCount = mockNotifications.filter((n) => !n.readAt).length;
+    const data: Record<string, unknown> = { unreadCount };
+    if (versionParam !== null && Number(versionParam) !== mockWorkspaceVersion) {
+      data.workspace = buildMockWorkspaceSnapshot();
+    }
     return HttpResponse.json({
       success: true,
       message: 'Unread notification count retrieved',
-      data: { unreadCount },
+      data,
       meta: null,
     });
   }),
@@ -566,6 +647,218 @@ export const authHandlers = [
       success: true,
       message: 'Notification preferences updated',
       data: mockNotificationPreferences,
+      meta: null,
+    });
+  }),
+
+  http.get('/api/v1/remote-workspace/board', () => {
+    return HttpResponse.json({
+      success: true,
+      message: 'Remote workspace board retrieved',
+      data: buildMockWorkspaceSnapshot(),
+      meta: null,
+    });
+  }),
+
+  http.post('/api/v1/remote-workspace/desk', () => {
+    const employeeId = state.sessionData?.employeeId ?? '550e8400-e29b-41d4-a716-446655440099';
+    const existing = mockWorkspaceDesks.find((d) => d.employeeId === employeeId);
+    if (existing) {
+      return HttpResponse.json({
+        success: true,
+        message: 'Remote desk reserved',
+        data: { desk: existing, version: mockWorkspaceVersion },
+        meta: null,
+      });
+    }
+    const nowIso = new Date().toISOString();
+    const created: MockRemoteDesk = {
+      employeeId,
+      displayName: state.sessionData?.user.name ?? 'Mehedi Alam',
+      designation: 'Software Engineer',
+      fullName: state.sessionData?.user.name ?? 'Mehedi Alam',
+      orgUnitId: 'team-be',
+      status: 'active',
+      statusUpdatedAt: nowIso,
+      brbUntil: null,
+      talkText: null,
+      talkUntil: null,
+      note: null,
+      noteExpiresAt: null,
+      reservedAt: nowIso,
+      avatar: { ...mockWorkspaceAvatar },
+    };
+    mockWorkspaceDesks = [...mockWorkspaceDesks, created];
+    mockWorkspaceVersion += 1;
+    return HttpResponse.json({
+      success: true,
+      message: 'Remote desk reserved',
+      data: { desk: created, version: mockWorkspaceVersion },
+      meta: null,
+    });
+  }),
+
+  http.delete('/api/v1/remote-workspace/desk', () => {
+    const employeeId = state.sessionData?.employeeId ?? '550e8400-e29b-41d4-a716-446655440099';
+    const before = mockWorkspaceDesks.length;
+    mockWorkspaceDesks = mockWorkspaceDesks.filter((d) => d.employeeId !== employeeId);
+    if (mockWorkspaceDesks.length !== before) {
+      mockWorkspaceVersion += 1;
+    }
+    return HttpResponse.json({
+      success: true,
+      message: 'Remote desk released',
+      data: { desk: null, version: mockWorkspaceVersion },
+      meta: null,
+    });
+  }),
+
+  http.patch('/api/v1/remote-workspace/status', async ({ request }) => {
+    const employeeId = state.sessionData?.employeeId ?? '550e8400-e29b-41d4-a716-446655440099';
+    const body = (await request.json().catch(() => ({}))) as {
+      status?: MockRemoteDesk['status'];
+      brbMinutes?: number;
+    };
+    const now = Date.now();
+    const nowIso = new Date(now).toISOString();
+    const desk = mockWorkspaceDesks.find((d) => d.employeeId === employeeId);
+    if (!desk || !body.status) {
+      return HttpResponse.json(
+        buildErrorEnvelope('DESK_NOT_RESERVED', 'Reserve a remote desk first'),
+        { status: 409 },
+      );
+    }
+    desk.status = body.status;
+    desk.statusUpdatedAt = nowIso;
+    desk.brbUntil =
+      body.status === 'brb' && body.brbMinutes
+        ? new Date(now + body.brbMinutes * 60_000).toISOString()
+        : null;
+    mockWorkspaceVersion += 1;
+    return HttpResponse.json({
+      success: true,
+      message: 'Remote desk status updated',
+      data: { desk: { ...desk }, version: mockWorkspaceVersion },
+      meta: null,
+    });
+  }),
+
+  http.put('/api/v1/remote-workspace/talk', async ({ request }) => {
+    const employeeId = state.sessionData?.employeeId ?? '550e8400-e29b-41d4-a716-446655440099';
+    const body = (await request.json().catch(() => ({}))) as { text?: string; minutes?: number };
+    const desk = mockWorkspaceDesks.find((d) => d.employeeId === employeeId);
+    if (!desk || !body.text || !body.minutes) {
+      return HttpResponse.json(
+        buildErrorEnvelope('DESK_NOT_RESERVED', 'Reserve a remote desk first'),
+        { status: 409 },
+      );
+    }
+    desk.talkText = body.text.replace(/[\r\n]+/g, ' ').trim();
+    desk.talkUntil = new Date(Date.now() + body.minutes * 60_000).toISOString();
+    mockWorkspaceVersion += 1;
+    return HttpResponse.json({
+      success: true,
+      message: 'Talk bubble updated',
+      data: { desk: { ...desk }, version: mockWorkspaceVersion },
+      meta: null,
+    });
+  }),
+
+  http.delete('/api/v1/remote-workspace/talk', () => {
+    const employeeId = state.sessionData?.employeeId ?? '550e8400-e29b-41d4-a716-446655440099';
+    const desk = mockWorkspaceDesks.find((d) => d.employeeId === employeeId);
+    if (!desk) {
+      return HttpResponse.json(
+        buildErrorEnvelope('DESK_NOT_RESERVED', 'Reserve a remote desk first'),
+        { status: 409 },
+      );
+    }
+    desk.talkText = null;
+    desk.talkUntil = null;
+    mockWorkspaceVersion += 1;
+    return HttpResponse.json({
+      success: true,
+      message: 'Talk bubble cleared',
+      data: { desk: { ...desk }, version: mockWorkspaceVersion },
+      meta: null,
+    });
+  }),
+
+  http.put('/api/v1/remote-workspace/note', async ({ request }) => {
+    const employeeId = state.sessionData?.employeeId ?? '550e8400-e29b-41d4-a716-446655440099';
+    const body = (await request.json().catch(() => ({}))) as {
+      text?: string;
+      expiresIn?: '1h' | '4h' | 'shift_end' | 'never';
+    };
+    const desk = mockWorkspaceDesks.find((d) => d.employeeId === employeeId);
+    if (!desk || !body.text) {
+      return HttpResponse.json(
+        buildErrorEnvelope('DESK_NOT_RESERVED', 'Reserve a remote desk first'),
+        { status: 409 },
+      );
+    }
+    desk.note = body.text.replace(/[\r\n]+/g, ' ').trim();
+    desk.noteExpiresAt =
+      body.expiresIn === 'never'
+        ? null
+        : new Date(Date.now() + (body.expiresIn === '4h' ? 4 : 1) * 3_600_000).toISOString();
+    mockWorkspaceVersion += 1;
+    return HttpResponse.json({
+      success: true,
+      message: 'Desk note saved',
+      data: { desk: { ...desk }, version: mockWorkspaceVersion },
+      meta: null,
+    });
+  }),
+
+  http.delete('/api/v1/remote-workspace/note', () => {
+    const employeeId = state.sessionData?.employeeId ?? '550e8400-e29b-41d4-a716-446655440099';
+    const desk = mockWorkspaceDesks.find((d) => d.employeeId === employeeId);
+    if (!desk) {
+      return HttpResponse.json(
+        buildErrorEnvelope('DESK_NOT_RESERVED', 'Reserve a remote desk first'),
+        { status: 409 },
+      );
+    }
+    desk.note = null;
+    desk.noteExpiresAt = null;
+    mockWorkspaceVersion += 1;
+    return HttpResponse.json({
+      success: true,
+      message: 'Desk note cleared',
+      data: { desk: { ...desk }, version: mockWorkspaceVersion },
+      meta: null,
+    });
+  }),
+
+  http.get('/api/v1/remote-workspace/avatar', () => {
+    return HttpResponse.json({
+      success: true,
+      message: 'Avatar preference retrieved',
+      data: mockWorkspaceAvatar,
+      meta: null,
+    });
+  }),
+
+  http.put('/api/v1/remote-workspace/avatar', async ({ request }) => {
+    const employeeId = state.sessionData?.employeeId ?? '550e8400-e29b-41d4-a716-446655440099';
+    const body = (await request.json().catch(() => null)) as MockRemoteDesk['avatar'] | null;
+    if (body) {
+      mockWorkspaceAvatar = { ...body };
+    }
+    const desk = mockWorkspaceDesks.find((d) => d.employeeId === employeeId) ?? null;
+    if (desk) {
+      desk.avatar = { ...mockWorkspaceAvatar };
+      mockWorkspaceVersion += 1;
+    }
+    return HttpResponse.json({
+      success: true,
+      message: 'Avatar preference saved',
+      data: {
+        avatar: mockWorkspaceAvatar,
+        desk: desk ? { ...desk } : null,
+        version: mockWorkspaceVersion,
+      },
       meta: null,
     });
   }),

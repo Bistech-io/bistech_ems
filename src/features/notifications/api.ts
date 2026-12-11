@@ -1,5 +1,7 @@
 import { z } from 'zod';
 import { successEnvelopeSchema } from '@ems/contracts';
+import { boardSnapshotSchema } from '@/features/remote-workspace/api';
+import { notifyWorkspacePingSnapshot } from '@/features/remote-workspace/lib/workspace-ping-bridge';
 import { apiRequest } from '@/lib/api/client';
 import type {
   NotificationDigestMode,
@@ -66,6 +68,7 @@ const notificationsListEnvelopeSchema = successEnvelopeSchema(z.array(notificati
 const unreadCountEnvelopeSchema = successEnvelopeSchema(
   z.object({
     unreadCount: z.number().int().min(0).default(0),
+    workspace: boardSnapshotSchema.optional(),
   }),
 );
 
@@ -132,11 +135,20 @@ export async function fetchNotifications(
   };
 }
 
-export async function fetchUnreadNotificationCount(): Promise<number> {
-  const res = await apiRequest('/notifications/unread-count', {
+export async function fetchUnreadNotificationCount(
+  workspaceVersion?: number | null,
+): Promise<number> {
+  const path =
+    workspaceVersion !== null && workspaceVersion !== undefined
+      ? `/notifications/unread-count?workspaceVersion=${encodeURIComponent(String(workspaceVersion))}`
+      : '/notifications/unread-count';
+  const res = await apiRequest(path, {
     method: 'GET',
     schema: unreadCountEnvelopeSchema,
   });
+  if (res.data.workspace) {
+    notifyWorkspacePingSnapshot(res.data.workspace);
+  }
   return res.data.unreadCount;
 }
 
