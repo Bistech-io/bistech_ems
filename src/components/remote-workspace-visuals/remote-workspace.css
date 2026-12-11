@@ -1,0 +1,532 @@
+/* Remote Workspace SVG Visuals — Variables & Transform/Opacity-Only Keyframes */
+
+.rw-root {
+  --rw-skin: #dfb595;
+  --rw-skin-shade: #c59573;
+  --rw-skin-highlight: #efd0b7;
+  --rw-chair: #3a4147;
+  --rw-chair-shade: #2b3136;
+  --rw-chair-rim: #566068;
+  --rw-desk: #d6b68d;
+  --rw-desk-grain: #c59f72;
+  --rw-desk-edge: #b79062;
+  --rw-desk-leg: #856645;
+  --rw-laptop: #535c66;
+  --rw-laptop-shade: #3a4149;
+  --rw-screen: #e6f2eb;
+  --rw-screen-line: #8ab79f;
+  --rw-screen-dim: #2b3632;
+  --rw-paper: #faf6ec;
+  --rw-paper-border: #d9d0be;
+  --rw-sticky: #f6df85;
+  --rw-sticky-top: #e8cc67;
+  --rw-sticky-fold: #d8b950;
+  --rw-ink: #2b2d2e;
+  --rw-ink-muted: #5d6366;
+  --rw-dnd: #b94851;
+  --rw-dnd-border: #8d3038;
+  --rw-nameplate-frame: #6a523b;
+  --rw-nameplate-top: #84684d;
+  --rw-brass: #cfb06b;
+  --rw-highlight: #3a9663;
+  --rw-shadow: rgba(24, 30, 26, 0.14);
+  --rw-hand-font: 'Caveat', 'Comic Neue', 'Segoe Print', cursive;
+}
+
+/* Soft Ghibli-inspired warm dark mode harmonizing with EMS deep forest slate */
+html.dark .rw-root,
+.rw-dark .rw-root,
+.rw-root.rw-dark,
+[data-rw-theme='dark'] .rw-root,
+.rw-root[data-rw-theme='dark'] {
+  --rw-skin: #d7ab8a;
+  --rw-skin-shade: #b98866;
+  --rw-skin-highlight: #e7c6ab;
+  --rw-chair: #31383e;
+  --rw-chair-shade: #23292e;
+  --rw-chair-rim: #4b545d;
+  --rw-desk: #987754;
+  --rw-desk-grain: #856544;
+  --rw-desk-edge: #745739;
+  --rw-desk-leg: #513b27;
+  --rw-laptop: #444d57;
+  --rw-laptop-shade: #2f363e;
+  --rw-screen: #d5e9de;
+  --rw-screen-line: #71a58a;
+  --rw-screen-dim: #212b27;
+  --rw-paper: #f3ede0;
+  --rw-paper-border: #beb4a0;
+  --rw-sticky: #edd477;
+  --rw-sticky-top: #d9be58;
+  --rw-sticky-fold: #c6a944;
+  --rw-ink: #242728;
+  --rw-ink-muted: #51585b;
+  --rw-dnd: #b8444d;
+  --rw-dnd-border: #892c34;
+  --rw-nameplate-frame: #5b4531;
+  --rw-nameplate-top: #745940;
+  --rw-brass: #c9a75f;
+  --rw-highlight: #4caf7d;
+  --rw-shadow: rgba(0, 0, 0, 0.28);
+}
+
+/* Explicit light override (useful inside preview page even when EMS html has .dark) */
+html.light .rw-root,
+.rw-light .rw-root,
+.rw-root.rw-light,
+[data-rw-theme='light'] .rw-root,
+.rw-root[data-rw-theme='light'] {
+  --rw-skin: #dfb595;
+  --rw-skin-shade: #c59573;
+  --rw-skin-highlight: #efd0b7;
+  --rw-chair: #3a4147;
+  --rw-chair-shade: #2b3136;
+  --rw-chair-rim: #566068;
+  --rw-desk: #d6b68d;
+  --rw-desk-grain: #c59f72;
+  --rw-desk-edge: #b79062;
+  --rw-desk-leg: #856645;
+  --rw-laptop: #535c66;
+  --rw-laptop-shade: #3a4149;
+  --rw-screen: #e6f2eb;
+  --rw-screen-line: #8ab79f;
+  --rw-screen-dim: #2b3632;
+  --rw-paper: #faf6ec;
+  --rw-paper-border: #d9d0be;
+  --rw-sticky: #f6df85;
+  --rw-sticky-top: #e8cc67;
+  --rw-sticky-fold: #d8b950;
+  --rw-ink: #2b2d2e;
+  --rw-ink-muted: #5d6366;
+  --rw-dnd: #b94851;
+  --rw-dnd-border: #8d3038;
+  --rw-nameplate-frame: #6a523b;
+  --rw-nameplate-top: #84684d;
+  --rw-brass: #cfb06b;
+  --rw-highlight: #3a9663;
+  --rw-shadow: rgba(24, 30, 26, 0.14);
+}
+
+/* ============================================================================
+   Active 12-Second Work Loop (Opacity step-end switching on shared timeline)
+   Typing 0–42% | Thinking 42–58% | Still 58–67% | Notes 67–92% | Typing 92–100%
+   ============================================================================ */
+
+@keyframes rw-pose-typing {
+  0%,
+  41.999% {
+    opacity: 1;
+  }
+  42%,
+  91.999% {
+    opacity: 0;
+  }
+  92%,
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes rw-pose-thinking {
+  0%,
+  41.999% {
+    opacity: 0;
+  }
+  42%,
+  57.999% {
+    opacity: 1;
+  }
+  58%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes rw-pose-still {
+  0%,
+  57.999% {
+    opacity: 0;
+  }
+  58%,
+  66.999% {
+    opacity: 1;
+  }
+  67%,
+  100% {
+    opacity: 0;
+  }
+}
+
+@keyframes rw-pose-notes {
+  0%,
+  66.999% {
+    opacity: 0;
+  }
+  67%,
+  91.999% {
+    opacity: 1;
+  }
+  92%,
+  100% {
+    opacity: 0;
+  }
+}
+
+/* Head tilt for active loop: tilts ~7deg during thinking (42-58%), dips slightly toward notebook during notes (67-92%) */
+@keyframes rw-active-head {
+  0%,
+  40% {
+    transform: rotate(0deg) translateY(0px);
+  }
+  43%,
+  56% {
+    transform: rotate(7deg) translateY(0px);
+  }
+  59%,
+  66% {
+    transform: rotate(0deg) translateY(0px);
+  }
+  69%,
+  90% {
+    transform: rotate(4deg) translateY(1.8px);
+  }
+  93%,
+  100% {
+    transform: rotate(0deg) translateY(0px);
+  }
+}
+
+/* Typing forearm bob */
+@keyframes rw-typing-bob-left {
+  0% {
+    transform: translateY(0px);
+  }
+  100% {
+    transform: translateY(-1.5px);
+  }
+}
+
+@keyframes rw-typing-bob-right {
+  0% {
+    transform: translateY(-1.5px);
+  }
+  100% {
+    transform: translateY(0px);
+  }
+}
+
+/* Gentle writing pen motion during notes phase */
+@keyframes rw-writing-hand {
+  0% {
+    transform: translate(0px, 0px);
+  }
+  50% {
+    transform: translate(1.8px, 0.8px);
+  }
+  100% {
+    transform: translate(-0.8px, 1.4px);
+  }
+}
+
+/* Call nod: 0 -> 3deg -> 0 over ~0.8s once every 6s */
+@keyframes rw-call-nod {
+  0%,
+  80%,
+  100% {
+    transform: rotate(0deg);
+  }
+  87% {
+    transform: rotate(3deg);
+  }
+  94% {
+    transform: rotate(0deg);
+  }
+}
+
+/* Talking micro-motion (nested inner head group so it composes with active/call head motion) */
+@keyframes rw-talking-head {
+  0% {
+    transform: translateY(0px) rotate(-1deg);
+  }
+  100% {
+    transform: translateY(-1px) rotate(1deg);
+  }
+}
+
+/* Sleeping slow breath on back/shoulders */
+@keyframes rw-sleeping-breath {
+  0% {
+    transform: scaleY(1);
+  }
+  100% {
+    transform: scaleY(1.025);
+  }
+}
+
+/* Upward typing scroll synced strictly to the 12s Typing -> Thinking/Still/Notes -> Typing work cycle */
+@keyframes rw-laptop-scroll {
+  0% {
+    transform: translateY(0px);
+  }
+  42% {
+    transform: translateY(-23.52px);
+  }
+  91.999% {
+    transform: translateY(-23.52px);
+  }
+  100% {
+    transform: translateY(-28px);
+  }
+}
+
+@keyframes rw-laptop-cursor {
+  0%,
+  3.5%,
+  7%,
+  10.5%,
+  14%,
+  17.5%,
+  21%,
+  24.5%,
+  28%,
+  31.5%,
+  35%,
+  38.5%,
+  92%,
+  95.5%,
+  99% {
+    opacity: 0.92;
+  }
+  1.75%,
+  5.25%,
+  8.75%,
+  12.25%,
+  15.75%,
+  19.25%,
+  22.75%,
+  26.25%,
+  29.75%,
+  33.25%,
+  36.75%,
+  40.25%,
+  93.75%,
+  97.25% {
+    opacity: 0.15;
+  }
+  42%,
+  91.999% {
+    opacity: 0.2;
+  }
+}
+
+/* Floating Zzz letters */
+@keyframes rw-zzz-drift {
+  0% {
+    opacity: 0;
+    transform: translate(0px, 0px);
+  }
+  30% {
+    opacity: 1;
+  }
+  80% {
+    opacity: 0.85;
+  }
+  100% {
+    opacity: 0;
+    transform: translate(8px, -14px);
+  }
+}
+
+/* ============================================================================
+   Applied Animation Classes
+   ============================================================================ */
+
+.rw-state-active .rw-pose-typing {
+  animation: rw-pose-typing 12s step-end infinite;
+  animation-delay: var(--rw-delay, 0s);
+}
+
+.rw-state-active .rw-pose-thinking {
+  animation: rw-pose-thinking 12s step-end infinite;
+  animation-delay: var(--rw-delay, 0s);
+}
+
+.rw-state-active .rw-pose-still {
+  animation: rw-pose-still 12s step-end infinite;
+  animation-delay: var(--rw-delay, 0s);
+}
+
+.rw-state-active .rw-pose-notes {
+  animation: rw-pose-notes 12s step-end infinite;
+  animation-delay: var(--rw-delay, 0s);
+}
+
+.rw-state-active .rw-laptop-scroll {
+  animation: rw-laptop-scroll 12s linear infinite;
+  animation-delay: var(--rw-delay, 0s);
+}
+
+.rw-state-active .rw-laptop-cursor {
+  animation: rw-laptop-cursor 12s steps(1, end) infinite;
+  animation-delay: var(--rw-delay, 0s);
+}
+
+.rw-head-motion {
+  transform-box: fill-box;
+  transform-origin: 50% 88%;
+}
+
+.rw-state-active .rw-head-motion {
+  animation: rw-active-head 12s ease-in-out infinite;
+  animation-delay: var(--rw-delay, 0s);
+}
+
+.rw-state-in_call .rw-head-motion {
+  animation: rw-call-nod 6s ease-in-out infinite;
+  animation-delay: var(--rw-delay, 0s);
+}
+
+.rw-head-talk {
+  transform-box: fill-box;
+  transform-origin: 50% 85%;
+}
+
+.rw-talking .rw-head-talk {
+  animation: rw-talking-head 0.4s ease-in-out alternate infinite;
+  animation-delay: var(--rw-delay, 0s);
+}
+
+.rw-typing-forearm-left {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: rw-typing-bob-left 0.3s ease-in-out alternate infinite;
+  animation-delay: var(--rw-delay, 0s);
+}
+
+.rw-typing-forearm-right {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: rw-typing-bob-right 0.3s ease-in-out alternate infinite;
+  animation-delay: var(--rw-delay, 0s);
+}
+
+.rw-notes-hand {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: rw-writing-hand 0.55s ease-in-out alternate infinite;
+  animation-delay: var(--rw-delay, 0s);
+}
+
+.rw-sleeping-torso {
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+  animation: rw-sleeping-breath 4s ease-in-out alternate infinite;
+  animation-delay: var(--rw-delay, 0s);
+}
+
+.rw-zzz-letter {
+  transform-box: fill-box;
+  transform-origin: 50% 50%;
+  animation: rw-zzz-drift 3s ease-in-out infinite;
+}
+
+.rw-zzz-1 {
+  animation-delay: calc(var(--rw-delay, 0s) - 0s);
+}
+
+.rw-zzz-2 {
+  animation-delay: calc(var(--rw-delay, 0s) - 1s);
+}
+
+.rw-zzz-3 {
+  animation-delay: calc(var(--rw-delay, 0s) - 2s);
+}
+
+/* Plain-text foreignObject helpers for StickyNote & TalkBubble */
+.rw-sticky-text {
+  width: 100%;
+  height: 21.6px;
+  max-height: 21.6px;
+  font-family: var(--rw-hand-font);
+  font-size: 6px;
+  line-height: 7.2px;
+  color: var(--rw-ink);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow-wrap: anywhere;
+  word-break: break-word;
+  white-space: normal;
+}
+
+.rw-talk-text {
+  width: 100%;
+  height: 100%;
+  font-family: var(--font-sans, ui-sans-serif, system-ui, sans-serif);
+  font-size: 9px;
+  font-weight: 500;
+  line-height: 1.25;
+  color: var(--rw-ink);
+  text-align: center;
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  word-break: break-word;
+  white-space: normal;
+}
+
+/* ============================================================================
+   Global Controls: Pause & Reduced Motion
+   ============================================================================ */
+
+.rw-paused *,
+.rw-paused *::before,
+.rw-paused *::after {
+  animation-play-state: paused !important;
+}
+
+.rw-reduced-motion *,
+.rw-reduced-motion *::before,
+.rw-reduced-motion *::after {
+  animation: none !important;
+}
+
+.rw-reduced-motion .rw-state-active .rw-pose-typing,
+.rw-reduced-motion .rw-state-active .rw-pose-thinking,
+.rw-reduced-motion .rw-state-active .rw-pose-notes {
+  opacity: 0 !important;
+}
+
+.rw-reduced-motion .rw-state-active .rw-pose-still {
+  opacity: 1 !important;
+}
+
+.rw-reduced-motion .rw-zzz-letter {
+  opacity: 1 !important;
+  transform: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rw-root *,
+  .rw-root *::before,
+  .rw-root *::after {
+    animation: none !important;
+  }
+
+  .rw-root.rw-state-active .rw-pose-typing,
+  .rw-root.rw-state-active .rw-pose-thinking,
+  .rw-root.rw-state-active .rw-pose-notes {
+    opacity: 0 !important;
+  }
+
+  .rw-root.rw-state-active .rw-pose-still {
+    opacity: 1 !important;
+  }
+
+  .rw-root .rw-zzz-letter {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+}

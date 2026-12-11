@@ -21,6 +21,8 @@ export const ERROR_CODE_MESSAGES: Record<ErrorCode, string> = {
   ALREADY_CHECKED_IN: 'You have already checked in for today.',
   NOT_CHECKED_IN: 'You must check in before checking out.',
   ALREADY_CHECKED_OUT: 'You have already checked out for today.',
+  CHECK_IN_REQUIRED: 'Check in to EMS attendance for today before reserving a remote desk.',
+  DESK_NOT_RESERVED: 'Reserve a remote desk before updating your workspace state.',
   INVALID_TASK_TRANSITION: 'This task status transition is not allowed.',
   ALREADY_REVIEWED: 'This submission has already been reviewed.',
   DEPARTMENT_HEAD_REQUIRED: 'A replacement department head is required before proceeding.',

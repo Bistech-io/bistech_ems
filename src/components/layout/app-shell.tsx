@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { FloatingFeedbackButton } from '@/components/layout/floating-feedback-button';
 import { MobileAppHeader } from '@/components/layout/mobile-app-header';
+import { OverlayScrollLockGuard } from '@/components/layout/scroll-lock-guard';
 import { Sidebar } from '@/components/layout/sidebar';
 import { AttendanceQuickPopup } from '@/features/attendance/components/attendance-quick-popup';
 import { FirstLoginPasswordModal } from '@/features/auth/components/first-login-password-modal';
@@ -18,6 +19,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <FloatingFeedbackButton />
       <AttendanceQuickPopup />
       <FirstLoginPasswordModal />
+      <OverlayScrollLockGuard />
     </div>
   );
 }

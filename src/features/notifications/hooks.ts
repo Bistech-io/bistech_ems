@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getActiveWorkspacePingVersion } from '@/features/remote-workspace/lib/workspace-ping-bridge';
 import { useAuth } from '@/providers/auth-provider';
 import {
   fetchNotificationPreferences,
@@ -47,7 +48,7 @@ export function useUnreadNotificationCount() {
 
   const query = useQuery({
     queryKey: notificationKeys.unreadCount,
-    queryFn: fetchUnreadNotificationCount,
+    queryFn: () => fetchUnreadNotificationCount(getActiveWorkspacePingVersion()),
     enabled,
     staleTime: 0,
     refetchInterval: enabled ? NOTIFICATION_POLL_INTERVAL_MS : false,

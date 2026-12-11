@@ -52,6 +52,7 @@ describe('AttendanceDashboard Office IP Security Guard', () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.clearAllMocks();
   });
 
@@ -95,6 +96,9 @@ describe('AttendanceDashboard Office IP Security Guard', () => {
   });
 
   it('enables Check In popup trigger, dispatches ems:open-attendance-popup on click, and shows Office Network Verified badge when inside office IP', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    vi.setSystemTime(new Date('2026-11-26T10:05:00+06:00'));
+
     vi.mocked(attendanceApi.fetchMyAttendanceBoard).mockResolvedValue({
       timezone: 'Asia/Dhaka',
       workStart: '10:00',

@@ -237,7 +237,7 @@ export function NotificationBellMenu() {
               exit={{ opacity: 0 }}
               transition={BACKDROP_TRANSITION}
               onClick={() => setOpen(false)}
-              className="fixed inset-0 bg-black/55 backdrop-blur-[2px]"
+              className="fixed inset-0 touch-none overscroll-none bg-black/55 backdrop-blur-[2px]"
             />
 
             <motion.aside
@@ -249,7 +249,7 @@ export function NotificationBellMenu() {
               exit={DRAWER_RIGHT_EXIT}
               style={{ x: drawerDragX }}
               {...drawerSwipeHandlers}
-              className="relative z-10 flex h-full w-full max-w-[420px] flex-col border-l border-[#23302B] bg-[#131A17] text-[#F0F5F2] shadow-2xl"
+              className="relative z-10 flex h-full w-full max-w-[420px] flex-col overscroll-contain border-l border-[#23302B] bg-[#131A17] text-[#F0F5F2] shadow-2xl"
             >
               {/* Drawer Header */}
               <div className="flex items-center justify-between gap-3 border-b border-[#23302B] px-5 py-4">

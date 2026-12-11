@@ -35,6 +35,7 @@ import {
   SMOOTH_EASE_IN_OUT,
   SUBMENU_TRANSITION,
 } from '@/lib/ui/motion';
+import { useBodyScrollLock } from '@/lib/ui/scroll-lock';
 import { cn } from '@/lib/utils';
 
 const SIDEBAR_EASE = SMOOTH_EASE_IN_OUT;
@@ -80,16 +81,15 @@ export function Sidebar() {
 
   const navGroups = useMemo(() => getFilteredNavigation(user), [user]);
 
+  useBodyScrollLock(mobileOpen);
+
   useEffect(() => {
     if (!mobileOpen) return;
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !logoutConfirmOpen) setMobileOpen(false);
     };
     window.addEventListener('keydown', handleKey);
     return () => {
-      document.body.style.overflow = prevOverflow;
       window.removeEventListener('keydown', handleKey);
     };
   }, [mobileOpen, logoutConfirmOpen]);
@@ -548,15 +548,16 @@ export function Sidebar() {
               exit={{ opacity: 0 }}
               transition={BACKDROP_TRANSITION}
               onClick={() => setMobileOpen(false)}
-              className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs md:hidden"
+              className="fixed inset-0 z-50 touch-none overscroll-none bg-black/60 backdrop-blur-xs md:hidden"
             />
             <motion.aside
+              data-scroll-lock="true"
               aria-label="Mobile Navigation Drawer"
               initial={DRAWER_LEFT_INITIAL}
               animate={DRAWER_LEFT_ANIMATE}
               exit={DRAWER_LEFT_EXIT}
               transition={SIDE_PANEL_TRANSITION}
-              className="fixed top-3 bottom-3 left-3 z-50 w-[276px] rounded-[2rem] border border-[#23302B] bg-[#131A17] shadow-2xl md:hidden"
+              className="fixed top-3 bottom-3 left-3 z-50 w-[276px] overscroll-contain rounded-[2rem] border border-[#23302B] bg-[#131A17] shadow-2xl md:hidden"
             >
               <button
                 type="button"
