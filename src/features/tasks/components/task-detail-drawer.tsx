@@ -672,7 +672,7 @@ export function TaskDetailDrawer({
             exit={{ opacity: 0 }}
             transition={BACKDROP_TRANSITION}
             onClick={onClose}
-            className="fixed inset-0 bg-black/55 backdrop-blur-sm"
+            className="fixed inset-0 touch-none overscroll-none bg-black/55 backdrop-blur-sm"
           />
 
           {/* Slide Bar from Right Side */}
@@ -683,7 +683,7 @@ export function TaskDetailDrawer({
             transition={SIDE_PANEL_TRANSITION}
             style={{ x: drawerDragX }}
             {...drawerSwipeHandlers}
-            className="relative z-10 flex h-full w-full max-w-xl touch-pan-y flex-col overflow-x-hidden overflow-y-auto border-l border-[#23302B] bg-[#131A17] p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:p-6"
+            className="relative z-10 flex h-full w-full max-w-xl touch-pan-y flex-col overflow-x-hidden overflow-y-auto overscroll-contain border-l border-[#23302B] bg-[#131A17] p-4 pb-[max(1.5rem,env(safe-area-inset-bottom))] shadow-2xl sm:p-6"
           >
             <span
               aria-hidden="true"

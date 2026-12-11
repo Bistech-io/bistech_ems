@@ -176,7 +176,7 @@ export function BoardPostDetailModal({
             exit={{ opacity: 0 }}
             transition={BACKDROP_TRANSITION}
             onClick={onClose}
-            className="fixed inset-0 bg-black/55 backdrop-blur-sm"
+            className="fixed inset-0 touch-none overscroll-none bg-black/55 backdrop-blur-sm"
           />
 
           <motion.aside
@@ -186,7 +186,7 @@ export function BoardPostDetailModal({
             transition={SIDE_PANEL_TRANSITION}
             style={{ x: drawerDragX }}
             {...drawerSwipeHandlers}
-            className="relative z-10 flex h-full w-full max-w-xl touch-pan-y flex-col overflow-hidden border-l border-[#23302B] bg-[#131A17] shadow-2xl"
+            className="relative z-10 flex h-full w-full max-w-xl touch-pan-y flex-col overflow-hidden overscroll-contain border-l border-[#23302B] bg-[#131A17] shadow-2xl"
           >
             <span
               aria-hidden="true"

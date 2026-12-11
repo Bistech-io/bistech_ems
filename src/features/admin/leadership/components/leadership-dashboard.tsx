@@ -1169,11 +1169,14 @@ export function LeadershipDashboard() {
       <AnimatePresence>
         {deptManagerModalOpen && (
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Create Departments"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={BACKDROP_TRANSITION}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-black/65 p-4 backdrop-blur-sm"
           >
             <motion.div
               initial={MODAL_INITIAL}
@@ -1341,11 +1344,14 @@ export function LeadershipDashboard() {
       <AnimatePresence>
         {activeSlideDept && (
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={activeSlideDept.name}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={BACKDROP_TRANSITION}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-black/65 p-4 backdrop-blur-xs"
           >
             <motion.div
               initial={MODAL_INITIAL}
@@ -1450,11 +1456,14 @@ export function LeadershipDashboard() {
       <AnimatePresence>
         {assignHrOpen && (
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Assign HR Manager Role"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={BACKDROP_TRANSITION}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-black/65 p-4 backdrop-blur-xs"
           >
             <motion.div
               initial={MODAL_INITIAL}
@@ -1531,11 +1540,14 @@ export function LeadershipDashboard() {
       <AnimatePresence>
         {revokeHrTarget && (
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Revoke HR Manager Role"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={BACKDROP_TRANSITION}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-black/65 p-4 backdrop-blur-xs"
           >
             <motion.div
               initial={MODAL_INITIAL}

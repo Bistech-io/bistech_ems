@@ -1017,7 +1017,19 @@ html.light .role-perm-row-checked:hover .role-perm-key {
  * Mobile App Shell & Monochrome Liquid Glass Floating Dock
  * ============================================================================ */
 .pb-safe-dock {
-    padding-bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+}
+
+/* Prevent background viewport scrolling while any modal dialog or slide drawer is open */
+html:has([aria-modal="true"], [data-scroll-lock="true"]),
+html:has([aria-modal="true"], [data-scroll-lock="true"]) body {
+    overflow: hidden !important;
+    overscroll-behavior: none !important;
+}
+
+[aria-modal="true"],
+[data-scroll-lock="true"] {
+    overscroll-behavior: contain;
 }
 
 @media (min-width: 768px) {
