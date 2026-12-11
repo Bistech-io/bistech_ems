@@ -1,11 +1,13 @@
 'use client';
 
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
 import {
   ChevronRight,
   Clock,
   FileText,
+  Laptop,
   Loader2,
   MessageCircle,
   MessageSquarePlus,
@@ -422,6 +424,14 @@ export function BoardDashboard() {
             canPostNotice ? 'grid-cols-2' : 'grid-cols-1',
           )}
         >
+          <Link
+            href="/remote-workspace"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#23302B] bg-[#131A17] px-3.5 text-xs font-semibold text-[#A3B3AC] transition-colors hover:border-[#2E8B57]/60 hover:text-[#F0F5F2] sm:px-4"
+          >
+            <Laptop className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
+            <span className="truncate">Remote Workspace</span>
+          </Link>
+
           <button
             type="button"
             onClick={() => openComposer('opinion')}

@@ -8,6 +8,7 @@ import {
     CalendarCheck,
     CheckSquare,
     Clock,
+    Laptop,
     LayoutGrid,
     Menu,
     Pin,
@@ -28,6 +29,7 @@ type DockSlotId =
     | "dashboard"
     | "tasks"
     | "board"
+    | "remote-workspace"
     | "attendance"
     | "employee-attendance"
     | "profile";
@@ -106,6 +108,12 @@ export function MobileBottomNav({
                 icon: Pin,
                 href: "/board",
             },
+            {
+                id: "remote-workspace",
+                label: "Remote Workspace",
+                icon: Laptop,
+                href: "/remote-workspace",
+            },
             isSuperAdmin
                 ? {
                       id: "employee-attendance",
@@ -143,6 +151,9 @@ export function MobileBottomNav({
         if (matchesPrefix(pathname, "/dashboard")) return "dashboard";
         if (matchesPrefix(pathname, "/tasks")) return "tasks";
         if (matchesPrefix(pathname, "/board")) return "board";
+        if (matchesPrefix(pathname, "/remote-workspace")) {
+            return "remote-workspace";
+        }
         if (isSuperAdmin && matchesPrefix(pathname, "/attendance/employees")) {
             return "employee-attendance";
         }
@@ -186,7 +197,7 @@ export function MobileBottomNav({
                 <nav
                     key="mobile-bottom-nav"
                     aria-label="Mobile Quick Navigation"
-                    className="pointer-events-none fixed inset-x-0 bottom-0 z-40 flex justify-center px-4 pb-[calc(0.85rem+env(safe-area-inset-bottom,0px))] pt-2 md:hidden"
+                    className="pointer-events-none fixed inset-x-0 bottom-0 z-[45] flex justify-center px-4 pb-[calc(0.85rem+env(safe-area-inset-bottom,0px))] pt-2 md:hidden"
                 >
                     <motion.div
                         ref={dockRef}
@@ -196,7 +207,7 @@ export function MobileBottomNav({
                         animate={{ y: 0, opacity: 1, scale: 1 }}
                         exit={{ y: 64, opacity: 0, scale: 0.92 }}
                         transition={{ duration: 0.65, ease: DOCK_EASE }}
-                        className="liquid-dock-shell pointer-events-auto relative h-[48px] w-fit overflow-hidden rounded-full px-2 py-1"
+                        className="liquid-dock-shell pointer-events-auto relative h-[54px] w-fit max-w-full overflow-hidden rounded-full px-2.5 py-1.5"
                     >
                         {/* Specular curved top highlight arc */}
                         <span
@@ -220,7 +231,7 @@ export function MobileBottomNav({
                         {!isRoleReady ? (
                             <div
                                 aria-busy="true"
-                                className="relative z-10 h-full w-[224px]"
+                                className="relative z-10 h-full w-[264px]"
                             />
                         ) : (
                             <motion.div
@@ -229,9 +240,9 @@ export function MobileBottomNav({
                                 transition={{ duration: 0.22, ease: DOCK_EASE }}
                                 className={cn(
                                     "relative z-10 grid h-full items-center gap-0.5",
-                                    slots.length === 5
-                                        ? "grid-cols-5"
-                                        : "grid-cols-6",
+                                    slots.length === 6
+                                        ? "grid-cols-6"
+                                        : "grid-cols-7",
                                 )}
                             >
                                 {slots.map((slot) => {
@@ -245,16 +256,16 @@ export function MobileBottomNav({
                                                     scale: isActive ? 1.12 : 0.84,
                                                 }}
                                                 animate={{
-                                                    scale: isActive ? 1.28 : 1,
+                                                    scale: isActive ? 1.24 : 1,
                                                     y: isActive ? -2 : 0,
                                                 }}
                                                 transition={CUTE_SPRING}
                                                 className="flex items-center justify-center"
                                             >
                                                 <Icon
-                                                    className="h-[19px] w-[19px]"
+                                                    className="h-[21px] w-[21px]"
                                                     strokeWidth={
-                                                        isActive ? 2.45 : 1.8
+                                                        isActive ? 2.45 : 1.85
                                                     }
                                                 />
                                             </motion.span>
@@ -271,10 +282,10 @@ export function MobileBottomNav({
                                     );
 
                                     const itemClassName = cn(
-                                        "liquid-dock-item relative flex h-10 items-center justify-center rounded-full select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60",
-                                        slots.length === 6
-                                            ? "w-10 sm:w-11"
-                                            : "w-11",
+                                        "liquid-dock-item relative flex h-11 items-center justify-center rounded-full select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60",
+                                        slots.length === 7
+                                            ? "w-[42px] min-[380px]:w-11 sm:w-12"
+                                            : "w-11 sm:w-12",
                                         isActive
                                             ? "liquid-dock-item-active"
                                             : "liquid-dock-item-idle",

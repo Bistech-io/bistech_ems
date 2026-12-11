@@ -53,23 +53,24 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
     } as unknown as ReturnType<typeof authProvider.useAuth>);
   });
 
-  it('renders 6 items in exact order for non-employee roles: hamburger, dashboard, tasks, board, own attendance, profile', () => {
+  it('renders 7 items in exact order for non-employee roles: hamburger, dashboard, tasks, board, remote-workspace, own attendance, profile', () => {
     render(<Sidebar />);
 
     const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
     const controls = Array.from(mobileNav.querySelectorAll('button, a'));
-    expect(controls).toHaveLength(6);
+    expect(controls).toHaveLength(7);
 
     expect(controls[0]).toHaveAttribute('aria-label', 'Open full navigation menu');
     expect(controls[1]).toHaveAttribute('href', '/dashboard');
     expect(controls[2]).toHaveAttribute('href', '/tasks');
     expect(controls[3]).toHaveAttribute('href', '/board');
     expect(controls[3]).toHaveAttribute('aria-current', 'page');
-    expect(controls[4]).toHaveAttribute('href', '/attendance');
-    expect(controls[5]).toHaveAttribute('href', '/account/profile');
+    expect(controls[4]).toHaveAttribute('href', '/remote-workspace');
+    expect(controls[5]).toHaveAttribute('href', '/attendance');
+    expect(controls[6]).toHaveAttribute('href', '/account/profile');
   });
 
-  it('removes hamburger from bottom navbar for employee role only (5 items including dashboard)', () => {
+  it('removes hamburger from bottom navbar for employee role only (6 items including dashboard and remote-workspace)', () => {
     mockPathname = '/dashboard';
     vi.mocked(authProvider.useAuth).mockReturnValue({
       user: {
@@ -91,7 +92,7 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
 
     const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
     const controls = Array.from(mobileNav.querySelectorAll('button, a'));
-    expect(controls).toHaveLength(5);
+    expect(controls).toHaveLength(6);
     expect(
       screen.queryByRole('button', { name: /Open full navigation menu/i }),
     ).not.toBeInTheDocument();
@@ -100,8 +101,9 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
     expect(controls[0]).toHaveAttribute('aria-current', 'page');
     expect(controls[1]).toHaveAttribute('href', '/tasks');
     expect(controls[2]).toHaveAttribute('href', '/board');
-    expect(controls[3]).toHaveAttribute('href', '/attendance');
-    expect(controls[4]).toHaveAttribute('href', '/account/profile');
+    expect(controls[3]).toHaveAttribute('href', '/remote-workspace');
+    expect(controls[4]).toHaveAttribute('href', '/attendance');
+    expect(controls[5]).toHaveAttribute('href', '/account/profile');
   });
 
   it('expands full side navbar and hides bottom bar on hamburger click, then restores bottom bar when closed', async () => {
@@ -152,9 +154,20 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
     const links = Array.from(mobileNav.querySelectorAll('a'));
     expect(links[0]).toHaveAttribute('href', '/dashboard');
     expect(links[1]).toHaveAttribute('href', '/tasks');
-    expect(links[3]).toHaveAttribute('href', '/attendance/employees');
-    expect(links[3]).toHaveAttribute('aria-label', 'Employee Attendance');
-    expect(links[3]).toHaveAttribute('aria-current', 'page');
+    expect(links[3]).toHaveAttribute('href', '/remote-workspace');
+    expect(links[4]).toHaveAttribute('href', '/attendance/employees');
+    expect(links[4]).toHaveAttribute('aria-label', 'Employee Attendance');
+    expect(links[4]).toHaveAttribute('aria-current', 'page');
+  });
+
+  it('highlights Remote Workspace tab in mobile bottom nav when on /remote-workspace', () => {
+    mockPathname = '/remote-workspace';
+    render(<Sidebar />);
+
+    const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
+    const rwLink = within(mobileNav).getByRole('link', { name: /Remote Workspace/i });
+    expect(rwLink).toHaveAttribute('href', '/remote-workspace');
+    expect(rwLink).toHaveAttribute('aria-current', 'page');
   });
 
   it('keeps Own Attendance (/attendance) for non-Super-Admin roles like HR Manager', () => {
@@ -181,9 +194,10 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
     const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
     const links = Array.from(mobileNav.querySelectorAll('a'));
     expect(links[0]).toHaveAttribute('href', '/dashboard');
-    expect(links[3]).toHaveAttribute('href', '/attendance');
-    expect(links[3]).toHaveAttribute('aria-label', 'Own Attendance');
-    expect(links[3]).toHaveAttribute('aria-current', 'page');
+    expect(links[3]).toHaveAttribute('href', '/remote-workspace');
+    expect(links[4]).toHaveAttribute('href', '/attendance');
+    expect(links[4]).toHaveAttribute('aria-label', 'Own Attendance');
+    expect(links[4]).toHaveAttribute('aria-current', 'page');
   });
 
   it('hides the FloatingFeedbackButton on mobile viewports and shows it on desktop (md+)', () => {
