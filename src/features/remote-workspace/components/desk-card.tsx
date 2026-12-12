@@ -22,12 +22,12 @@ export interface DeskCardProps {
 
 const STATUS_BADGE_STYLES: Record<VisualState, string> = {
   active: 'border-[#2E8B57]/45 bg-[#1F5C3A]/40 text-[#4CAF7D]',
-  brb: 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[#F59E0B]',
-  in_call: 'border-[#38BDF8]/40 bg-[#38BDF8]/15 text-[#38BDF8]',
+  brb: 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[var(--color-warning)]',
+  in_call: 'border-[#38BDF8]/40 bg-[#38BDF8]/15 text-[var(--color-info)]',
   prayer: 'border-[#2E8B57]/40 bg-[#1F5C3A]/30 text-[#A3B3AC]',
-  lunch: 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[#F59E0B]',
-  meeting: 'border-[#38BDF8]/40 bg-[#38BDF8]/15 text-[#38BDF8]',
-  dnd: 'border-[#EF4444]/40 bg-[#EF4444]/15 text-[#FCA5A5]',
+  lunch: 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[var(--color-warning)]',
+  meeting: 'border-[#38BDF8]/40 bg-[#38BDF8]/15 text-[var(--color-info)]',
+  dnd: 'border-[#EF4444]/40 bg-[#EF4444]/15 text-[var(--color-danger)]',
   sleeping: 'border-[#6E8078]/40 bg-[#1A2420] text-[#A3B3AC]',
 };
 
@@ -176,7 +176,7 @@ function DeskCardComponent({
 
           {noteText && (
             <div className="mt-2 rounded-xl border border-[#23302B] bg-[#0B0F0E]/80 px-2.5 py-1.5">
-              <p className="text-[10px] font-semibold uppercase tracking-wide text-[#F59E0B]">
+              <p className="text-[10px] font-semibold uppercase tracking-wide text-[var(--color-warning)]">
                 Desk note
               </p>
               <p className="mt-0.5 text-xs text-[#F0F5F2] break-words">{noteText}</p>

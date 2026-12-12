@@ -618,7 +618,7 @@ export function RemoteWorkspaceView() {
                     </p>
                   )}
                   {noteText && (
-                    <p className="mt-1.5 text-xs text-[#F59E0B]">Note: {noteText}</p>
+                    <p className="mt-1.5 text-xs text-[var(--color-warning)]">Note: {noteText}</p>
                   )}
                 </button>
               </li>
@@ -769,7 +769,7 @@ export function RemoteWorkspaceView() {
               className={cn(
                 'inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors',
                 viewMode === 'office'
-                  ? 'bg-[#2E8B57] text-[#F0F5F2]'
+                  ? 'bg-[#2E8B57] text-white'
                   : 'text-[#A3B3AC] hover:text-[#F0F5F2]',
               )}
             >
@@ -783,7 +783,7 @@ export function RemoteWorkspaceView() {
               className={cn(
                 'inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors',
                 viewMode === 'list'
-                  ? 'bg-[#2E8B57] text-[#F0F5F2]'
+                  ? 'bg-[#2E8B57] text-white'
                   : 'text-[#A3B3AC] hover:text-[#F0F5F2]',
               )}
             >
@@ -818,9 +818,9 @@ export function RemoteWorkspaceView() {
       {errorMessage && (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded-2xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-4 py-3 text-xs text-[#FCA5A5]"
+          className="flex items-center gap-2 rounded-2xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-4 py-3 text-xs text-[var(--color-danger)]"
         >
-          <AlertCircle className="h-4 w-4 shrink-0 text-[#EF4444]" />
+          <AlertCircle className="h-4 w-4 shrink-0 text-[var(--color-danger)]" />
           <span>{errorMessage}</span>
         </div>
       )}
@@ -852,7 +852,7 @@ export function RemoteWorkspaceView() {
                 type="button"
                 disabled={isMutating}
                 onClick={() => void handleReserveDesk()}
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#2E8B57] px-4 py-2 text-xs font-semibold text-[#F0F5F2] hover:bg-[#3CA36E] disabled:opacity-50"
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#2E8B57] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3CA36E] disabled:opacity-50"
               >
                 {isMutating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 <span>Reserve remote desk</span>
