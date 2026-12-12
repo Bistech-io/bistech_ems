@@ -184,12 +184,12 @@ describe('Remote Workspace SVG Visuals', () => {
     expect(svg?.getAttribute('aria-label')).toBe('Saad, Senior Software Engineer, Active');
     expect(svg?.style.getPropertyValue('--rw-delay')).toBe('-4.2s');
     expect(svg?.classList.contains('rw-own-desk')).toBe(true);
-    expect(container.querySelector('[data-part="desk-highlight"] rect')).toBeNull();
-    expect(container.querySelector('[data-part="desk-highlight"] circle')).not.toBeNull();
+    expect(container.querySelector('[data-part="desk-highlight"]')).toBeNull();
+    expect(container.querySelector('[data-part="nameplate"][data-own="true"]')).not.toBeNull();
     expect(container.querySelector('.rw-laptop-scroll')).not.toBeNull();
     expect(
       container.querySelector('[data-part="sticky-note"] foreignObject')?.getAttribute('height'),
-    ).toBe('21.6');
+    ).toBe('21.2');
     expect(container.querySelector('script')).toBeNull();
     expect(container.textContent).toContain('<script>alert(1)</script> Anyone free?');
     expect(container.textContent).toContain('<b>Deploying</b> to staging');

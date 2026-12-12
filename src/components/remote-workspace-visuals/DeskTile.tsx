@@ -125,14 +125,8 @@ function DeskTileComponent({
       {/* 5. Sticky note */}
       {trimmedNote && <StickyNote text={trimmedNote} />}
 
-      {/* 6. Desk nameplate & subtle borderless own-desk dot indicator */}
-      <Nameplate name={name} designation={designation} />
-      {highlighted && (
-        <g data-part="desk-highlight" aria-hidden="true">
-          <circle cx={40} cy={240.5} r={5.4} fill="var(--rw-highlight)" opacity={0.22} />
-          <circle cx={40} cy={240.5} r={2.6} fill="var(--rw-highlight)" />
-        </g>
-      )}
+      {/* 6. Desk nameplate (highlighted = richer brass-framed slate plaque) */}
+      <Nameplate name={name} designation={designation} highlighted={highlighted} />
 
       {/* 7. Avatar (seated states only) */}
       {isSeated && (

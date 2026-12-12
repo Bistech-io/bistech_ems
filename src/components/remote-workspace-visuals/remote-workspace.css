@@ -107,7 +107,7 @@ html.light .rw-root,
   --rw-shadow: rgba(24, 30, 26, 0.14);
 }
 
-/* Slightly richer walnut table tone for the current user's own desk (no border) */
+/* Slightly richer walnut table + distinctive brass-framed slate plaque for the user's own desk */
 .rw-root.rw-own-desk,
 html.light .rw-root.rw-own-desk,
 .rw-light .rw-root.rw-own-desk,
@@ -118,8 +118,11 @@ html.light .rw-root.rw-own-desk,
   --rw-desk-grain: #ab8052;
   --rw-desk-edge: #9d7246;
   --rw-desk-leg: #715131;
-  --rw-nameplate-frame: #58422f;
-  --rw-nameplate-top: #70553e;
+  --rw-own-plate-top: #b38c49;
+  --rw-own-plate-frame: #8a6931;
+  --rw-own-plate-bg: #24332b;
+  --rw-own-plate-ink: #f6f1e4;
+  --rw-own-plate-muted: #cbc3ad;
 }
 
 html.dark .rw-root.rw-own-desk,
@@ -131,8 +134,11 @@ html.dark .rw-root.rw-own-desk,
   --rw-desk-grain: #6b4e33;
   --rw-desk-edge: #5d4229;
   --rw-desk-leg: #3f2c1a;
-  --rw-nameplate-frame: #4c3928;
-  --rw-nameplate-top: #634a34;
+  --rw-own-plate-top: #9f7c40;
+  --rw-own-plate-frame: #795c2b;
+  --rw-own-plate-bg: #1b2821;
+  --rw-own-plate-ink: #f3ede0;
+  --rw-own-plate-muted: #c2baa4;
 }
 
 /* ============================================================================
@@ -473,16 +479,16 @@ html.dark .rw-root.rw-own-desk,
 /* Plain-text foreignObject helpers for StickyNote & TalkBubble */
 .rw-sticky-text {
   width: 100%;
-  height: 21.6px;
-  max-height: 21.6px;
+  height: 21.2px;
+  max-height: 21.2px;
   font-family: var(--rw-hand-font);
-  font-size: 6px;
-  line-height: 7.2px;
+  font-size: 4.5px;
+  line-height: 5.3px;
   color: var(--rw-ink);
   overflow: hidden;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 4;
   overflow-wrap: anywhere;
   word-break: break-word;
   white-space: normal;

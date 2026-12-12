@@ -125,13 +125,13 @@ function DeskCardComponent({
             color: '#2b2d2e',
             borderColor: '#d8b950',
           }}
-          className="pointer-events-none absolute top-2 left-1/2 z-50 hidden w-56 -translate-x-1/2 -rotate-2 overflow-hidden rounded-lg border shadow-[0_18px_36px_-10px_rgba(0,0,0,0.42)] md:block"
+          className="pointer-events-none absolute top-2 left-1/2 z-50 hidden w-52 -translate-x-1/2 -rotate-2 overflow-hidden rounded-lg border shadow-[0_18px_36px_-10px_rgba(0,0,0,0.42)] md:block"
         >
           <div className="h-3 w-full" style={{ backgroundColor: '#e8cc67' }} aria-hidden="true" />
-          <div className="px-3.5 pt-2.5 pb-4">
+          <div className="px-3 pt-2 pb-3.5">
             <p
               style={{ color: '#2b2d2e' }}
-              className="whitespace-pre-wrap break-words text-sm leading-snug font-medium"
+              className="whitespace-pre-wrap break-words text-xs leading-snug font-medium"
             >
               {noteText}
             </p>
