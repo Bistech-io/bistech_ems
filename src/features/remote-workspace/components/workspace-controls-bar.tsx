@@ -198,7 +198,7 @@ export function WorkspaceControlsBar({
             type="button"
             disabled={!hasOpenCheckIn || isCheckingAttendance || isMutating}
             onClick={() => void onReserveDesk()}
-            className="inline-flex items-center gap-2 rounded-xl bg-[#2E8B57] px-4 py-2 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#3CA36E] disabled:cursor-not-allowed disabled:opacity-45"
+            className="inline-flex items-center gap-2 rounded-xl bg-[#2E8B57] px-4 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#3CA36E] disabled:cursor-not-allowed disabled:opacity-45"
           >
             {isMutating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
             <span>Reserve remote desk</span>
@@ -206,7 +206,7 @@ export function WorkspaceControlsBar({
 
           {!isCheckingAttendance && !hasOpenCheckIn && (
             <div className="flex flex-wrap items-center gap-2 text-xs text-[#A3B3AC]">
-              <Clock className="h-3.5 w-3.5 text-[#F59E0B]" />
+              <Clock className="h-3.5 w-3.5 text-[var(--color-warning)]" />
               <span>Check in to reserve a desk</span>
               <Link
                 href="/attendance"
@@ -241,7 +241,7 @@ export function WorkspaceControlsBar({
             type="button"
             disabled={isMutating}
             onClick={() => void onSetStatus('active')}
-            className="rounded-lg bg-[#2E8B57] px-3 py-1 text-xs font-semibold text-[#F0F5F2] hover:bg-[#3CA36E] disabled:opacity-50"
+            className="rounded-lg bg-[#2E8B57] px-3 py-1 text-xs font-semibold text-white hover:bg-[#3CA36E] disabled:opacity-50"
           >
             Wake up (Active)
           </button>
@@ -266,7 +266,7 @@ export function WorkspaceControlsBar({
             </span>
           )}
           {activeNoteText && (
-            <span className="rounded-xl border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-2.5 py-1.5 text-[11px] text-[#F59E0B]">
+            <span className="rounded-xl border border-[#F59E0B]/35 bg-[#F59E0B]/10 px-2.5 py-1.5 text-[11px] font-medium text-[var(--color-warning)]">
               Note pinned on desk
             </span>
           )}
@@ -295,7 +295,7 @@ export function WorkspaceControlsBar({
               className={cn(
                 'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-medium transition-colors',
                 popover === 'note' || activeNoteText
-                  ? 'bg-[#F59E0B]/20 text-[#F59E0B]'
+                  ? 'bg-[#F59E0B]/20 text-[var(--color-warning)]'
                   : 'text-[#A3B3AC] hover:bg-[#1A2420] hover:text-[#F0F5F2]',
               )}
             >
@@ -319,7 +319,7 @@ export function WorkspaceControlsBar({
                 setPopover('none');
                 void onReleaseDesk();
               }}
-              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-medium text-[#A3B3AC] transition-colors hover:bg-[#EF4444]/15 hover:text-[#EF4444] disabled:opacity-50"
+              className="inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3 py-1.5 text-xs font-medium text-[#A3B3AC] transition-colors hover:bg-[#EF4444]/15 hover:text-[var(--color-danger)] disabled:opacity-50"
             >
               <LogOut className="h-3.5 w-3.5 shrink-0" />
               <span>Release desk</span>
@@ -390,7 +390,7 @@ export function WorkspaceControlsBar({
                 }}
                 className={cn(
                   'relative inline-flex flex-1 shrink-0 snap-center items-center justify-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 py-2 text-xs font-medium transition-colors disabled:opacity-50',
-                  isCurrent ? 'text-[#F0F5F2]' : 'text-[#A3B3AC] hover:text-[#F0F5F2]',
+                  isCurrent ? 'text-white' : 'text-[#A3B3AC] hover:text-[#F0F5F2]',
                 )}
               >
                 {isCurrent && (
@@ -461,7 +461,7 @@ export function WorkspaceControlsBar({
             <button
               type="submit"
               disabled={isMutating}
-              className="rounded-lg bg-[#2E8B57] px-3 py-1 text-xs font-semibold text-[#F0F5F2] hover:bg-[#3CA36E] disabled:opacity-50"
+              className="rounded-lg bg-[#2E8B57] px-3 py-1 text-xs font-semibold text-white hover:bg-[#3CA36E] disabled:opacity-50"
             >
               Set BRB
             </button>
@@ -539,7 +539,7 @@ export function WorkspaceControlsBar({
                     setPopover('none');
                     void onClearTalk();
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#EF4444]/35 bg-[#EF4444]/10 px-2.5 py-1 text-xs text-[#FCA5A5] hover:bg-[#EF4444]/20"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#EF4444]/35 bg-[#EF4444]/10 px-2.5 py-1 text-xs text-[var(--color-danger)] hover:bg-[#EF4444]/20"
                 >
                   <Trash2 className="h-3 w-3" />
                   <span>Clear</span>
@@ -548,7 +548,7 @@ export function WorkspaceControlsBar({
               <button
                 type="submit"
                 disabled={isMutating || !talkDraft.trim()}
-                className="rounded-lg bg-[#2E8B57] px-3.5 py-1 text-xs font-semibold text-[#F0F5F2] hover:bg-[#3CA36E] disabled:opacity-50"
+                className="rounded-lg bg-[#2E8B57] px-3.5 py-1 text-xs font-semibold text-white hover:bg-[#3CA36E] disabled:opacity-50"
               >
                 Say
               </button>
@@ -614,7 +614,7 @@ export function WorkspaceControlsBar({
                     setPopover('none');
                     void onClearNote();
                   }}
-                  className="inline-flex items-center gap-1 rounded-lg border border-[#EF4444]/35 bg-[#EF4444]/10 px-2.5 py-1 text-xs text-[#FCA5A5] hover:bg-[#EF4444]/20"
+                  className="inline-flex items-center gap-1 rounded-lg border border-[#EF4444]/35 bg-[#EF4444]/10 px-2.5 py-1 text-xs text-[var(--color-danger)] hover:bg-[#EF4444]/20"
                 >
                   <Trash2 className="h-3 w-3" />
                   <span>Remove note</span>
@@ -623,7 +623,7 @@ export function WorkspaceControlsBar({
               <button
                 type="submit"
                 disabled={isMutating || !noteDraft.trim()}
-                className="rounded-lg bg-[#2E8B57] px-3.5 py-1 text-xs font-semibold text-[#F0F5F2] hover:bg-[#3CA36E] disabled:opacity-50"
+                className="rounded-lg bg-[#2E8B57] px-3.5 py-1 text-xs font-semibold text-white hover:bg-[#3CA36E] disabled:opacity-50"
               >
                 Save note
               </button>

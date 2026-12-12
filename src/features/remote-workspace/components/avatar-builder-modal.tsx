@@ -137,7 +137,7 @@ function AvatarBuilderDialog({
         {/* Body: Live Preview + Clean Controls */}
         <div className="grid flex-1 gap-5 overflow-y-auto overscroll-contain p-5 md:grid-cols-[240px_1fr]">
           {/* Live Preview Panel */}
-          <div className="flex flex-col items-center justify-between rounded-2xl border border-[#23302B] bg-[#0B0F0E]/80 p-4">
+          <div className="rw-office-preview-well flex flex-col items-center justify-between rounded-2xl border p-4">
             <div className="flex w-full items-center justify-center gap-1 rounded-xl border border-[#23302B] bg-[#131A17] p-1">
               <button
                 type="button"
@@ -402,7 +402,7 @@ function AvatarBuilderDialog({
         {/* Footer */}
         <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#23302B] px-5 py-3.5">
           {errorMessage ? (
-            <p className="text-xs text-[#EF4444]">{errorMessage}</p>
+            <p className="text-xs text-[var(--color-danger)]">{errorMessage}</p>
           ) : (
             <span className="text-xs text-[#6E8078]">Changes sync to your desk immediately.</span>
           )}
@@ -419,7 +419,7 @@ function AvatarBuilderDialog({
               type="button"
               onClick={() => void onSave(draft)}
               disabled={isSaving}
-              className="inline-flex items-center gap-2 rounded-xl bg-[#2E8B57] px-4 py-2 text-xs font-semibold text-[#F0F5F2] hover:bg-[#3CA36E] disabled:opacity-50"
+              className="inline-flex items-center gap-2 rounded-xl bg-[#2E8B57] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3CA36E] disabled:opacity-50"
             >
               {isSaving && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
               <span>Save Avatar</span>

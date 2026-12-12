@@ -30,12 +30,12 @@ export interface DeskDetailModalProps {
 
 const STATUS_BADGE_STYLES: Record<VisualState, string> = {
   active: 'border-[#2E8B57]/45 bg-[#1F5C3A]/40 text-[#4CAF7D]',
-  brb: 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[#F59E0B]',
-  in_call: 'border-[#38BDF8]/40 bg-[#38BDF8]/15 text-[#38BDF8]',
+  brb: 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[var(--color-warning)]',
+  in_call: 'border-[#38BDF8]/40 bg-[#38BDF8]/15 text-[var(--color-info)]',
   prayer: 'border-[#2E8B57]/40 bg-[#1F5C3A]/30 text-[#A3B3AC]',
-  lunch: 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[#F59E0B]',
-  meeting: 'border-[#38BDF8]/40 bg-[#38BDF8]/15 text-[#38BDF8]',
-  dnd: 'border-[#EF4444]/40 bg-[#EF4444]/15 text-[#FCA5A5]',
+  lunch: 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[var(--color-warning)]',
+  meeting: 'border-[#38BDF8]/40 bg-[#38BDF8]/15 text-[var(--color-info)]',
+  dnd: 'border-[#EF4444]/40 bg-[#EF4444]/15 text-[var(--color-danger)]',
   sleeping: 'border-[#6E8078]/40 bg-[#1A2420] text-[#A3B3AC]',
 };
 
@@ -116,7 +116,7 @@ export function DeskDetailModal({
         {/* Body: Large Animated Desk on top (mobile) / left (desktop), Full Written Info alongside */}
         <div className="grid flex-1 gap-4 overflow-y-auto overscroll-contain p-4 sm:gap-6 sm:p-6 md:grid-cols-[1.2fr_0.85fr] md:items-start">
           {/* Enlarged Live Animated Desk Canvas */}
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-[#23302B] bg-[#0B0F0E]/85 p-3 sm:p-5">
+          <div className="rw-office-preview-well flex flex-col items-center justify-center rounded-2xl border p-3 sm:p-5">
             <div className="w-full max-w-[310px] sm:max-w-[360px]">
               <DeskTile
                 state={visualState}
@@ -148,7 +148,7 @@ export function DeskDetailModal({
                   <span>{LABELS[visualState]}</span>
                 </span>
                 {visualState === 'brb' && signText && (
-                  <span className="rounded-xl border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-2.5 py-1 text-xs font-medium text-[#F59E0B]">
+                  <span className="rounded-xl border border-[#F59E0B]/30 bg-[#F59E0B]/10 px-2.5 py-1 text-xs font-medium text-[var(--color-warning)]">
                     {signText}
                   </span>
                 )}
@@ -175,8 +175,8 @@ export function DeskDetailModal({
             </div>
 
             {/* Full Sticky Note in Writing */}
-            <div className="rounded-2xl border border-[#F59E0B]/25 bg-[#0B0F0E]/75 p-3.5">
-              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#F59E0B]">
+            <div className="rounded-2xl border border-[#F59E0B]/30 bg-[#0B0F0E]/75 p-3.5">
+              <div className="flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wide text-[var(--color-warning)]">
                 <StickyNote className="h-3.5 w-3.5" />
                 <span>Desk note</span>
               </div>
@@ -202,37 +202,6 @@ export function DeskDetailModal({
               ) : (
                 <p className="mt-1.5 text-xs text-[#6E8078]">No active speech bubble.</p>
               )}
-            </div>
-
-            {/* Desk Props & Style Tags */}
-            <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6E8078]">
-                Desk &amp; avatar details
-              </p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <span className="rounded-lg border border-[#23302B] bg-[#131A17] px-2 py-0.5 text-[11px] text-[#A3B3AC]">
-                  {LABELS[desk.avatar.dressStyle]}
-                </span>
-                {desk.avatar.headCovering !== 'none' && (
-                  <span className="rounded-lg border border-[#23302B] bg-[#131A17] px-2 py-0.5 text-[11px] text-[#A3B3AC]">
-                    {LABELS[desk.avatar.headCovering]}
-                  </span>
-                )}
-                {desk.avatar.deskItems.length > 0 ? (
-                  desk.avatar.deskItems.map((item) => (
-                    <span
-                      key={item}
-                      className="rounded-lg border border-[#2E8B57]/35 bg-[#1F5C3A]/20 px-2 py-0.5 text-[11px] text-[#A3B3AC]"
-                    >
-                      {LABELS[item]}
-                    </span>
-                  ))
-                ) : (
-                  <span className="rounded-lg border border-[#23302B] bg-[#131A17] px-2 py-0.5 text-[11px] text-[#6E8078]">
-                    Clean desk
-                  </span>
-                )}
-              </div>
             </div>
           </div>
         </div>

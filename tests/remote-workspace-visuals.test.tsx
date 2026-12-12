@@ -9,6 +9,8 @@ import {
   HAIR_COLORS,
   LABELS,
   OPTIONS_BY_GENDER,
+  STICKY_NOTE_PALETTES,
+  resolveStickyPalette,
   type AvatarPreference,
   type VisualState,
 } from '@/components/remote-workspace-visuals';
@@ -183,14 +185,25 @@ describe('Remote Workspace SVG Visuals', () => {
     expect(svg?.classList.contains('rw-talking')).toBe(true);
     expect(svg?.getAttribute('aria-label')).toBe('Saad, Senior Software Engineer, Active');
     expect(svg?.style.getPropertyValue('--rw-delay')).toBe('-4.2s');
-    expect(container.querySelector('[data-part="desk-highlight"]')).not.toBeNull();
+    expect(svg?.classList.contains('rw-own-desk')).toBe(true);
+    expect(container.querySelector('[data-part="desk-highlight"]')).toBeNull();
+    expect(container.querySelector('[data-part="nameplate"][data-own="true"]')).not.toBeNull();
     expect(container.querySelector('.rw-laptop-scroll')).not.toBeNull();
     expect(
       container.querySelector('[data-part="sticky-note"] foreignObject')?.getAttribute('height'),
-    ).toBe('21.6');
+    ).toBe('21.2');
     expect(container.querySelector('script')).toBeNull();
     expect(container.textContent).toContain('<script>alert(1)</script> Anyone free?');
     expect(container.textContent).toContain('<b>Deploying</b> to staging');
+
+    const distinctPalettes = new Set(
+      ['Alice:Note A', 'Bob:Note B', 'Clara:Note C', 'Danish:Note D', 'Eva:Note E', 'Farhan:Note F'].map(
+        (seed) => resolveStickyPalette(seed).bg,
+      ),
+    );
+    expect(STICKY_NOTE_PALETTES).toHaveLength(6);
+    expect(distinctPalettes.size).toBeGreaterThan(1);
+    expect(resolveStickyPalette('Saad:Check PR')).toEqual(resolveStickyPalette('Saad:Check PR'));
   });
 
   it('places prayer break phone, wallet, and watch cleanly on the right side of the desk', () => {

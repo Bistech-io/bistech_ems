@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { ANCHORS, TILE_VIEWBOX } from './anchors';
 import { Avatar } from './avatar/Avatar';
-import { buildAvatarCssVars } from './palette';
+import { buildAvatarCssVars, resolveStickyPalette } from './palette';
 import { Chair } from './parts/Chair';
 import { ChairSign } from './parts/ChairSign';
 import { Desk } from './parts/Desk';
@@ -82,6 +82,7 @@ function DeskTileComponent({
   const isSeated = SEATED_STATES.has(state);
   const trimmedTalk = talkText?.trim() || null;
   const trimmedNote = noteText?.trim() || null;
+  const stickyPalette = trimmedNote ? resolveStickyPalette(`${name}:${trimmedNote}`) : null;
   const isTalking = Boolean(trimmedTalk) && isSeated && state !== 'sleeping';
   const signKind = resolveSignKind(state);
   const laptopMode = resolveLaptopMode(state);
@@ -89,6 +90,7 @@ function DeskTileComponent({
   const rootClasses = [
     'rw-root',
     `rw-state-${state}`,
+    highlighted ? 'rw-own-desk' : '',
     isTalking ? 'rw-talking' : '',
     className ?? '',
   ]
@@ -104,34 +106,6 @@ function DeskTileComponent({
       style={buildAvatarCssVars(pref, animationDelaySec)}
       className={rootClasses}
     >
-      {/* Subtle flat highlight ring for the current user's own desk (no filter) */}
-      {highlighted && (
-        <g data-part="desk-highlight" aria-hidden="true">
-          <rect
-            x={4}
-            y={3}
-            width={232}
-            height={258}
-            rx={16}
-            fill="none"
-            stroke="var(--rw-highlight)"
-            strokeWidth={6}
-            opacity={0.14}
-          />
-          <rect
-            x={5}
-            y={4}
-            width={230}
-            height={256}
-            rx={15}
-            fill="none"
-            stroke="var(--rw-highlight)"
-            strokeWidth={1.8}
-            opacity={0.8}
-          />
-        </g>
-      )}
-
       {/* 1. Desk surface */}
       <Desk />
 
@@ -150,10 +124,12 @@ function DeskTileComponent({
       {state === 'lunch' && <LunchSet />}
 
       {/* 5. Sticky note */}
-      {trimmedNote && <StickyNote text={trimmedNote} />}
+      {trimmedNote && stickyPalette && (
+        <StickyNote text={trimmedNote} palette={stickyPalette} />
+      )}
 
-      {/* 6. Desk nameplate */}
-      <Nameplate name={name} designation={designation} />
+      {/* 6. Desk nameplate (highlighted = richer brass-framed slate plaque) */}
+      <Nameplate name={name} designation={designation} highlighted={highlighted} />
 
       {/* 7. Avatar (seated states only) */}
       {isSeated && (

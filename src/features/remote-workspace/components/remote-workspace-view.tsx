@@ -14,6 +14,7 @@ import {
   Users,
 } from 'lucide-react';
 import { LABELS, type AvatarPreference, type VisualState } from '@/components/remote-workspace-visuals';
+import '@/components/remote-workspace-visuals/remote-workspace.css';
 import { fetchMyAttendanceBoard } from '@/features/attendance/api';
 import { formatApiErrorMessage } from '@/lib/api/errors';
 import { cn } from '@/lib/utils';
@@ -594,8 +595,8 @@ export function RemoteWorkspaceView() {
                   className={cn(
                     'w-full rounded-2xl border p-3.5 text-left transition-colors hover:border-[#2E8B57]/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]',
                     isOwn
-                      ? 'border-[#2E8B57]/60 bg-[#1F5C3A]/15'
-                      : 'border-[#23302B] bg-[#0B0F0E]/75',
+                      ? 'rw-office-list-card-own'
+                      : 'rw-office-list-card',
                   )}
                 >
                   <div className="flex items-start justify-between gap-2">
@@ -618,7 +619,7 @@ export function RemoteWorkspaceView() {
                     </p>
                   )}
                   {noteText && (
-                    <p className="mt-1.5 text-xs text-[#F59E0B]">Note: {noteText}</p>
+                    <p className="mt-1.5 text-xs text-[var(--color-warning)]">Note: {noteText}</p>
                   )}
                 </button>
               </li>
@@ -665,9 +666,9 @@ export function RemoteWorkspaceView() {
         <section
           key={node.id}
           aria-label={`${node.name} zone`}
-          className="min-w-0 rounded-3xl border border-[#23302B] bg-[#131A17]/85 p-4 sm:p-6"
+          className="rw-office-zone min-w-0 rounded-3xl border p-4 sm:p-6"
         >
-          <div className="mb-3 flex items-center justify-between gap-2 border-b border-[#23302B]/70 pb-3">
+          <div className="rw-office-zone-divider mb-3 flex items-center justify-between gap-2 border-b pb-3">
             <div className="flex items-center gap-2.5">
               <span className="flex h-8 w-8 items-center justify-center rounded-xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 text-[#4CAF7D]">
                 <Building2 className="h-4 w-4" />
@@ -698,7 +699,7 @@ export function RemoteWorkspaceView() {
       <div
         key={node.id}
         aria-label={`${node.name} sub-zone`}
-        className="min-w-0 rounded-2xl border border-[#23302B]/80 bg-[#0B0F0E]/55 p-3.5 sm:p-4"
+        className="rw-office-subzone min-w-0 rounded-2xl border p-3.5 sm:p-4"
       >
         <div className="mb-2 flex items-center justify-between gap-2">
           <h3 className="text-xs font-semibold uppercase tracking-wider text-[#4CAF7D]">
@@ -769,7 +770,7 @@ export function RemoteWorkspaceView() {
               className={cn(
                 'inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors',
                 viewMode === 'office'
-                  ? 'bg-[#2E8B57] text-[#F0F5F2]'
+                  ? 'bg-[#2E8B57] text-white'
                   : 'text-[#A3B3AC] hover:text-[#F0F5F2]',
               )}
             >
@@ -783,7 +784,7 @@ export function RemoteWorkspaceView() {
               className={cn(
                 'inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-xs font-medium transition-colors',
                 viewMode === 'list'
-                  ? 'bg-[#2E8B57] text-[#F0F5F2]'
+                  ? 'bg-[#2E8B57] text-white'
                   : 'text-[#A3B3AC] hover:text-[#F0F5F2]',
               )}
             >
@@ -818,9 +819,9 @@ export function RemoteWorkspaceView() {
       {errorMessage && (
         <div
           role="alert"
-          className="flex items-center gap-2 rounded-2xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-4 py-3 text-xs text-[#FCA5A5]"
+          className="flex items-center gap-2 rounded-2xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-4 py-3 text-xs text-[var(--color-danger)]"
         >
-          <AlertCircle className="h-4 w-4 shrink-0 text-[#EF4444]" />
+          <AlertCircle className="h-4 w-4 shrink-0 text-[var(--color-danger)]" />
           <span>{errorMessage}</span>
         </div>
       )}
@@ -828,14 +829,14 @@ export function RemoteWorkspaceView() {
       {/* Office Floor (isolated at z-0 so desks/tooltips stay cleanly beneath mobile dock & modals) */}
       <div className={cn('relative z-0 isolate space-y-5 overflow-x-clip', documentHidden && 'rw-paused')}>
         {isLoading ? (
-          <div className="flex min-h-[260px] items-center justify-center rounded-3xl border border-[#23302B] bg-[#131A17]">
+          <div className="rw-office-zone flex min-h-[260px] items-center justify-center rounded-3xl border">
             <div className="flex items-center gap-2.5 text-sm text-[#A3B3AC]">
               <Loader2 className="h-4 w-4 animate-spin text-[#4CAF7D]" />
               <span>Loading Remote Workspace…</span>
             </div>
           </div>
         ) : zoneRoots.length === 0 ? (
-          <div className="flex min-h-[280px] flex-col items-center justify-center rounded-3xl border border-dashed border-[#23302B] bg-[#131A17]/60 px-6 py-12 text-center">
+          <div className="rw-office-zone flex min-h-[280px] flex-col items-center justify-center rounded-3xl border border-dashed px-6 py-12 text-center">
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#2E8B57]/40 bg-[#1F5C3A]/30 text-[#4CAF7D]">
               <Laptop className="h-6 w-6" />
             </span>
@@ -852,7 +853,7 @@ export function RemoteWorkspaceView() {
                 type="button"
                 disabled={isMutating}
                 onClick={() => void handleReserveDesk()}
-                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#2E8B57] px-4 py-2 text-xs font-semibold text-[#F0F5F2] hover:bg-[#3CA36E] disabled:opacity-50"
+                className="mt-5 inline-flex items-center gap-2 rounded-xl bg-[#2E8B57] px-4 py-2 text-xs font-semibold text-white hover:bg-[#3CA36E] disabled:opacity-50"
               >
                 {isMutating && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 <span>Reserve remote desk</span>

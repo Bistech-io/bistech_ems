@@ -283,6 +283,7 @@ html.light .bg-\[\#0B0F0E\]\/75,
 html.light .bg-\[\#0B0F0E\]\/70,
 html.light .bg-\[\#0B0F0E\]\/65,
 html.light .bg-\[\#0B0F0E\]\/60,
+html.light .bg-\[\#0B0F0E\]\/55,
 html.light .bg-\[\#0B0F0E\]\/50,
 html.light .bg-\[\#0B0F0E\]\/40 {
     background-color: #f0ede5 !important;
@@ -292,7 +293,9 @@ html.light .bg-\[\#131A17\],
 html.light .bg-\[\#131A17\]\/95,
 html.light .bg-\[\#131A17\]\/92,
 html.light .bg-\[\#131A17\]\/90,
+html.light .bg-\[\#131A17\]\/85,
 html.light .bg-\[\#131A17\]\/80,
+html.light .bg-\[\#131A17\]\/75,
 html.light .bg-\[\#131A17\]\/70,
 html.light .bg-\[\#131A17\]\/60 {
     background-color: #fbf9f5 !important;
@@ -339,7 +342,10 @@ html.light .bg-\[\#1F5C3A\]\/45,
 html.light .bg-\[\#1F5C3A\]\/40,
 html.light .bg-\[\#1F5C3A\]\/35,
 html.light .bg-\[\#1F5C3A\]\/30,
-html.light .bg-\[\#1F5C3A\]\/15 {
+html.light .bg-\[\#1F5C3A\]\/25,
+html.light .bg-\[\#1F5C3A\]\/20,
+html.light .bg-\[\#1F5C3A\]\/15,
+html.light .bg-\[\#1F5C3A\]\/10 {
     background-color: rgba(46, 139, 87, 0.12) !important;
 }
 
@@ -347,8 +353,19 @@ html.light .border-\[\#23302B\],
 html.light .border-\[\#23302B\]\/90,
 html.light .border-\[\#23302B\]\/80,
 html.light .border-\[\#23302B\]\/70,
-html.light .border-\[\#23302B\]\/60 {
+html.light .border-\[\#23302B\]\/60,
+html.light .border-\[\#23302B\]\/50 {
     border-color: #e3ded4 !important;
+}
+
+html.light .border-\[\#4CAF7D\] {
+    border-color: #2e8b57 !important;
+}
+
+html.light .border-\[\#4CAF7D\]\/70,
+html.light .border-\[\#4CAF7D\]\/60,
+html.light .border-\[\#4CAF7D\]\/30 {
+    border-color: rgba(46, 139, 87, 0.48) !important;
 }
 
 /* Keep spinning loader top arc visibly Sea Green in light mode */
@@ -376,7 +393,8 @@ html.light .bg-\[\#2E8B57\] .text-\[\#F0F5F2\],
 html.light .bg-\[\#2E8B57\]\/90 .text-\[\#F0F5F2\],
 html.light .bg-\[\#2E8B57\].text-\[\#F0F5F2\],
 html.light .bg-\[\#2E8B57\]\/90.text-\[\#F0F5F2\],
-html.light .text-\[\#F0F5F2\][aria-selected="true"] {
+html.light .text-\[\#F0F5F2\][aria-selected="true"],
+html.light .text-\[\#F0F5F2\]:has(> .bg-\[\#2E8B57\]) {
     color: #faf7f0 !important;
 }
 

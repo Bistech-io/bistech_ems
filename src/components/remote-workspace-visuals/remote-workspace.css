@@ -107,6 +107,40 @@ html.light .rw-root,
   --rw-shadow: rgba(24, 30, 26, 0.14);
 }
 
+/* Slightly richer walnut table + distinctive brass-framed slate plaque for the user's own desk */
+.rw-root.rw-own-desk,
+html.light .rw-root.rw-own-desk,
+.rw-light .rw-root.rw-own-desk,
+.rw-root.rw-light.rw-own-desk,
+[data-rw-theme='light'] .rw-root.rw-own-desk,
+.rw-root[data-rw-theme='light'].rw-own-desk {
+  --rw-desk: #bf9567;
+  --rw-desk-grain: #ab8052;
+  --rw-desk-edge: #9d7246;
+  --rw-desk-leg: #715131;
+  --rw-own-plate-top: #b38c49;
+  --rw-own-plate-frame: #8a6931;
+  --rw-own-plate-bg: #24332b;
+  --rw-own-plate-ink: #f6f1e4;
+  --rw-own-plate-muted: #cbc3ad;
+}
+
+html.dark .rw-root.rw-own-desk,
+.rw-dark .rw-root.rw-own-desk,
+.rw-root.rw-dark.rw-own-desk,
+[data-rw-theme='dark'] .rw-root.rw-own-desk,
+.rw-root[data-rw-theme='dark'].rw-own-desk {
+  --rw-desk: #7d5d3f;
+  --rw-desk-grain: #6b4e33;
+  --rw-desk-edge: #5d4229;
+  --rw-desk-leg: #3f2c1a;
+  --rw-own-plate-top: #9f7c40;
+  --rw-own-plate-frame: #795c2b;
+  --rw-own-plate-bg: #1b2821;
+  --rw-own-plate-ink: #f3ede0;
+  --rw-own-plate-muted: #c2baa4;
+}
+
 /* ============================================================================
    Active 12-Second Work Loop (Opacity step-end switching on shared timeline)
    Typing 0–42% | Thinking 42–58% | Still 58–67% | Notes 67–92% | Typing 92–100%
@@ -445,16 +479,16 @@ html.light .rw-root,
 /* Plain-text foreignObject helpers for StickyNote & TalkBubble */
 .rw-sticky-text {
   width: 100%;
-  height: 21.6px;
-  max-height: 21.6px;
+  height: 21.2px;
+  max-height: 21.2px;
   font-family: var(--rw-hand-font);
-  font-size: 6px;
-  line-height: 7.2px;
+  font-size: 4.5px;
+  line-height: 5.3px;
   color: var(--rw-ink);
   overflow: hidden;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 4;
   overflow-wrap: anywhere;
   word-break: break-word;
   white-space: normal;
@@ -529,4 +563,67 @@ html.light .rw-root,
     opacity: 1 !important;
     transform: none !important;
   }
+}
+
+/* ============================================================================
+   Office Floor & Room Containers (Dark Slate in dark mode, Cream + Gray in light mode)
+   ============================================================================ */
+
+.rw-office-zone {
+  background-color: rgba(19, 26, 23, 0.85);
+  border-color: #23302b;
+}
+
+.rw-office-zone-divider {
+  border-color: rgba(35, 48, 43, 0.7);
+}
+
+.rw-office-subzone {
+  background-color: rgba(11, 15, 14, 0.55);
+  border-color: rgba(35, 48, 43, 0.8);
+}
+
+.rw-office-list-card {
+  background-color: rgba(11, 15, 14, 0.75);
+  border-color: #23302b;
+}
+
+.rw-office-list-card-own {
+  background-color: rgba(31, 92, 58, 0.15);
+  border-color: rgba(46, 139, 87, 0.6);
+}
+
+.rw-office-preview-well {
+  background-color: rgba(11, 15, 14, 0.84);
+  border-color: #23302b;
+}
+
+html.light .rw-office-zone {
+  background: linear-gradient(180deg, #f3f0e8 0%, #e7e5de 100%) !important;
+  border-color: #d7d3c8 !important;
+  box-shadow: 0 10px 26px -18px rgba(48, 44, 36, 0.16);
+}
+
+html.light .rw-office-zone-divider {
+  border-color: #d5d1c6 !important;
+}
+
+html.light .rw-office-subzone {
+  background-color: #f7f5ee !important;
+  border-color: #dcd8cd !important;
+}
+
+html.light .rw-office-list-card {
+  background-color: #f4f1ea !important;
+  border-color: #dbd7cc !important;
+}
+
+html.light .rw-office-list-card-own {
+  background-color: rgba(46, 139, 87, 0.09) !important;
+  border-color: rgba(46, 139, 87, 0.52) !important;
+}
+
+html.light .rw-office-preview-well {
+  background: linear-gradient(180deg, #f2efe7 0%, #e9e7e0 100%) !important;
+  border-color: #d7d3c8 !important;
 }

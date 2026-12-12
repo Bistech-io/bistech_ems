@@ -478,12 +478,19 @@ describe('RemoteWorkspaceView Integration', () => {
       expect(screen.getByText(/note pinned on desk/i)).toBeInTheDocument();
     });
 
-    // 5b. Click desk card -> opens enlarged DeskDetailModal showing full written note and animated desk
+    // 5b. Hover desk -> zooms ONLY sticky note; Click -> opens enlarged DeskDetailModal without avatar tags
     const ownDeskTrigger = screen.getByRole('button', { name: /Mehedi Alam, Software Engineer/i });
+    await user.hover(ownDeskTrigger);
+    const hoverSticky = screen.getByRole('tooltip');
+    expect(within(hoverSticky).getByText('Deploying to staging')).toBeInTheDocument();
+    expect(within(hoverSticky).queryByText(/Mehedi Alam/i)).not.toBeInTheDocument();
+    await user.unhover(ownDeskTrigger);
+
     await user.click(ownDeskTrigger);
     const deskDialog = await screen.findByRole('dialog', { name: /Mehedi Alam desk details/i });
     expect(within(deskDialog).getAllByText('Deploying to staging').length).toBeGreaterThanOrEqual(2);
     expect(within(deskDialog).getByText('Desk note')).toBeInTheDocument();
+    expect(within(deskDialog).queryByText(/desk & avatar details/i)).not.toBeInTheDocument();
     expect(within(deskDialog).getByRole('img', { name: /Mehedi Alam/i })).toBeInTheDocument();
     await user.click(within(deskDialog).getByRole('button', { name: /close desk details/i }));
     await waitFor(() => {
