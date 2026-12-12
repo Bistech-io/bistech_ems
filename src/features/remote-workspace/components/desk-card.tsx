@@ -2,7 +2,7 @@
 
 import { memo, useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
-import { DeskTile, type VisualState } from '@/components/remote-workspace-visuals';
+import { DeskTile, resolveStickyPalette, type VisualState } from '@/components/remote-workspace-visuals';
 import { cn } from '@/lib/utils';
 import { buildDeskAriaLabel } from '../lib/workspace-logic';
 import type { RemoteDesk } from '../types';
@@ -66,6 +66,10 @@ function DeskCardComponent({
     noteText,
   });
 
+  const stickyPalette = noteText?.trim()
+    ? resolveStickyPalette(`${desk.displayName}:${noteText.trim()}`)
+    : null;
+
   return (
     <div
       ref={containerRef}
@@ -114,23 +118,23 @@ function DeskCardComponent({
       </div>
 
       {/* Desktop Hover / Focus: zoomed readable sticky note only (when present) */}
-      {popoverOpen && noteText && (
+      {popoverOpen && noteText && stickyPalette && (
         <motion.div
           role="tooltip"
           initial={{ opacity: 0, scale: 0.72, y: 12 }}
           animate={{ opacity: 1, scale: 1, y: 0 }}
           transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
           style={{
-            backgroundColor: '#f6df85',
-            color: '#2b2d2e',
-            borderColor: '#d8b950',
+            backgroundColor: stickyPalette.bg,
+            color: stickyPalette.ink,
+            borderColor: stickyPalette.fold,
           }}
           className="pointer-events-none absolute top-2 left-1/2 z-50 hidden w-52 -translate-x-1/2 -rotate-2 overflow-hidden rounded-lg border shadow-[0_18px_36px_-10px_rgba(0,0,0,0.42)] md:block"
         >
-          <div className="h-3 w-full" style={{ backgroundColor: '#e8cc67' }} aria-hidden="true" />
+          <div className="h-3 w-full" style={{ backgroundColor: stickyPalette.top }} aria-hidden="true" />
           <div className="px-3 pt-2 pb-3.5">
             <p
-              style={{ color: '#2b2d2e' }}
+              style={{ color: stickyPalette.ink }}
               className="whitespace-pre-wrap break-words text-xs leading-snug font-medium"
             >
               {noteText}
@@ -139,7 +143,7 @@ function DeskCardComponent({
           <span
             aria-hidden="true"
             className="absolute right-0 bottom-0 h-0 w-0 border-t-[14px] border-r-[14px] border-r-transparent"
-            style={{ borderTopColor: '#d8b950' }}
+            style={{ borderTopColor: stickyPalette.fold }}
           />
         </motion.div>
       )}

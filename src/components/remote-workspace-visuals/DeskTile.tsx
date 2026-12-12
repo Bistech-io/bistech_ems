@@ -1,7 +1,7 @@
 import { memo } from 'react';
 import { ANCHORS, TILE_VIEWBOX } from './anchors';
 import { Avatar } from './avatar/Avatar';
-import { buildAvatarCssVars } from './palette';
+import { buildAvatarCssVars, resolveStickyPalette } from './palette';
 import { Chair } from './parts/Chair';
 import { ChairSign } from './parts/ChairSign';
 import { Desk } from './parts/Desk';
@@ -82,6 +82,7 @@ function DeskTileComponent({
   const isSeated = SEATED_STATES.has(state);
   const trimmedTalk = talkText?.trim() || null;
   const trimmedNote = noteText?.trim() || null;
+  const stickyPalette = trimmedNote ? resolveStickyPalette(`${name}:${trimmedNote}`) : null;
   const isTalking = Boolean(trimmedTalk) && isSeated && state !== 'sleeping';
   const signKind = resolveSignKind(state);
   const laptopMode = resolveLaptopMode(state);
@@ -123,7 +124,9 @@ function DeskTileComponent({
       {state === 'lunch' && <LunchSet />}
 
       {/* 5. Sticky note */}
-      {trimmedNote && <StickyNote text={trimmedNote} />}
+      {trimmedNote && stickyPalette && (
+        <StickyNote text={trimmedNote} palette={stickyPalette} />
+      )}
 
       {/* 6. Desk nameplate (highlighted = richer brass-framed slate plaque) */}
       <Nameplate name={name} designation={designation} highlighted={highlighted} />

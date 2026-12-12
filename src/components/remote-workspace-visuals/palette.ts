@@ -26,6 +26,36 @@ export const FIXED_PALETTE = {
   audioAccent: '#697582',
 } as const;
 
+export interface StickyNotePalette {
+  bg: string;
+  top: string;
+  fold: string;
+  ink: string;
+}
+
+export const STICKY_NOTE_PALETTES: readonly StickyNotePalette[] = [
+  { bg: '#f6df85', top: '#e8cc67', fold: '#d8b950', ink: '#2b2d2e' }, // Warm yellow
+  { bg: '#c7edd4', top: '#aadbbc', fold: '#8ec7a4', ink: '#233028' }, // Sage mint
+  { bg: '#cae6fb', top: '#abd2f0', fold: '#8ebde2', ink: '#212e3a' }, // Powder sky
+  { bg: '#fbd2df', top: '#eab6c7', fold: '#d89db1', ink: '#36232a' }, // Soft rose
+  { bg: '#e2d7fb', top: '#cbbbe9', fold: '#b4a1d8', ink: '#292438' }, // Gentle lavender
+  { bg: '#fad7ba', top: '#ecc09d', fold: '#dba880', ink: '#35271e' }, // Warm peach
+];
+
+/**
+ * Picks a deterministic pastel sticky-note palette from a seed string so SSR/renders
+ * stay pure while different notes & teammates naturally get varied sticky note colors.
+ */
+export function resolveStickyPalette(seed: string): StickyNotePalette {
+  let hash = 2166136261;
+  for (let i = 0; i < seed.length; i += 1) {
+    hash ^= seed.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  const idx = (hash >>> 0) % STICKY_NOTE_PALETTES.length;
+  return STICKY_NOTE_PALETTES[idx]!;
+}
+
 function parseHex(hex: string): [number, number, number] {
   const clean = hex.replace('#', '');
   const full =

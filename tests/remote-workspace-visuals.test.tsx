@@ -9,6 +9,8 @@ import {
   HAIR_COLORS,
   LABELS,
   OPTIONS_BY_GENDER,
+  STICKY_NOTE_PALETTES,
+  resolveStickyPalette,
   type AvatarPreference,
   type VisualState,
 } from '@/components/remote-workspace-visuals';
@@ -193,6 +195,15 @@ describe('Remote Workspace SVG Visuals', () => {
     expect(container.querySelector('script')).toBeNull();
     expect(container.textContent).toContain('<script>alert(1)</script> Anyone free?');
     expect(container.textContent).toContain('<b>Deploying</b> to staging');
+
+    const distinctPalettes = new Set(
+      ['Alice:Note A', 'Bob:Note B', 'Clara:Note C', 'Danish:Note D', 'Eva:Note E', 'Farhan:Note F'].map(
+        (seed) => resolveStickyPalette(seed).bg,
+      ),
+    );
+    expect(STICKY_NOTE_PALETTES).toHaveLength(6);
+    expect(distinctPalettes.size).toBeGreaterThan(1);
+    expect(resolveStickyPalette('Saad:Check PR')).toEqual(resolveStickyPalette('Saad:Check PR'));
   });
 
   it('places prayer break phone, wallet, and watch cleanly on the right side of the desk', () => {
