@@ -116,7 +116,7 @@ export function DeskDetailModal({
         {/* Body: Large Animated Desk on top (mobile) / left (desktop), Full Written Info alongside */}
         <div className="grid flex-1 gap-4 overflow-y-auto overscroll-contain p-4 sm:gap-6 sm:p-6 md:grid-cols-[1.2fr_0.85fr] md:items-start">
           {/* Enlarged Live Animated Desk Canvas */}
-          <div className="flex flex-col items-center justify-center rounded-2xl border border-[#23302B] bg-[#0B0F0E]/85 p-3 sm:p-5">
+          <div className="rw-office-preview-well flex flex-col items-center justify-center rounded-2xl border p-3 sm:p-5">
             <div className="w-full max-w-[310px] sm:max-w-[360px]">
               <DeskTile
                 state={visualState}

@@ -530,3 +530,66 @@ html.light .rw-root,
     transform: none !important;
   }
 }
+
+/* ============================================================================
+   Office Floor & Room Containers (Dark Slate in dark mode, Cream + Gray in light mode)
+   ============================================================================ */
+
+.rw-office-zone {
+  background-color: rgba(19, 26, 23, 0.85);
+  border-color: #23302b;
+}
+
+.rw-office-zone-divider {
+  border-color: rgba(35, 48, 43, 0.7);
+}
+
+.rw-office-subzone {
+  background-color: rgba(11, 15, 14, 0.55);
+  border-color: rgba(35, 48, 43, 0.8);
+}
+
+.rw-office-list-card {
+  background-color: rgba(11, 15, 14, 0.75);
+  border-color: #23302b;
+}
+
+.rw-office-list-card-own {
+  background-color: rgba(31, 92, 58, 0.15);
+  border-color: rgba(46, 139, 87, 0.6);
+}
+
+.rw-office-preview-well {
+  background-color: rgba(11, 15, 14, 0.84);
+  border-color: #23302b;
+}
+
+html.light .rw-office-zone {
+  background: linear-gradient(180deg, #f3f0e8 0%, #e7e5de 100%) !important;
+  border-color: #d7d3c8 !important;
+  box-shadow: 0 10px 26px -18px rgba(48, 44, 36, 0.16);
+}
+
+html.light .rw-office-zone-divider {
+  border-color: #d5d1c6 !important;
+}
+
+html.light .rw-office-subzone {
+  background-color: #f7f5ee !important;
+  border-color: #dcd8cd !important;
+}
+
+html.light .rw-office-list-card {
+  background-color: #f4f1ea !important;
+  border-color: #dbd7cc !important;
+}
+
+html.light .rw-office-list-card-own {
+  background-color: rgba(46, 139, 87, 0.09) !important;
+  border-color: rgba(46, 139, 87, 0.52) !important;
+}
+
+html.light .rw-office-preview-well {
+  background: linear-gradient(180deg, #f2efe7 0%, #e9e7e0 100%) !important;
+  border-color: #d7d3c8 !important;
+}

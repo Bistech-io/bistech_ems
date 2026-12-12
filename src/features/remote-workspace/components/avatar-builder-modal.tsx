@@ -137,7 +137,7 @@ function AvatarBuilderDialog({
         {/* Body: Live Preview + Clean Controls */}
         <div className="grid flex-1 gap-5 overflow-y-auto overscroll-contain p-5 md:grid-cols-[240px_1fr]">
           {/* Live Preview Panel */}
-          <div className="flex flex-col items-center justify-between rounded-2xl border border-[#23302B] bg-[#0B0F0E]/80 p-4">
+          <div className="rw-office-preview-well flex flex-col items-center justify-between rounded-2xl border p-4">
             <div className="flex w-full items-center justify-center gap-1 rounded-xl border border-[#23302B] bg-[#131A17] p-1">
               <button
                 type="button"
