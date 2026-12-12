@@ -107,6 +107,34 @@ html.light .rw-root,
   --rw-shadow: rgba(24, 30, 26, 0.14);
 }
 
+/* Slightly richer walnut table tone for the current user's own desk (no border) */
+.rw-root.rw-own-desk,
+html.light .rw-root.rw-own-desk,
+.rw-light .rw-root.rw-own-desk,
+.rw-root.rw-light.rw-own-desk,
+[data-rw-theme='light'] .rw-root.rw-own-desk,
+.rw-root[data-rw-theme='light'].rw-own-desk {
+  --rw-desk: #bf9567;
+  --rw-desk-grain: #ab8052;
+  --rw-desk-edge: #9d7246;
+  --rw-desk-leg: #715131;
+  --rw-nameplate-frame: #58422f;
+  --rw-nameplate-top: #70553e;
+}
+
+html.dark .rw-root.rw-own-desk,
+.rw-dark .rw-root.rw-own-desk,
+.rw-root.rw-dark.rw-own-desk,
+[data-rw-theme='dark'] .rw-root.rw-own-desk,
+.rw-root[data-rw-theme='dark'].rw-own-desk {
+  --rw-desk: #7d5d3f;
+  --rw-desk-grain: #6b4e33;
+  --rw-desk-edge: #5d4229;
+  --rw-desk-leg: #3f2c1a;
+  --rw-nameplate-frame: #4c3928;
+  --rw-nameplate-top: #634a34;
+}
+
 /* ============================================================================
    Active 12-Second Work Loop (Opacity step-end switching on shared timeline)
    Typing 0–42% | Thinking 42–58% | Still 58–67% | Notes 67–92% | Typing 92–100%

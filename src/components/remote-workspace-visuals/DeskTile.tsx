@@ -89,6 +89,7 @@ function DeskTileComponent({
   const rootClasses = [
     'rw-root',
     `rw-state-${state}`,
+    highlighted ? 'rw-own-desk' : '',
     isTalking ? 'rw-talking' : '',
     className ?? '',
   ]
@@ -104,34 +105,6 @@ function DeskTileComponent({
       style={buildAvatarCssVars(pref, animationDelaySec)}
       className={rootClasses}
     >
-      {/* Subtle flat highlight ring for the current user's own desk (no filter) */}
-      {highlighted && (
-        <g data-part="desk-highlight" aria-hidden="true">
-          <rect
-            x={4}
-            y={3}
-            width={232}
-            height={258}
-            rx={16}
-            fill="none"
-            stroke="var(--rw-highlight)"
-            strokeWidth={6}
-            opacity={0.14}
-          />
-          <rect
-            x={5}
-            y={4}
-            width={230}
-            height={256}
-            rx={15}
-            fill="none"
-            stroke="var(--rw-highlight)"
-            strokeWidth={1.8}
-            opacity={0.8}
-          />
-        </g>
-      )}
-
       {/* 1. Desk surface */}
       <Desk />
 
@@ -152,8 +125,14 @@ function DeskTileComponent({
       {/* 5. Sticky note */}
       {trimmedNote && <StickyNote text={trimmedNote} />}
 
-      {/* 6. Desk nameplate */}
+      {/* 6. Desk nameplate & subtle borderless own-desk dot indicator */}
       <Nameplate name={name} designation={designation} />
+      {highlighted && (
+        <g data-part="desk-highlight" aria-hidden="true">
+          <circle cx={40} cy={240.5} r={5.4} fill="var(--rw-highlight)" opacity={0.22} />
+          <circle cx={40} cy={240.5} r={2.6} fill="var(--rw-highlight)" />
+        </g>
+      )}
 
       {/* 7. Avatar (seated states only) */}
       {isSeated && (

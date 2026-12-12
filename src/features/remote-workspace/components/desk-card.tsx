@@ -106,10 +106,7 @@ function DeskCardComponent({
             onSelect?.(desk.employeeId);
           }
         }}
-        className={cn(
-          'relative w-full min-w-0 cursor-pointer overflow-hidden rounded-2xl p-1 transition-transform duration-150 hover:scale-[1.01] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]',
-          isOwnDesk && 'bg-[#1F5C3A]/10',
-        )}
+        className="relative w-full min-w-0 cursor-pointer overflow-hidden rounded-2xl p-1 transition-transform duration-150 hover:scale-[1.01] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]"
       >
         <DeskTile
           state={visualState}
