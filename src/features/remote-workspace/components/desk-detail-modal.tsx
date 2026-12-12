@@ -203,37 +203,6 @@ export function DeskDetailModal({
                 <p className="mt-1.5 text-xs text-[#6E8078]">No active speech bubble.</p>
               )}
             </div>
-
-            {/* Desk Props & Style Tags */}
-            <div className="rounded-2xl border border-[#23302B] bg-[#0B0F0E]/75 p-3.5">
-              <p className="text-[11px] font-semibold uppercase tracking-wide text-[#6E8078]">
-                Desk &amp; avatar details
-              </p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                <span className="rounded-lg border border-[#23302B] bg-[#131A17] px-2 py-0.5 text-[11px] text-[#A3B3AC]">
-                  {LABELS[desk.avatar.dressStyle]}
-                </span>
-                {desk.avatar.headCovering !== 'none' && (
-                  <span className="rounded-lg border border-[#23302B] bg-[#131A17] px-2 py-0.5 text-[11px] text-[#A3B3AC]">
-                    {LABELS[desk.avatar.headCovering]}
-                  </span>
-                )}
-                {desk.avatar.deskItems.length > 0 ? (
-                  desk.avatar.deskItems.map((item) => (
-                    <span
-                      key={item}
-                      className="rounded-lg border border-[#2E8B57]/35 bg-[#1F5C3A]/20 px-2 py-0.5 text-[11px] text-[#A3B3AC]"
-                    >
-                      {LABELS[item]}
-                    </span>
-                  ))
-                ) : (
-                  <span className="rounded-lg border border-[#23302B] bg-[#131A17] px-2 py-0.5 text-[11px] text-[#6E8078]">
-                    Clean desk
-                  </span>
-                )}
-              </div>
-            </div>
           </div>
         </div>
       </div>
