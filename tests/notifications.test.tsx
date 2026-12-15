@@ -560,16 +560,18 @@ describe('Phase 4 Notifications (P3)', () => {
     });
   });
 
-  it('caps large unread counts at 99+ in a compact brand squircle badge without inflating into a circle', async () => {
+  it('caps large unread counts at 99+ in a side-expanding dot pill and jiggles the bell on every ping', async () => {
+    let pingHits = 0;
     server.use(
-      http.get('/api/v1/notifications/unread-count', () =>
-        HttpResponse.json({
+      http.get('/api/v1/notifications/unread-count', () => {
+        pingHits += 1;
+        return HttpResponse.json({
           success: true,
           message: 'ok',
           data: { unreadCount: 142 },
           meta: null,
-        }),
-      ),
+        });
+      }),
     );
 
     render(
@@ -584,6 +586,33 @@ describe('Phase 4 Notifications (P3)', () => {
 
     const badge = await screen.findByTestId('notification-unread-badge');
     expect(badge).toHaveTextContent('99+');
-    expect(badge).toHaveClass('notification-unread-badge', 'h-[14px]', 'rounded-[4.5px]');
+    expect(badge).toHaveClass('notification-unread-badge', 'h-[12px]', 'rounded-full');
+
+    const bellButton = screen.getByRole('button', { name: /notifications/i });
+    expect(bellButton).toHaveAttribute('data-ping-count', '0');
+    expect(bellButton).toHaveAttribute('data-jiggling', 'false');
+
+    // Simulate a periodic/focus ping where unreadCount stays unchanged (142 -> 142)
+    window.dispatchEvent(new Event('visibilitychange'));
+
+    await waitFor(() => {
+      expect(pingHits).toBeGreaterThanOrEqual(2);
+      expect(bellButton).toHaveAttribute('data-ping-count', '1');
+      expect(bellButton).toHaveAttribute('data-jiggling', 'true');
+    });
+
+    // Jiggle resets cleanly so subsequent pings also trigger a visible jiggle
+    await waitFor(
+      () => {
+        expect(bellButton).toHaveAttribute('data-jiggling', 'false');
+      },
+      { timeout: 1500 },
+    );
+
+    window.dispatchEvent(new Event('visibilitychange'));
+    await waitFor(() => {
+      expect(bellButton).toHaveAttribute('data-ping-count', '2');
+      expect(bellButton).toHaveAttribute('data-jiggling', 'true');
+    });
   });
 });

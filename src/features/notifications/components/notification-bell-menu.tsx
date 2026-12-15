@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
@@ -34,6 +34,7 @@ import {
 import { useRegisterRightDrawer, useSwipeRightToClose } from '@/lib/ui/right-drawer';
 import { cn } from '@/lib/utils';
 import {
+  NOTIFICATION_PING_EVENT,
   useMarkAllNotificationsRead,
   useMarkNotificationRead,
   useNotificationsList,
@@ -147,16 +148,30 @@ function NotificationCategoryBadge({ type }: { type: string }) {
   );
 }
 
-function NotificationBellIcon({ className }: { className?: string }) {
+function NotificationBellIcon({
+  hasBadge,
+  className,
+}: {
+  hasBadge: boolean;
+  className?: string;
+}) {
   return (
     <svg
       viewBox="0 0 24 24"
-      fill="currentColor"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.95}
+      strokeLinecap="round"
+      strokeLinejoin="round"
       aria-hidden="true"
       className={className}
     >
-      <path d="M12 1.8c-.62 0-1.08.58-1.22 1.56C7.54 4.02 5.6 6.72 5.6 10.25v3.35c0 1.46-1.02 2.38-1.88 3.12-.42.36-.16 1.03.39 1.03h15.78c.55 0 .81-.67.39-1.03-.86-.74-1.88-1.66-1.88-3.12v-3.35c0-3.53-1.94-6.23-5.18-6.89C13.08 2.38 12.62 1.8 12 1.8Z" />
-      <circle cx="12" cy="20.55" r="1.75" />
+      {hasBadge ? (
+        <path d="M11.8 3.6A6 6 0 0 0 6 9.6v4.6c0 1-1.15 1.6-1.95 2.15-.45.32-.12 1.05.47 1.05h14.96c.59 0 .92-.73.47-1.05-.8-.55-1.95-1.15-1.95-2.15" />
+      ) : (
+        <path d="M18 9.6A6 6 0 0 0 6 9.6v4.6c0 1-1.15 1.6-1.95 2.15-.45.32-.12 1.05.47 1.05h14.96c.59 0 .92-.73.47-1.05-.8-.55-1.95-1.15-1.95-2.15V9.6Z" />
+      )}
+      <path d="M9.6 19.6a2.65 2.65 0 0 0 4.8 0" />
     </svg>
   );
 }
@@ -165,6 +180,10 @@ export function NotificationBellMenu() {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState<InboxFilter>('all');
   const [limit, setLimit] = useState(20);
+  const [pingCount, setPingCount] = useState(0);
+  const [isJiggling, setIsJiggling] = useState(false);
+  const suppressNextOpenPingRef = useRef(false);
+  const jiggleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const unreadQuery = useUnreadNotificationCount();
   const listQuery = useNotificationsList({
@@ -197,6 +216,31 @@ export function NotificationBellMenu() {
     return () => window.removeEventListener('keydown', handleKey);
   }, [open]);
 
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const handlePing = () => {
+      if (suppressNextOpenPingRef.current) {
+        suppressNextOpenPingRef.current = false;
+        return;
+      }
+      setPingCount((prev) => prev + 1);
+      setIsJiggling(true);
+      if (jiggleTimerRef.current) {
+        clearTimeout(jiggleTimerRef.current);
+      }
+      jiggleTimerRef.current = setTimeout(() => {
+        setIsJiggling(false);
+      }, 700);
+    };
+    window.addEventListener(NOTIFICATION_PING_EVENT, handlePing);
+    return () => {
+      window.removeEventListener(NOTIFICATION_PING_EVENT, handlePing);
+      if (jiggleTimerRef.current) {
+        clearTimeout(jiggleTimerRef.current);
+      }
+    };
+  }, []);
+
   const badgeLabel = useMemo(() => {
     if (unreadCount <= 0) return null;
     return unreadCount > 99 ? '99+' : String(unreadCount);
@@ -206,7 +250,10 @@ export function NotificationBellMenu() {
     const nextOpen = !open;
     setOpen(nextOpen);
     if (nextOpen) {
-      void unreadQuery.refetch();
+      suppressNextOpenPingRef.current = true;
+      void unreadQuery.refetch().finally(() => {
+        suppressNextOpenPingRef.current = false;
+      });
     }
   };
 
@@ -231,6 +278,8 @@ export function NotificationBellMenu() {
         }
         aria-expanded={open}
         title="Notifications"
+        data-ping-count={pingCount}
+        data-jiggling={isJiggling ? 'true' : 'false'}
         className={cn(
           'mobile-header-icon-btn relative flex h-8 items-center rounded-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D] md:h-9 md:rounded-[12px]',
           badgeLength >= 3
@@ -240,25 +289,37 @@ export function NotificationBellMenu() {
               : 'w-8 justify-center md:w-9',
         )}
       >
-        <span className="relative inline-flex h-[20px] w-[20px] shrink-0 items-center justify-center md:h-[21px] md:w-[21px]">
-          <NotificationBellIcon className="h-[20px] w-[20px] md:h-[21px] md:w-[21px]" />
+        <motion.span
+          animate={
+            isJiggling
+              ? { rotate: [0, -14, 14, -10, 10, -5, 4, 0] }
+              : { rotate: 0 }
+          }
+          transition={{ duration: 0.65, ease: 'easeInOut' }}
+          style={{ transformOrigin: '50% 18%' }}
+          className="relative inline-flex h-[20px] w-[20px] shrink-0 items-center justify-center md:h-[21px] md:w-[21px]"
+        >
+          <NotificationBellIcon
+            hasBadge={Boolean(badgeLabel)}
+            className="h-[20px] w-[20px] md:h-[21px] md:w-[21px]"
+          />
           <AnimatePresence initial={false}>
             {badgeLabel && (
               <motion.span
                 key="notification-badge-pill"
-                initial={{ opacity: 0, scaleX: 0.45, scaleY: 0.75 }}
+                initial={{ opacity: 0, scaleX: 0.4, scaleY: 0.75 }}
                 animate={{ opacity: 1, scaleX: 1, scaleY: 1 }}
-                exit={{ opacity: 0, scaleX: 0.45, scaleY: 0.75 }}
+                exit={{ opacity: 0, scaleX: 0.4, scaleY: 0.75 }}
                 transition={{ duration: 0.22, ease: SMOOTH_EASE_IN_OUT }}
                 style={{ originX: 0 }}
                 data-testid="notification-unread-badge"
-                className="notification-unread-badge pointer-events-none absolute -top-[2.5px] left-[10.5px] inline-flex h-[14px] min-w-[14px] items-center justify-center rounded-[4.5px] px-[3.5px] text-[9.5px] leading-none font-bold tabular-nums whitespace-nowrap md:-top-[2.5px] md:left-[11px] md:h-[15px] md:min-w-[15px] md:rounded-[5px] md:px-[4px] md:text-[10px]"
+                className="notification-unread-badge pointer-events-none absolute -top-[2px] left-[11.5px] inline-flex h-[12px] min-w-[12px] items-center justify-center rounded-full px-[3.5px] text-[8.5px] leading-none font-bold tabular-nums whitespace-nowrap md:-top-[2px] md:left-[12px] md:h-[13px] md:min-w-[13px] md:px-[4px] md:text-[9px]"
               >
                 {badgeLabel}
               </motion.span>
             )}
           </AnimatePresence>
-        </span>
+        </motion.span>
       </motion.button>
 
       <AnimatePresence>
