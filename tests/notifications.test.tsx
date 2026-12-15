@@ -171,7 +171,9 @@ describe('Phase 1 Notifications (P0)', () => {
 
     await user.click(screen.getByRole('button', { name: /notifications/i }));
 
-    expect(await screen.findByRole('dialog', { name: /notifications inbox/i })).toBeInTheDocument();
+    const inboxDialog = await screen.findByRole('dialog', { name: /notifications inbox/i });
+    expect(inboxDialog).toBeInTheDocument();
+    expect(inboxDialog.closest('header')).toBeNull();
     expect(await screen.findByText('New task assigned: Security Audit')).toBeInTheDocument();
     expect(screen.getByText('Removed from team: Ops Squad')).toBeInTheDocument();
     expect(screen.getByText('Submission approved: API Docs')).toBeInTheDocument();
