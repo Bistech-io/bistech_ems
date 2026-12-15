@@ -67,18 +67,7 @@ describe('Phase 1 Notifications (P0)', () => {
     expect(resolveNotificationHref('board.notice.pinned', { feedbackId: 'post-42' })).toBe(
       '/board?postId=post-42',
     );
-    expect(resolveNotificationHref('attendance.late')).toBe('/attendance');
-    expect(resolveNotificationHref('attendance.late_pattern')).toBe('/attendance/employees');
-    expect(
-      resolveNotificationHref('attendance.late_pattern', {
-        employeeId: 'emp-101',
-        workDate: '2026-12-10',
-        href: '/attendance/employees',
-      }),
-    ).toBe('/attendance/employees?employeeId=emp-101&workDate=2026-12-10');
-    expect(resolveNotificationHref('attendance.late_pattern', { employeeId: 'emp-101' })).toBe(
-      '/attendance/employees?employeeId=emp-101',
-    );
+    expect(resolveNotificationHref('attendance.missed_checkout')).toBe('/attendance');
     expect(resolveNotificationHref('employee.welcome')).toBe('/account/profile');
     expect(resolveNotificationHref('auth.password_changed')).toBe('/account/profile');
     expect(resolveNotificationHref('user.account_status_changed')).toBe('/account/profile');
@@ -569,5 +558,32 @@ describe('Phase 4 Notifications (P3)', () => {
     await waitFor(() => {
       expect(screen.getByTestId('notification-unread-badge')).toHaveTextContent('1');
     });
+  });
+
+  it('caps large unread counts at 99+ in a compact side-expanding pill without inflating into a circle', async () => {
+    server.use(
+      http.get('/api/v1/notifications/unread-count', () =>
+        HttpResponse.json({
+          success: true,
+          message: 'ok',
+          data: { unreadCount: 142 },
+          meta: null,
+        }),
+      ),
+    );
+
+    render(
+      <ThemeProvider>
+        <QueryProvider>
+          <AuthProvider initialSession={EMPLOYEE_SESSION}>
+            <MobileAppHeader />
+          </AuthProvider>
+        </QueryProvider>
+      </ThemeProvider>,
+    );
+
+    const badge = await screen.findByTestId('notification-unread-badge');
+    expect(badge).toHaveTextContent('99+');
+    expect(badge).toHaveClass('notification-unread-pill', 'h-[14px]');
   });
 });

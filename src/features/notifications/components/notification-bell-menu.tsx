@@ -29,6 +29,7 @@ import {
   DRAWER_RIGHT_ANIMATE,
   DRAWER_RIGHT_EXIT,
   DRAWER_RIGHT_INITIAL,
+  SMOOTH_EASE_IN_OUT,
 } from '@/lib/ui/motion';
 import { useRegisterRightDrawer, useSwipeRightToClose } from '@/lib/ui/right-drawer';
 import { cn } from '@/lib/utils';
@@ -214,17 +215,32 @@ export function NotificationBellMenu() {
         }
         aria-expanded={open}
         title="Notifications"
-        className="mobile-header-icon-btn relative flex h-8 w-8 items-center justify-center rounded-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D] md:h-9 md:w-9 md:rounded-[12px]"
-      >
-        <Bell className="h-[16px] w-[16px]" strokeWidth={2} />
-        {badgeLabel && (
-          <span
-            data-testid="notification-unread-badge"
-            className="absolute -top-0.5 -right-0.5 flex h-[17px] min-w-[17px] items-center justify-center rounded-full bg-[#4CAF7D] px-1 text-[10px] leading-none font-bold text-[#0B0F0E] ring-2 ring-[#0B0F0E]"
-          >
-            {badgeLabel}
-          </span>
+        className={cn(
+          'mobile-header-icon-btn relative flex h-8 items-center justify-center rounded-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D] md:h-9 md:rounded-[12px]',
+          badgeLabel ? 'min-w-8 px-1.5 md:min-w-9 md:px-2' : 'w-8 md:w-9',
         )}
+      >
+        <Bell className="h-[18px] w-[18px] shrink-0 md:h-[19px] md:w-[19px]" strokeWidth={2} />
+        <AnimatePresence initial={false}>
+          {badgeLabel && (
+            <motion.span
+              key="notification-badge-pill"
+              initial={{ opacity: 0, width: 0, marginLeft: 0, scale: 0.72 }}
+              animate={{ opacity: 1, width: 'auto', marginLeft: 4, scale: 1 }}
+              exit={{ opacity: 0, width: 0, marginLeft: 0, scale: 0.72 }}
+              transition={{ duration: 0.24, ease: SMOOTH_EASE_IN_OUT }}
+              style={{ originX: 0 }}
+              className="-mt-[2px] inline-flex shrink-0 items-center overflow-hidden py-[2px]"
+            >
+              <span
+                data-testid="notification-unread-badge"
+                className="notification-unread-pill inline-flex h-[14px] min-w-[14px] items-center justify-center rounded-full px-[4px] text-[9.5px] leading-none font-bold tabular-nums whitespace-nowrap md:h-[15px] md:min-w-[15px] md:px-[4.5px] md:text-[10px]"
+              >
+                {badgeLabel}
+              </span>
+            </motion.span>
+          )}
+        </AnimatePresence>
       </motion.button>
 
       <AnimatePresence>

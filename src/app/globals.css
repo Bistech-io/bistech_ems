@@ -1144,6 +1144,12 @@ html.light .mobile-header-top-veil {
     color: #ffffff;
 }
 
+.notification-unread-pill {
+    background-color: #4caf7d;
+    color: #0b0f0e;
+    box-shadow: 0 2px 6px -2px rgba(76, 175, 125, 0.55);
+}
+
 /* Eye-Pleasing Liquid Glass Attendance Popup Trigger Button (Own Attendance Dashboard) */
 .attendance-trigger-btn {
     position: relative;
@@ -1366,6 +1372,12 @@ html.light .mobile-header-icon-btn:active {
         0 2px 8px -4px rgba(20, 24, 21, 0.12),
         inset 0 1px 0 rgba(255, 255, 255, 0.95) !important;
     color: #141513 !important;
+}
+
+html.light .notification-unread-pill {
+    background-color: #1f5c3a !important;
+    color: #ffffff !important;
+    box-shadow: 0 2px 6px -2px rgba(31, 92, 58, 0.35) !important;
 }
 
 /* Outer floating Liquid Glass vessel (Topbar + Mobile Bottom Dock):

@@ -331,24 +331,6 @@ export function EmployeeAttendanceDashboard() {
   }, [selectedEmployee, drawerYear, drawerMonth, todayKey]);
 
   useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const handleOpenEmployeeEvent = (event: Event) => {
-      const detail = (
-        event as CustomEvent<{ employeeId?: string; workDate?: string }>
-      ).detail;
-      if (detail?.employeeId) {
-        const deepKey = `${detail.employeeId}:${detail.workDate ?? ''}`;
-        if (openEmployeeCalendarById(employees, detail.employeeId, detail.workDate)) {
-          lastDeepLinkedEmployeeRef.current = deepKey;
-        }
-      }
-    };
-    window.addEventListener('ems:open-employee-attendance', handleOpenEmployeeEvent);
-    return () =>
-      window.removeEventListener('ems:open-employee-attendance', handleOpenEmployeeEvent);
-  }, [employees, openEmployeeCalendarById]);
-
-  useEffect(() => {
     if (!selectedEmployee) return;
     const handleKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') handleCloseEmployeeDrawer();
