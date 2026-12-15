@@ -21,6 +21,7 @@ import type {
 
 export const NOTIFICATION_POLL_INTERVAL_MS = 30_000;
 export const NOTIFICATION_SYNC_EVENT = 'ems:notifications-updated';
+export const NOTIFICATION_PING_EVENT = 'ems:notifications-ping';
 
 export type NotificationSyncDetail =
   | { action: 'mark-read'; notificationId: string }
@@ -48,7 +49,16 @@ export function useUnreadNotificationCount() {
 
   const query = useQuery({
     queryKey: notificationKeys.unreadCount,
-    queryFn: () => fetchUnreadNotificationCount(getActiveWorkspacePingVersion()),
+    queryFn: async () => {
+      const state = queryClient.getQueryState(notificationKeys.unreadCount);
+      const isInitialFetch = !state || state.dataUpdatedAt === 0;
+      const wasInvalidated = Boolean(state?.isInvalidated);
+      const count = await fetchUnreadNotificationCount(getActiveWorkspacePingVersion());
+      if (!isInitialFetch && !wasInvalidated && typeof window !== 'undefined') {
+        window.dispatchEvent(new CustomEvent(NOTIFICATION_PING_EVENT));
+      }
+      return count;
+    },
     enabled,
     staleTime: 0,
     refetchInterval: enabled ? NOTIFICATION_POLL_INTERVAL_MS : false,

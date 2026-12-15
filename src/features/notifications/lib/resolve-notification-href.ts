@@ -12,20 +12,6 @@ export function resolveNotificationHref(
   const safeExplicitHref =
     explicitHref.startsWith('/') && !explicitHref.startsWith('//') ? explicitHref : '';
 
-  if (type === 'attendance.late_pattern') {
-    const employeeId = typeof payload?.employeeId === 'string' ? payload.employeeId.trim() : '';
-    if (
-      employeeId &&
-      (!safeExplicitHref || safeExplicitHref === '/attendance/employees')
-    ) {
-      const qs = new URLSearchParams({ employeeId });
-      const workDate = typeof payload?.workDate === 'string' ? payload.workDate.trim() : '';
-      if (workDate) qs.set('workDate', workDate);
-      return `/attendance/employees?${qs.toString()}`;
-    }
-    return safeExplicitHref || '/attendance/employees';
-  }
-
   if (safeExplicitHref) {
     return safeExplicitHref;
   }
@@ -42,13 +28,6 @@ export function resolveNotificationHref(
   if (type.startsWith('board.') || type.startsWith('feedback.')) {
     const feedbackId = typeof payload?.feedbackId === 'string' ? payload.feedbackId.trim() : '';
     return feedbackId ? `/board?postId=${encodeURIComponent(feedbackId)}` : '/board';
-  }
-
-  if (type === 'attendance.late_pattern') {
-    const employeeId = typeof payload?.employeeId === 'string' ? payload.employeeId.trim() : '';
-    return employeeId
-      ? `/attendance/employees?employeeId=${encodeURIComponent(employeeId)}`
-      : '/attendance/employees';
   }
 
   if (type.startsWith('attendance.') || type.startsWith('organization.')) {
@@ -112,15 +91,6 @@ export function dispatchNotificationDeepLink(notification: {
   ) {
     window.dispatchEvent(
       new CustomEvent('ems:open-board-post', { detail: { postId: payload.feedbackId } }),
-    );
-  } else if (type === 'attendance.late_pattern' && typeof payload?.employeeId === 'string') {
-    window.dispatchEvent(
-      new CustomEvent('ems:open-employee-attendance', {
-        detail: {
-          employeeId: payload.employeeId,
-          workDate: typeof payload.workDate === 'string' ? payload.workDate : undefined,
-        },
-      }),
     );
   }
 }

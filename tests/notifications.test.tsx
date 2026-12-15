@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -67,18 +67,7 @@ describe('Phase 1 Notifications (P0)', () => {
     expect(resolveNotificationHref('board.notice.pinned', { feedbackId: 'post-42' })).toBe(
       '/board?postId=post-42',
     );
-    expect(resolveNotificationHref('attendance.late')).toBe('/attendance');
-    expect(resolveNotificationHref('attendance.late_pattern')).toBe('/attendance/employees');
-    expect(
-      resolveNotificationHref('attendance.late_pattern', {
-        employeeId: 'emp-101',
-        workDate: '2026-12-10',
-        href: '/attendance/employees',
-      }),
-    ).toBe('/attendance/employees?employeeId=emp-101&workDate=2026-12-10');
-    expect(resolveNotificationHref('attendance.late_pattern', { employeeId: 'emp-101' })).toBe(
-      '/attendance/employees?employeeId=emp-101',
-    );
+    expect(resolveNotificationHref('attendance.missed_checkout')).toBe('/attendance');
     expect(resolveNotificationHref('employee.welcome')).toBe('/account/profile');
     expect(resolveNotificationHref('auth.password_changed')).toBe('/account/profile');
     expect(resolveNotificationHref('user.account_status_changed')).toBe('/account/profile');
@@ -182,7 +171,9 @@ describe('Phase 1 Notifications (P0)', () => {
 
     await user.click(screen.getByRole('button', { name: /notifications/i }));
 
-    expect(await screen.findByRole('dialog', { name: /notifications inbox/i })).toBeInTheDocument();
+    const inboxDialog = await screen.findByRole('dialog', { name: /notifications inbox/i });
+    expect(inboxDialog).toBeInTheDocument();
+    expect(inboxDialog.closest('header')).toBeNull();
     expect(await screen.findByText('New task assigned: Security Audit')).toBeInTheDocument();
     expect(screen.getByText('Removed from team: Ops Squad')).toBeInTheDocument();
     expect(screen.getByText('Submission approved: API Docs')).toBeInTheDocument();
@@ -569,5 +560,99 @@ describe('Phase 4 Notifications (P3)', () => {
     await waitFor(() => {
       expect(screen.getByTestId('notification-unread-badge')).toHaveTextContent('1');
     });
+  });
+
+  it('caps large unread counts at 99+ in a side-expanding dot pill and jiggles the bell on every ping', async () => {
+    let pingHits = 0;
+    server.use(
+      http.get('/api/v1/notifications/unread-count', () => {
+        pingHits += 1;
+        return HttpResponse.json({
+          success: true,
+          message: 'ok',
+          data: { unreadCount: 142 },
+          meta: null,
+        });
+      }),
+    );
+
+    render(
+      <ThemeProvider>
+        <QueryProvider>
+          <AuthProvider initialSession={EMPLOYEE_SESSION}>
+            <MobileAppHeader />
+          </AuthProvider>
+        </QueryProvider>
+      </ThemeProvider>,
+    );
+
+    const badge = await screen.findByTestId('notification-unread-badge');
+    expect(badge).toHaveTextContent('99+');
+    expect(badge).toHaveClass('notification-unread-badge', 'h-[12px]', 'rounded-full');
+
+    const bellButton = screen.getByRole('button', { name: /notifications/i });
+    expect(bellButton).toHaveAttribute('data-ping-count', '0');
+    expect(bellButton).toHaveAttribute('data-jiggling', 'false');
+
+    // Simulate a periodic/focus ping where unreadCount stays unchanged (142 -> 142)
+    window.dispatchEvent(new Event('visibilitychange'));
+
+    await waitFor(() => {
+      expect(pingHits).toBeGreaterThanOrEqual(2);
+      expect(bellButton).toHaveAttribute('data-ping-count', '1');
+      expect(bellButton).toHaveAttribute('data-jiggling', 'true');
+    });
+
+    // Jiggle resets cleanly so subsequent pings also trigger a visible jiggle
+    await waitFor(
+      () => {
+        expect(bellButton).toHaveAttribute('data-jiggling', 'false');
+      },
+      { timeout: 1500 },
+    );
+
+    window.dispatchEvent(new Event('visibilitychange'));
+    await waitFor(() => {
+      expect(bellButton).toHaveAttribute('data-ping-count', '2');
+      expect(bellButton).toHaveAttribute('data-jiggling', 'true');
+    });
+  });
+
+  it('opens notification drawer from the right with left-side breathing room and closes on swipe right', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <ThemeProvider>
+        <QueryProvider>
+          <AuthProvider initialSession={EMPLOYEE_SESSION}>
+            <MobileAppHeader />
+          </AuthProvider>
+        </QueryProvider>
+      </ThemeProvider>,
+    );
+
+    await user.click(await screen.findByRole('button', { name: /notifications/i }));
+
+    const drawer = await screen.findByRole('dialog', { name: /notifications inbox/i });
+    expect(drawer).toHaveClass('w-[calc(100%-3rem)]', 'rounded-l-[1.75rem]');
+    expect(drawer.parentElement).toHaveClass('justify-end');
+
+    // Vertical scroll touch gesture must NOT close the drawer
+    fireEvent.touchStart(drawer, { touches: [{ clientX: 160, clientY: 200 }] });
+    fireEvent.touchMove(drawer, { touches: [{ clientX: 165, clientY: 360 }] });
+    fireEvent.touchEnd(drawer, { changedTouches: [{ clientX: 165, clientY: 360 }] });
+    expect(screen.getByRole('dialog', { name: /notifications inbox/i })).toBeInTheDocument();
+
+    // Horizontal swipe-right touch gesture (> 84px) closes the drawer
+    fireEvent.touchStart(drawer, { touches: [{ clientX: 90, clientY: 200 }] });
+    fireEvent.touchMove(drawer, { touches: [{ clientX: 220, clientY: 208 }] });
+    fireEvent.touchEnd(drawer, { changedTouches: [{ clientX: 220, clientY: 208 }] });
+
+    await waitFor(
+      () => {
+        expect(screen.queryByRole('dialog', { name: /notifications inbox/i })).not.toBeInTheDocument();
+      },
+      { timeout: 2500 },
+    );
   });
 });

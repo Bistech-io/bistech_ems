@@ -37,7 +37,7 @@ const CATEGORY_METADATA: Record<
   },
   attendance: {
     label: 'Attendance',
-    description: 'Late check-in notices, missed check-outs, and attendance pattern alerts.',
+    description: 'Missed check-out reminders after shift end.',
   },
   organization: {
     label: 'Organization & Holidays',
