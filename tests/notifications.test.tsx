@@ -560,7 +560,7 @@ describe('Phase 4 Notifications (P3)', () => {
     });
   });
 
-  it('caps large unread counts at 99+ in a compact side-expanding pill without inflating into a circle', async () => {
+  it('caps large unread counts at 99+ in a compact brand squircle badge without inflating into a circle', async () => {
     server.use(
       http.get('/api/v1/notifications/unread-count', () =>
         HttpResponse.json({
@@ -584,6 +584,6 @@ describe('Phase 4 Notifications (P3)', () => {
 
     const badge = await screen.findByTestId('notification-unread-badge');
     expect(badge).toHaveTextContent('99+');
-    expect(badge).toHaveClass('notification-unread-pill', 'h-[14px]');
+    expect(badge).toHaveClass('notification-unread-badge', 'h-[14px]', 'rounded-[4.5px]');
   });
 });

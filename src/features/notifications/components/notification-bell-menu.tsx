@@ -147,6 +147,20 @@ function NotificationCategoryBadge({ type }: { type: string }) {
   );
 }
 
+function NotificationBellIcon({ className }: { className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="currentColor"
+      aria-hidden="true"
+      className={className}
+    >
+      <path d="M12 1.8c-.62 0-1.08.58-1.22 1.56C7.54 4.02 5.6 6.72 5.6 10.25v3.35c0 1.46-1.02 2.38-1.88 3.12-.42.36-.16 1.03.39 1.03h15.78c.55 0 .81-.67.39-1.03-.86-.74-1.88-1.66-1.88-3.12v-3.35c0-3.53-1.94-6.23-5.18-6.89C13.08 2.38 12.62 1.8 12 1.8Z" />
+      <circle cx="12" cy="20.55" r="1.75" />
+    </svg>
+  );
+}
+
 export function NotificationBellMenu() {
   const [open, setOpen] = useState(false);
   const [filter, setFilter] = useState<InboxFilter>('all');
@@ -204,6 +218,8 @@ export function NotificationBellMenu() {
     setOpen(false);
   };
 
+  const badgeLength = badgeLabel?.length ?? 0;
+
   return (
     <>
       <motion.button
@@ -216,31 +232,33 @@ export function NotificationBellMenu() {
         aria-expanded={open}
         title="Notifications"
         className={cn(
-          'mobile-header-icon-btn relative flex h-8 items-center justify-center rounded-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D] md:h-9 md:rounded-[12px]',
-          badgeLabel ? 'min-w-8 px-1.5 md:min-w-9 md:px-2' : 'w-8 md:w-9',
+          'mobile-header-icon-btn relative flex h-8 items-center rounded-[11px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D] md:h-9 md:rounded-[12px]',
+          badgeLength >= 3
+            ? 'justify-start pl-[5px] pr-[16px] md:pl-[6.5px] md:pr-[17px]'
+            : badgeLength === 2
+              ? 'justify-start pl-[5px] pr-[10px] md:pl-[6.5px] md:pr-[11px]'
+              : 'w-8 justify-center md:w-9',
         )}
       >
-        <Bell className="h-[18px] w-[18px] shrink-0 md:h-[19px] md:w-[19px]" strokeWidth={2} />
-        <AnimatePresence initial={false}>
-          {badgeLabel && (
-            <motion.span
-              key="notification-badge-pill"
-              initial={{ opacity: 0, width: 0, marginLeft: 0, scale: 0.72 }}
-              animate={{ opacity: 1, width: 'auto', marginLeft: 4, scale: 1 }}
-              exit={{ opacity: 0, width: 0, marginLeft: 0, scale: 0.72 }}
-              transition={{ duration: 0.24, ease: SMOOTH_EASE_IN_OUT }}
-              style={{ originX: 0 }}
-              className="-mt-[2px] inline-flex shrink-0 items-center overflow-hidden py-[2px]"
-            >
-              <span
+        <span className="relative inline-flex h-[20px] w-[20px] shrink-0 items-center justify-center md:h-[21px] md:w-[21px]">
+          <NotificationBellIcon className="h-[20px] w-[20px] md:h-[21px] md:w-[21px]" />
+          <AnimatePresence initial={false}>
+            {badgeLabel && (
+              <motion.span
+                key="notification-badge-pill"
+                initial={{ opacity: 0, scaleX: 0.45, scaleY: 0.75 }}
+                animate={{ opacity: 1, scaleX: 1, scaleY: 1 }}
+                exit={{ opacity: 0, scaleX: 0.45, scaleY: 0.75 }}
+                transition={{ duration: 0.22, ease: SMOOTH_EASE_IN_OUT }}
+                style={{ originX: 0 }}
                 data-testid="notification-unread-badge"
-                className="notification-unread-pill inline-flex h-[14px] min-w-[14px] items-center justify-center rounded-full px-[4px] text-[9.5px] leading-none font-bold tabular-nums whitespace-nowrap md:h-[15px] md:min-w-[15px] md:px-[4.5px] md:text-[10px]"
+                className="notification-unread-badge pointer-events-none absolute -top-[2.5px] left-[10.5px] inline-flex h-[14px] min-w-[14px] items-center justify-center rounded-[4.5px] px-[3.5px] text-[9.5px] leading-none font-bold tabular-nums whitespace-nowrap md:-top-[2.5px] md:left-[11px] md:h-[15px] md:min-w-[15px] md:rounded-[5px] md:px-[4px] md:text-[10px]"
               >
                 {badgeLabel}
-              </span>
-            </motion.span>
-          )}
-        </AnimatePresence>
+              </motion.span>
+            )}
+          </AnimatePresence>
+        </span>
       </motion.button>
 
       <AnimatePresence>
