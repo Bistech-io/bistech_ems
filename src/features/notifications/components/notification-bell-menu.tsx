@@ -30,6 +30,7 @@ import {
   DRAWER_RIGHT_ANIMATE,
   DRAWER_RIGHT_EXIT,
   DRAWER_RIGHT_INITIAL,
+  SIDE_PANEL_TRANSITION,
   SMOOTH_EASE_IN_OUT,
 } from '@/lib/ui/motion';
 import { useRegisterRightDrawer, useSwipeRightToClose } from '@/lib/ui/right-drawer';
@@ -208,7 +209,7 @@ export function NotificationBellMenu() {
   const total = listQuery.data?.meta.total ?? items.length;
   const hasMore = items.length < total;
 
-  useRegisterRightDrawer(open, 420);
+  useRegisterRightDrawer(open, 400);
   const { x: drawerDragX, ...drawerSwipeHandlers } = useSwipeRightToClose(open, () =>
     setOpen(false),
   );
@@ -352,18 +353,19 @@ export function NotificationBellMenu() {
                   initial={DRAWER_RIGHT_INITIAL}
                   animate={DRAWER_RIGHT_ANIMATE}
                   exit={DRAWER_RIGHT_EXIT}
+                  transition={SIDE_PANEL_TRANSITION}
                   style={{ x: drawerDragX }}
                   {...drawerSwipeHandlers}
-                  className="relative z-10 flex h-full w-full max-w-[420px] flex-col overscroll-contain border-l border-[#23302B] bg-[#131A17] text-[#F0F5F2] shadow-2xl"
+                  className="relative z-10 flex h-full w-[calc(100%-3rem)] max-w-[400px] flex-col overscroll-contain rounded-l-[1.75rem] border-l border-[#23302B] bg-[#131A17] text-[#F0F5F2] shadow-2xl"
                 >
                   {/* Drawer Header */}
-                  <div className="flex items-center justify-between gap-2.5 border-b border-[#23302B] px-4 pt-[calc(0.9rem+env(safe-area-inset-top,0px))] pb-3.5 sm:px-5 sm:py-4">
-                    <div className="flex min-w-0 items-center gap-2.5">
-                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 text-[#4CAF7D]">
+                  <div className="flex items-center justify-between gap-2 border-b border-[#23302B] px-4 pt-[calc(0.9rem+env(safe-area-inset-top,0px))] pb-3.5 sm:px-5 sm:py-4">
+                    <div className="flex min-w-0 items-center gap-2 sm:gap-2.5">
+                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 text-[#4CAF7D] sm:h-9 sm:w-9">
                         <Bell className="h-4 w-4" />
                       </span>
                       <div className="min-w-0">
-                        <h2 className="font-heading truncate text-base font-bold text-[#F0F5F2]">
+                        <h2 className="font-heading truncate text-[15px] font-bold text-[#F0F5F2] sm:text-base">
                           Notifications
                         </h2>
                         <p className="text-xs text-[#6E8078]">
@@ -377,7 +379,7 @@ export function NotificationBellMenu() {
                         type="button"
                         onClick={() => markAllReadMutation.mutate()}
                         disabled={unreadCount === 0 || markAllReadMutation.isPending}
-                        className="inline-flex shrink-0 items-center gap-1.5 rounded-xl border border-[#23302B] bg-[#131A17] px-2.5 py-1.5 text-xs font-medium whitespace-nowrap text-[#A3B3AC] transition-colors hover:border-[#2E8B57]/50 hover:text-[#4CAF7D] disabled:cursor-not-allowed disabled:opacity-45"
+                        className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-[#23302B] bg-[#131A17] px-2 py-1 text-[11px] font-medium whitespace-nowrap text-[#A3B3AC] transition-colors hover:border-[#2E8B57]/50 hover:text-[#4CAF7D] disabled:cursor-not-allowed disabled:opacity-45 sm:gap-1.5 sm:px-2.5 sm:py-1.5 sm:text-xs"
                       >
                         <CheckCheck className="h-3.5 w-3.5 shrink-0" />
                         <span>Mark all read</span>

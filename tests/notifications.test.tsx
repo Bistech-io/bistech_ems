@@ -1,5 +1,5 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
@@ -616,5 +616,43 @@ describe('Phase 4 Notifications (P3)', () => {
       expect(bellButton).toHaveAttribute('data-ping-count', '2');
       expect(bellButton).toHaveAttribute('data-jiggling', 'true');
     });
+  });
+
+  it('opens notification drawer from the right with left-side breathing room and closes on swipe right', async () => {
+    const user = userEvent.setup();
+
+    render(
+      <ThemeProvider>
+        <QueryProvider>
+          <AuthProvider initialSession={EMPLOYEE_SESSION}>
+            <MobileAppHeader />
+          </AuthProvider>
+        </QueryProvider>
+      </ThemeProvider>,
+    );
+
+    await user.click(await screen.findByRole('button', { name: /notifications/i }));
+
+    const drawer = await screen.findByRole('dialog', { name: /notifications inbox/i });
+    expect(drawer).toHaveClass('w-[calc(100%-3rem)]', 'rounded-l-[1.75rem]');
+    expect(drawer.parentElement).toHaveClass('justify-end');
+
+    // Vertical scroll touch gesture must NOT close the drawer
+    fireEvent.touchStart(drawer, { touches: [{ clientX: 160, clientY: 200 }] });
+    fireEvent.touchMove(drawer, { touches: [{ clientX: 165, clientY: 360 }] });
+    fireEvent.touchEnd(drawer, { changedTouches: [{ clientX: 165, clientY: 360 }] });
+    expect(screen.getByRole('dialog', { name: /notifications inbox/i })).toBeInTheDocument();
+
+    // Horizontal swipe-right touch gesture (> 84px) closes the drawer
+    fireEvent.touchStart(drawer, { touches: [{ clientX: 90, clientY: 200 }] });
+    fireEvent.touchMove(drawer, { touches: [{ clientX: 220, clientY: 208 }] });
+    fireEvent.touchEnd(drawer, { changedTouches: [{ clientX: 220, clientY: 208 }] });
+
+    await waitFor(
+      () => {
+        expect(screen.queryByRole('dialog', { name: /notifications inbox/i })).not.toBeInTheDocument();
+      },
+      { timeout: 2500 },
+    );
   });
 });
