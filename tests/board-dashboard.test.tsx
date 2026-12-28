@@ -4,6 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoardDashboard } from '@/features/board/components/board-dashboard';
 import * as boardApi from '@/features/board/api';
 import * as authProvider from '@/providers/auth-provider';
+// The page loads these on demand. Loading them here keeps the tests independent of machine speed.
+import '@/features/board/components/board-post-detail-modal';
+import '@/features/board/components/create-board-post-modal';
 
 vi.mock('@/features/board/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/features/board/api')>();

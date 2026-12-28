@@ -7,6 +7,10 @@ import { TasksDashboard } from '@/features/tasks/components/tasks-dashboard';
 import { authHandlers, resetMockSessionState } from '@/mocks/handlers';
 import { AuthProvider } from '@/providers/auth-provider';
 import { QueryProvider } from '@/providers/query-provider';
+// The page loads these on demand. Loading them here keeps the tests independent of machine speed.
+import '@/features/tasks/components/confirm-delete-task-modal';
+import '@/features/tasks/components/create-task-modal';
+import '@/features/tasks/components/task-detail-drawer';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
