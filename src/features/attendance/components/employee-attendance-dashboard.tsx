@@ -266,7 +266,7 @@ export function EmployeeAttendanceDashboard() {
       fetchOrgAttendanceRange({ from, to, limit: 100 }).catch(
         () => [] as OrgAttendanceListItem[],
       ),
-      fetchOrgFirstCheckInDates(to).catch(() => ({}) as Record<string, string>),
+      fetchOrgFirstCheckInDates().catch(() => ({}) as Record<string, string>),
     ])
       .then(([empList, deptList, attList, firstDates]) => {
         if (cancelled) return;
@@ -311,7 +311,7 @@ export function EmployeeAttendanceDashboard() {
         to: bounds.to,
         limit: 100,
       }).catch(() => [] as OrgAttendanceListItem[]),
-      fetchEmployeeFirstCheckInDate(selectedEmployee.id, todayKey).catch(() => null),
+      fetchEmployeeFirstCheckInDate(selectedEmployee.id).catch(() => null),
     ])
       .then(([list, earliestDate]) => {
         if (!cancelled) {

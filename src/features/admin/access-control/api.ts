@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { scopeLevelSchema, successEnvelopeSchema } from '@ems/contracts';
 import { apiRequest } from '@/lib/api/client';
+import { REFERENCE_STALE_MS } from '@/lib/api/stale-times';
 import { ApiError } from '@/lib/api/errors';
 import {
   ROLE_DEFAULT_PERMISSIONS,
@@ -97,6 +98,7 @@ function mapRoleDto(dto: z.infer<typeof roleDtoSchema>): AccessControlRole {
 export async function fetchAccessControlRoles(): Promise<AccessControlRole[]> {
   const res = await apiRequest('/roles', {
     method: 'GET',
+    staleTimeMs: REFERENCE_STALE_MS,
     schema: rolesListResponseSchema,
   });
 
@@ -111,6 +113,7 @@ export async function fetchPermissionCatalog(): Promise<PermissionCatalogItem[]>
   try {
     const res = await apiRequest('/permissions', {
       method: 'GET',
+      staleTimeMs: REFERENCE_STALE_MS,
       schema: permissionsListResponseSchema,
     });
 

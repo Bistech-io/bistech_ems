@@ -12,17 +12,17 @@ const lexend = localFont({
   display: 'swap',
   src: [
     {
-      path: '../../public/fonts/Lexend/static/Lexend-Light.ttf',
+      path: './fonts/Lexend-Light.woff2',
       weight: '300',
       style: 'normal',
     },
     {
-      path: '../../public/fonts/Lexend/static/Lexend-Regular.ttf',
+      path: './fonts/Lexend-Regular.woff2',
       weight: '400',
       style: 'normal',
     },
     {
-      path: '../../public/fonts/Lexend/static/Lexend-SemiBold.ttf',
+      path: './fonts/Lexend-SemiBold.woff2',
       weight: '600',
       style: 'normal',
     },
@@ -79,7 +79,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <MockProvider>
             <QueryProvider>
               <MotionProvider>
-                <AuthProvider>{children}</AuthProvider>
+                <AuthProvider deferHydration>{children}</AuthProvider>
               </MotionProvider>
             </QueryProvider>
           </MockProvider>

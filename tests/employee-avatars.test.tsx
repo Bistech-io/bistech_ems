@@ -10,6 +10,10 @@ import {
 } from '@/features/account/lib/use-employee-avatars';
 import * as cloudinary from '@/lib/cloudinary';
 
+vi.mock('@/lib/auth/session', () => ({
+  getSession: vi.fn(async () => ({ user: { id: 'user-123' } })),
+}));
+
 vi.mock('@/lib/cloudinary', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/cloudinary')>();
   return {
@@ -61,6 +65,10 @@ describe('Dynamic Cloudinary Employee Avatars', () => {
           'https://res.cloudinary.com/demo/image/upload/v1/bistech_ems/avatars/avatar_user_456.png',
       },
     });
+
+    // The list is shared for a short time instead of asking Cloudinary on every page view
+    await getAvatarRoute(new NextRequest('http://localhost:3000/api/upload/avatar?scope=all'));
+    expect(cloudinary.listCloudinaryAssets).toHaveBeenCalledTimes(1);
   });
 
   it('renders Cloudinary photo dynamically and falls back to initials if image fails to load', async () => {

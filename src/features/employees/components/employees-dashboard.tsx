@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion } from 'framer-motion';
@@ -16,6 +17,7 @@ import {
 import type { OrganizationShiftSettings } from '@/features/attendance/types';
 import { can } from '@/lib/auth/permissions';
 import { useAuth } from '@/providers/auth-provider';
+import { useDeferredMount } from '@/lib/ui/use-deferred-mount';
 import { cn } from '@/lib/utils';
 import {
   fetchDepartments,
@@ -30,7 +32,11 @@ import type {
   EmployeeItem,
   EmployeeLiveStatus,
 } from '../types';
-import { CreateEmployeeModal } from './create-employee-modal';
+
+const CreateEmployeeModal = dynamic(
+  () => import('./create-employee-modal').then((mod) => mod.CreateEmployeeModal),
+  { ssr: false },
+);
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -178,6 +184,7 @@ export function EmployeesDashboard() {
   const [liveStatusFilter, setLiveStatusFilter] = useState<EmployeeLiveStatus | ''>('');
 
   const [createOpen, setCreateOpen] = useState(false);
+  const mountCreateModal = useDeferredMount(createOpen);
 
   useEffect(() => {
     const initTimer = setTimeout(() => setNow(new Date()), 0);
@@ -521,27 +528,29 @@ export function EmployeesDashboard() {
       </section>
 
       {/* Big Create Employee Modal */}
-      <CreateEmployeeModal
-        open={createOpen}
-        departments={departments}
-        designations={designations}
-        onClose={() => setCreateOpen(false)}
-        onCreated={handleCreated}
-        onDesignationCreated={(newDesig) => {
-          setDesignations((prev) => {
-            if (
-              prev.some(
-                (d) =>
-                  d.id === newDesig.id ||
-                  d.title.trim().toLowerCase() === newDesig.title.trim().toLowerCase(),
-              )
-            ) {
-              return prev;
-            }
-            return [...prev, newDesig];
-          });
-        }}
-      />
+      {mountCreateModal && (
+        <CreateEmployeeModal
+          open={createOpen}
+          departments={departments}
+          designations={designations}
+          onClose={() => setCreateOpen(false)}
+          onCreated={handleCreated}
+          onDesignationCreated={(newDesig) => {
+            setDesignations((prev) => {
+              if (
+                prev.some(
+                  (d) =>
+                    d.id === newDesig.id ||
+                    d.title.trim().toLowerCase() === newDesig.title.trim().toLowerCase(),
+                )
+              ) {
+                return prev;
+              }
+              return [...prev, newDesig];
+            });
+          }}
+        />
+      )}
     </motion.div>
   );
 }

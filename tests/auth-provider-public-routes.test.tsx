@@ -2,7 +2,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { render, waitFor } from '@testing-library/react';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
-import { AuthProvider } from '@/providers/auth-provider';
+import { AuthProvider, SessionHydrationFallback } from '@/providers/auth-provider';
 import { buildErrorEnvelope } from '@/mocks/scenarios';
 
 const replaceMock = vi.fn();
@@ -78,5 +78,37 @@ describe('AuthProvider public auth routes', () => {
     await waitFor(() => {
       expect(replaceMock).toHaveBeenCalledWith('/login');
     });
+  });
+});
+
+describe('AuthProvider deferred hydration', () => {
+  it('leaves /auth/me to the server unless the fallback asks for it', async () => {
+    const meSpy = vi.fn();
+    server.use(
+      http.get('/api/v1/auth/me', () => {
+        meSpy();
+        return HttpResponse.json(
+          buildErrorEnvelope('UNAUTHENTICATED', 'Authentication required'),
+          { status: 401 },
+        );
+      }),
+    );
+    currentPathname = '/dashboard';
+
+    const { rerender } = render(
+      <AuthProvider deferHydration>
+        <div>Dashboard Child</div>
+      </AuthProvider>,
+    );
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(meSpy).not.toHaveBeenCalled();
+
+    rerender(
+      <AuthProvider deferHydration>
+        <SessionHydrationFallback />
+      </AuthProvider>,
+    );
+    await waitFor(() => expect(replaceMock).toHaveBeenCalledWith('/login'));
+    expect(meSpy).toHaveBeenCalledTimes(1);
   });
 });

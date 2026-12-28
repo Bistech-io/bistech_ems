@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { successEnvelopeSchema } from '@ems/contracts';
 import { apiRequest } from '@/lib/api/client';
+import { LIST_STALE_MS } from '@/lib/api/stale-times';
 
 export const employeeProfileSchema = z.object({
   employeeId: z.string(),
@@ -53,6 +54,7 @@ export interface UpdateMyProfilePayload {
 export async function fetchMyProfile(): Promise<EmployeeProfileData> {
   const res = await apiRequest('/employees/me/profile', {
     method: 'GET',
+    staleTimeMs: LIST_STALE_MS,
     schema: employeeProfileResponseSchema,
   });
   return res.data;

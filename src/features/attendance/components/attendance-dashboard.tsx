@@ -289,6 +289,27 @@ function buildCalendarRecordsMap(
   return records;
 }
 
+/** Ticks every second on its own, so the rest of the page does not re-render with it. */
+function StopwatchDisplay({
+  checkInIso,
+  checkOutIso,
+  workEnd,
+}: {
+  checkInIso: string | null | undefined;
+  checkOutIso: string | null | undefined;
+  workEnd: string;
+}) {
+  const [now, setNow] = useState(() => new Date());
+
+  useEffect(() => {
+    if (checkOutIso) return;
+    const timer = setInterval(() => setNow(new Date()), 1_000);
+    return () => clearInterval(timer);
+  }, [checkOutIso]);
+
+  return computeStopwatchState(checkInIso, checkOutIso, workEnd, now).display;
+}
+
 export function AttendanceDashboard() {
   const { user, session, activeRole, isLoading: isAuthLoading } = useAuth();
   const hasEmployeeProfile = Boolean(session?.employeeId);
@@ -320,7 +341,8 @@ export function AttendanceDashboard() {
   const [isSavingShift, setIsSavingShift] = useState(false);
   const [shiftFeedback, setShiftFeedback] = useState<string | null>(null);
 
-  // 1-second ticker so live clock and stopwatch update smoothly
+  // Checks every second but only updates when the minute changes, which is all this page displays.
+  // The running stopwatch has its own one-second ticker.
   useEffect(() => {
     const initTimer = setTimeout(() => {
       const current = new Date();
@@ -330,7 +352,14 @@ export function AttendanceDashboard() {
       setSelectedDateKey(formatDateKey(current));
     }, 0);
 
-    const timer = setInterval(() => setNow(new Date()), 1_000);
+    const timer = setInterval(() => {
+      const current = new Date();
+      setNow((prev) =>
+        prev && Math.floor(prev.getTime() / 60_000) === Math.floor(current.getTime() / 60_000)
+          ? prev
+          : current,
+      );
+    }, 1_000);
     return () => {
       clearTimeout(initTimer);
       clearInterval(timer);
@@ -561,15 +590,17 @@ export function AttendanceDashboard() {
   const selectedRecord = recordsByDate[selectedDateKey];
   const isViewingToday = selectedDateKey === todayKey;
 
+  const stopwatchRecord = isViewingToday ? todayRecord : selectedRecord;
+  const stopwatchWorkEnd = shiftSettings?.workEnd ?? '18:30';
   const stopwatch = useMemo(
     () =>
       computeStopwatchState(
-        isViewingToday ? todayRecord?.checkInIso : selectedRecord?.checkInIso,
-        isViewingToday ? todayRecord?.checkOutIso : selectedRecord?.checkOutIso,
-        shiftSettings?.workEnd ?? '18:30',
+        stopwatchRecord?.checkInIso,
+        stopwatchRecord?.checkOutIso,
+        stopwatchWorkEnd,
         now,
       ),
-    [isViewingToday, todayRecord, selectedRecord, shiftSettings?.workEnd, now],
+    [stopwatchRecord, stopwatchWorkEnd, now],
   );
 
   const summary = useMemo(() => {
@@ -1131,7 +1162,11 @@ export function AttendanceDashboard() {
                     {isWaitingForData ? (
                       <span className="inline-block h-5 w-20 animate-pulse rounded bg-[#1A2420]" />
                     ) : selectedRecord?.checkInIso ? (
-                      stopwatch.display
+                      <StopwatchDisplay
+                        checkInIso={stopwatchRecord?.checkInIso}
+                        checkOutIso={stopwatchRecord?.checkOutIso}
+                        workEnd={stopwatchWorkEnd}
+                      />
                     ) : (
                       '00:00:00'
                     )}

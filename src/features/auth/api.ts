@@ -98,3 +98,13 @@ export async function changePassword(payload: ChangePasswordRequest): Promise<st
   return res.message;
 }
 
+/**
+ * Fetch for this app's own route handlers, which need a valid session. If the access token has
+ * expired, `me()` renews it and the request is repeated once.
+ */
+export async function fetchWithSession(input: string, init?: RequestInit): Promise<Response> {
+  const response = await fetch(input, init);
+  if (response.status !== 401) return response;
+  await me();
+  return fetch(input, init);
+}

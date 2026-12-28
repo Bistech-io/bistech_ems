@@ -7,6 +7,10 @@ import { TasksDashboard } from '@/features/tasks/components/tasks-dashboard';
 import { authHandlers, resetMockSessionState } from '@/mocks/handlers';
 import { AuthProvider } from '@/providers/auth-provider';
 import { QueryProvider } from '@/providers/query-provider';
+// The page loads these on demand. Loading them here keeps the tests independent of machine speed.
+import '@/features/tasks/components/confirm-delete-task-modal';
+import '@/features/tasks/components/create-task-modal';
+import '@/features/tasks/components/task-detail-drawer';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({
@@ -430,6 +434,60 @@ function setupTaskApiHandlers(options?: { failStatusWithConflict?: boolean }) {
 }
 
 describe('Tasks workflow & backend persistence', () => {
+  it('keeps the confirmation and a half-written comment after a status change', async () => {
+    const user = userEvent.setup();
+    setupTaskApiHandlers();
+
+    render(
+      <QueryProvider>
+        <AuthProvider
+          initialSession={{
+            user: {
+              id: 'user-admin',
+              username: 'admin',
+              email: 'admin@bistech.io',
+              name: 'Admin User',
+              accountStatus: 'active',
+            },
+            employeeId: null,
+            roles: ['super_admin'],
+            permissions: {
+              'task.read': 'org',
+              'task.manage': 'org',
+              'task.assign': 'org',
+              'task.review': 'org',
+              'task.comment': 'org',
+            },
+            csrfToken: 'csrf-1',
+          }}
+        >
+          <TasksDashboard />
+        </AuthProvider>
+      </QueryProvider>,
+    );
+
+    await waitFor(() => {
+      const taskList = screen.getByRole('list', { name: /tasks/i });
+      expect(within(taskList).getByText('Fix payment webhook')).toBeInTheDocument();
+      expect(within(taskList).getByText('In Progress')).toBeInTheDocument();
+    });
+
+    await user.click(screen.getByText('Fix payment webhook'));
+
+    const drawer = await screen.findByRole('dialog', {
+      name: /Task details: Fix payment webhook/i,
+    });
+    const comment = within(drawer).getByPlaceholderText(/write a comment/i);
+    await user.type(comment, 'Half');
+    await user.click(within(drawer).getByRole('button', { name: 'In Review' }));
+    await within(drawer).findByText('Task status updated to In Review.');
+
+    // The drawer syncs with the updated task shortly after the message appears
+    await new Promise((resolve) => setTimeout(resolve, 100));
+    expect(within(drawer).getByText('Task status updated to In Review.')).toBeInTheDocument();
+    expect(comment).toHaveValue('Half');
+  });
+
   it('renders persisted non-todo statuses from GET /tasks and persists drawer + review + comment actions', async () => {
     const user = userEvent.setup();
     const calls = setupTaskApiHandlers();

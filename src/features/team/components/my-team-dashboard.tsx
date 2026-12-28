@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import { Clock, Search, Users } from 'lucide-react';
@@ -16,7 +17,6 @@ import {
   fetchTodayOrgAttendance,
   type OrgAttendanceItem,
 } from '@/features/employees/api';
-import { EmployeeProfileModal } from '@/features/employees/components/employee-profile-modal';
 import {
   deriveEmployeeLiveStatus,
   LIVE_STATUS_STYLES,
@@ -26,8 +26,14 @@ import type {
   EmployeeItem,
   EmployeeLiveStatus,
 } from '@/features/employees/types';
+import { useDeferredMount } from '@/lib/ui/use-deferred-mount';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
+
+const EmployeeProfileModal = dynamic(
+  () => import('@/features/employees/components/employee-profile-modal').then((mod) => mod.EmployeeProfileModal),
+  { ssr: false },
+);
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -55,6 +61,7 @@ export function MyTeamDashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedMember, setSelectedMember] = useState<EmployeeItem | null>(null);
+  const mountProfile = useDeferredMount(selectedMember !== null);
 
   useEffect(() => {
     const initTimer = setTimeout(() => setNow(new Date()), 0);
@@ -288,22 +295,24 @@ export function MyTeamDashboard() {
         )}
       </section>
 
-      <EmployeeProfileModal
-        employee={selectedMember}
-        liveStatus={selectedMember ? deriveLiveStatus(selectedMember) : 'available'}
-        designations={designations}
-        canEditDesignation={false}
-        onClose={() => setSelectedMember(null)}
-        onDesignationUpdated={() => {}}
-        onLiveStatusChange={(id, status) => {
-          setStatusOverrides((prev) => {
-            const next = { ...prev };
-            if (status === 'auto') delete next[id];
-            else next[id] = status;
-            return next;
-          });
-        }}
-      />
+      {mountProfile && (
+        <EmployeeProfileModal
+          employee={selectedMember}
+          liveStatus={selectedMember ? deriveLiveStatus(selectedMember) : 'available'}
+          designations={designations}
+          canEditDesignation={false}
+          onClose={() => setSelectedMember(null)}
+          onDesignationUpdated={() => {}}
+          onLiveStatusChange={(id, status) => {
+            setStatusOverrides((prev) => {
+              const next = { ...prev };
+              if (status === 'auto') delete next[id];
+              else next[id] = status;
+              return next;
+            });
+          }}
+        />
+      )}
     </motion.div>
   );
 }

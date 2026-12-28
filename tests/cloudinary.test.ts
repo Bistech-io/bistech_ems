@@ -9,15 +9,23 @@ import {
   uploadToCloudinary,
 } from '@/lib/cloudinary';
 import { DELETE, GET, POST } from '@/app/api/upload/avatar/route';
+import { getSession } from '@/lib/auth/session';
+import { buildAuthMePayload } from '@/mocks/scenarios';
+
+vi.mock('@/lib/auth/session', () => ({ getSession: vi.fn() }));
+
+const SESSION = buildAuthMePayload('employee', 'Test Employee', ['employee'], 'csrf-test');
+const OWN_PUBLIC_ID = `bistech_ems/avatars/avatar_${SESSION.user.id}`;
 
 describe('Cloudinary Utility & Avatar API', () => {
   const originalEnv = process.env.CLOUDINARY_URL;
   const mockUrl =
-    'cloudinary://534931377751574:1FgxbdHEhZLpWgMk98kp_dhv3Gs@bwr0yh78';
+    'cloudinary://123456789012345:fake-api-secret@test-cloud';
 
   beforeEach(() => {
     process.env.CLOUDINARY_URL = mockUrl;
     vi.restoreAllMocks();
+    vi.mocked(getSession).mockResolvedValue(SESSION);
   });
 
   afterEach(() => {
@@ -27,9 +35,9 @@ describe('Cloudinary Utility & Avatar API', () => {
   describe('parseCloudinaryUrl', () => {
     it('parses credentials from CLOUDINARY_URL correctly', () => {
       const config = parseCloudinaryUrl(mockUrl);
-      expect(config.cloudName).toBe('bwr0yh78');
-      expect(config.apiKey).toBe('534931377751574');
-      expect(config.apiSecret).toBe('1FgxbdHEhZLpWgMk98kp_dhv3Gs');
+      expect(config.cloudName).toBe('test-cloud');
+      expect(config.apiKey).toBe('123456789012345');
+      expect(config.apiSecret).toBe('fake-api-secret');
     });
 
     it('throws when CLOUDINARY_URL is missing', () => {
@@ -45,7 +53,7 @@ describe('Cloudinary Utility & Avatar API', () => {
   describe('uploadToCloudinary', () => {
     it('sends signed upload request and returns response', async () => {
       const mockResponse = {
-        secure_url: 'https://res.cloudinary.com/bwr0yh78/image/upload/v123/avatar.png',
+        secure_url: 'https://res.cloudinary.com/test-cloud/image/upload/v123/avatar.png',
         public_id: 'bistech_ems/avatars/avatar123',
         format: 'png',
         width: 200,
@@ -63,7 +71,7 @@ describe('Cloudinary Utility & Avatar API', () => {
       expect(result.url).toBe(mockResponse.secure_url);
       expect(result.publicId).toBe(mockResponse.public_id);
       expect(globalThis.fetch).toHaveBeenCalledWith(
-        'https://api.cloudinary.com/v1_1/bwr0yh78/image/upload',
+        'https://api.cloudinary.com/v1_1/test-cloud/image/upload',
         expect.objectContaining({ method: 'POST' }),
       );
     });
@@ -92,7 +100,7 @@ describe('Cloudinary Utility & Avatar API', () => {
       const res = await deleteFromCloudinary('bistech_ems/avatars/avatar123');
       expect(res).toBe(true);
       expect(globalThis.fetch).toHaveBeenCalledWith(
-        'https://api.cloudinary.com/v1_1/bwr0yh78/image/destroy',
+        'https://api.cloudinary.com/v1_1/test-cloud/image/destroy',
         expect.objectContaining({ method: 'POST' }),
       );
     });
@@ -101,7 +109,7 @@ describe('Cloudinary Utility & Avatar API', () => {
   describe('getCloudinaryAsset', () => {
     it('returns asset data when asset is found', async () => {
       const mockAsset = {
-        secure_url: 'https://res.cloudinary.com/bwr0yh78/image/upload/v123/avatar.png',
+        secure_url: 'https://res.cloudinary.com/test-cloud/image/upload/v123/avatar.png',
         public_id: 'bistech_ems/avatars/avatar123',
         format: 'png',
         bytes: 1024,
@@ -138,7 +146,7 @@ describe('Cloudinary Utility & Avatar API', () => {
       const mockResources = {
         resources: [
           {
-            secure_url: 'https://res.cloudinary.com/bwr0yh78/image/upload/v123/avatar1.png',
+            secure_url: 'https://res.cloudinary.com/test-cloud/image/upload/v123/avatar1.png',
             public_id: 'bistech_ems/avatars/avatar1',
           },
         ],
@@ -170,7 +178,7 @@ describe('Cloudinary Utility & Avatar API', () => {
   describe('GET /api/upload/avatar', () => {
     it('returns user-specific avatar when asset exists', async () => {
       const mockAsset = {
-        secure_url: 'https://res.cloudinary.com/bwr0yh78/image/upload/v123/avatar_u1.png',
+        secure_url: 'https://res.cloudinary.com/test-cloud/image/upload/v123/avatar_u1.png',
         public_id: 'bistech_ems/avatars/avatar_u1',
       };
 
@@ -273,7 +281,7 @@ describe('Cloudinary Utility & Avatar API', () => {
 
     it('successfully uploads valid image file and returns URL', async () => {
       const mockResponse = {
-        secure_url: 'https://res.cloudinary.com/bwr0yh78/image/upload/v123/avatar.png',
+        secure_url: 'https://res.cloudinary.com/test-cloud/image/upload/v123/avatar.png',
         public_id: 'bistech_ems/avatars/avatar123',
       };
 
@@ -338,13 +346,61 @@ describe('Cloudinary Utility & Avatar API', () => {
       const request = new NextRequest('http://localhost:3000/api/upload/avatar', {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ publicId: 'bistech_ems/avatars/avatar123' }),
+        body: JSON.stringify({ publicId: OWN_PUBLIC_ID }),
       });
 
       const res = await DELETE(request);
       expect(res.status).toBe(200);
       const data = await res.json();
       expect(data.success).toBe(true);
+    });
+  });
+
+  describe('access control', () => {
+    it('rejects every method without a session and never contacts Cloudinary', async () => {
+      vi.mocked(getSession).mockResolvedValue(null);
+      const fetchSpy = vi.spyOn(globalThis, 'fetch');
+      const url = 'http://localhost:3000/api/upload/avatar';
+
+      expect((await GET(new NextRequest(`${url}?scope=all`))).status).toBe(401);
+      expect((await GET(new NextRequest(`${url}?userId=u1`))).status).toBe(401);
+      expect(
+        (await POST(new NextRequest(url, { method: 'POST', body: new FormData() }))).status,
+      ).toBe(401);
+      expect(
+        (
+          await DELETE(
+            new NextRequest(url, {
+              method: 'DELETE',
+              body: JSON.stringify({ publicId: OWN_PUBLIC_ID }),
+            }),
+          )
+        ).status,
+      ).toBe(401);
+      expect(fetchSpy).not.toHaveBeenCalled();
+    });
+
+    it('does not let a user replace or delete the photo of someone else', async () => {
+      const fetchSpy = vi.spyOn(globalThis, 'fetch');
+      const url = 'http://localhost:3000/api/upload/avatar';
+      const formData = new FormData();
+      formData.append('file', new File(['bytes'], 'a.png', { type: 'image/png' }));
+      formData.append('userId', 'someone-else');
+
+      expect((await POST(new NextRequest(url, { method: 'POST', body: formData }))).status).toBe(
+        403,
+      );
+      expect(
+        (
+          await DELETE(
+            new NextRequest(url, {
+              method: 'DELETE',
+              body: JSON.stringify({ publicId: 'bistech_ems/avatars/avatar_someone-else' }),
+            }),
+          )
+        ).status,
+      ).toBe(403);
+      expect(fetchSpy).not.toHaveBeenCalled();
     });
   });
 });

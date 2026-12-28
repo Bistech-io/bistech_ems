@@ -4,6 +4,8 @@ import { LeadershipDashboard } from '@/features/admin/leadership/components/lead
 import * as leadershipApi from '@/features/admin/leadership/api';
 import * as employeesApi from '@/features/employees/api';
 import * as attendanceApi from '@/features/attendance/api';
+// The page loads these on demand. Loading them here keeps the tests independent of machine speed.
+import '@/features/employees/components/employee-profile-modal';
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({

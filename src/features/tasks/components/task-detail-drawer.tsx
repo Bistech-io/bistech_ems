@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
@@ -56,63 +56,8 @@ import type {
 } from '../types';
 import { ConfirmDeleteTaskModal } from './confirm-delete-task-modal';
 import { SubTaskProgressBar } from './sub-task-progress-bar';
+import { ASSIGNMENT_STATUS_STYLES, TASK_PRIORITY_STYLES } from './task-badge-styles';
 
-
-export const ASSIGNMENT_STATUS_STYLES: Record<
-  TaskAssignmentStatus,
-  { label: string; badge: string }
-> = {
-  todo: {
-    label: 'To Do',
-    badge: 'border-[#23302B] bg-[#1A2420] text-[#A3B3AC]',
-  },
-  in_progress: {
-    label: 'In Progress',
-    badge: 'border-[#38BDF8]/40 bg-[#38BDF8]/15 text-[#38BDF8]',
-  },
-  in_review: {
-    label: 'In Review',
-    badge: 'border-[#2E8B57]/40 bg-[#1F5C3A]/45 text-[#4CAF7D]',
-  },
-  changes_requested: {
-    label: 'Changes Requested',
-    badge: 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[#F59E0B]',
-  },
-  done: {
-    label: 'Done',
-    badge: 'border-[#4CAF7D]/40 bg-[#4CAF7D]/15 text-[#4CAF7D]',
-  },
-  cancelled: {
-    label: 'Cancelled',
-    badge: 'border-[#EF4444]/40 bg-[#EF4444]/15 text-[#EF4444]',
-  },
-};
-
-export const TASK_PRIORITY_STYLES: Record<
-  TaskPriority,
-  { label: string; dot: string; badge: string }
-> = {
-  low: {
-    label: 'Low',
-    dot: 'bg-[#6E8078]',
-    badge: 'border-[#23302B] bg-[#1A2420] text-[#A3B3AC]',
-  },
-  medium: {
-    label: 'Medium',
-    dot: 'bg-[#38BDF8]',
-    badge: 'border-[#38BDF8]/40 bg-[#38BDF8]/15 text-[#38BDF8]',
-  },
-  high: {
-    label: 'High',
-    dot: 'bg-[#F59E0B]',
-    badge: 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[#F59E0B]',
-  },
-  urgent: {
-    label: 'Urgent',
-    dot: 'bg-[#EF4444]',
-    badge: 'border-[#EF4444]/40 bg-[#EF4444]/15 text-[#EF4444]',
-  },
-};
 
 const EMPTY_SUB_TASK_PROGRESS: SubTaskProgress = {
   total: 0,
@@ -233,9 +178,11 @@ export function TaskDetailDrawer({
   const [newSubTaskTitle, setNewSubTaskTitle] = useState('');
   const [isCreatingSubTask, setIsCreatingSubTask] = useState(false);
   const [updatingSubTaskId, setUpdatingSubTaskId] = useState<string | null>(null);
+  const openedTaskIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!task) {
+      openedTaskIdRef.current = null;
       const clearTimer = setTimeout(() => {
         setDetailedTask(null);
         setSubTasks([]);
@@ -251,18 +198,23 @@ export function TaskDetailDrawer({
     const initTimer = setTimeout(() => {
       setDetailedTask(task);
       setSelectedStatus(currentStatus);
-      setStatusFeedback(null);
-      setReviewSentNotice(null);
-      setReviewNote('');
-      setEntryBody('');
-      setAssignNotice(null);
+      // This also runs when the open task changes, for example after a status update. Keep the
+      // confirmation messages and anything the user is typing unless another task was opened.
+      if (openedTaskIdRef.current !== task.id) {
+        openedTaskIdRef.current = task.id;
+        setStatusFeedback(null);
+        setReviewSentNotice(null);
+        setReviewNote('');
+        setEntryBody('');
+        setAssignNotice(null);
+        setErrorMessage(null);
+        setNewSubTaskTitle('');
+      }
       setEditMode(false);
       setShowCancelBox(false);
       setCancelReason('');
       setDeleteModalOpen(false);
       setIsDeleting(false);
-      setErrorMessage(null);
-      setNewSubTaskTitle('');
       setSubTasks(initialSubs);
       setSubTaskProgress(initialProgress);
       setIsLoadingSubTasks(true);

@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useState, type FormEvent } from 'react';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
@@ -18,6 +19,7 @@ import {
   X,
 } from 'lucide-react';
 import { can, hasAnyRole } from '@/lib/auth/permissions';
+import { useDeferredMount } from '@/lib/ui/use-deferred-mount';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import {
@@ -36,8 +38,15 @@ import {
   type BoardCommentItem,
   type BoardPostItem,
 } from '../types';
-import { BoardPostDetailModal } from './board-post-detail-modal';
-import { CreateBoardPostModal } from './create-board-post-modal';
+
+const CreateBoardPostModal = dynamic(
+  () => import('./create-board-post-modal').then((mod) => mod.CreateBoardPostModal),
+  { ssr: false },
+);
+const BoardPostDetailModal = dynamic(
+  () => import('./board-post-detail-modal').then((mod) => mod.BoardPostDetailModal),
+  { ssr: false },
+);
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -103,6 +112,8 @@ export function BoardDashboard() {
   const [composerOpen, setComposerOpen] = useState(false);
   const [composerMode, setComposerMode] = useState<'notice' | 'opinion'>('opinion');
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
+  const mountComposer = useDeferredMount(composerOpen);
+  const mountPostDetail = useDeferredMount(selectedPostId !== null);
 
   // Quick inline mini sticky-note composer per card
   const [quickReplyPostId, setQuickReplyPostId] = useState<string | null>(null);
@@ -112,7 +123,7 @@ export function BoardDashboard() {
   useEffect(() => {
     let cancelled = false;
 
-    fetchBoardPosts({ limit: 50 })
+    fetchBoardPosts({ limit: 50, commentsLimit: 20 })
       .then(async (items) => {
         if (cancelled) return;
         setPosts(items);
@@ -123,9 +134,10 @@ export function BoardDashboard() {
           }
         }
 
-        // Fetch attached mini sticky-note comments for visible board items
+        // Comments arrive with the posts; an older backend omits them, so fetch those separately
         const commentEntries = await Promise.all(
-          items.slice(0, 24).map(async (item) => {
+          items.map(async (item) => {
+            if (item.comments) return [item.id, item.comments] as const;
             try {
               const list = await fetchBoardComments(item.id, { limit: 20 });
               return [item.id, list] as const;
@@ -764,34 +776,38 @@ export function BoardDashboard() {
       </section>
 
       {/* Create Notice / Opinion Composer Modal */}
-      <CreateBoardPostModal
-        open={composerOpen}
-        initialMode={composerMode}
-        canPostNotice={canPostNotice}
-        onClose={() => setComposerOpen(false)}
-        onPostCreated={handlePostCreated}
-      />
+      {mountComposer && (
+        <CreateBoardPostModal
+          open={composerOpen}
+          initialMode={composerMode}
+          canPostNotice={canPostNotice}
+          onClose={() => setComposerOpen(false)}
+          onPostCreated={handlePostCreated}
+        />
+      )}
 
       {/* Focused Detail Drawer with All Attached Mini Sticky Notes */}
-      <BoardPostDetailModal
-        post={selectedPost}
-        comments={selectedPost ? (commentsByPost[selectedPost.id] ?? []) : []}
-        currentUserId={user?.userId}
-        canModerateAll={canModerateAll}
-        canDeleteCommentsAny={canDeleteCommentsAny}
-        onClose={() => {
-          setSelectedPostId(null);
-          if (typeof window !== 'undefined' && window.location.search.includes('postId=')) {
-            const url = new URL(window.location.href);
-            url.searchParams.delete('postId');
-            window.history.replaceState(null, '', url.pathname + url.search);
-          }
-        }}
-        onCommentAdded={handleCommentAdded}
-        onCommentUpdated={handleCommentUpdated}
-        onCommentDeleted={handleCommentDeleted}
-        onPostDeleted={handlePostDeleted}
-      />
+      {mountPostDetail && (
+        <BoardPostDetailModal
+          post={selectedPost}
+          comments={selectedPost ? (commentsByPost[selectedPost.id] ?? []) : []}
+          currentUserId={user?.userId}
+          canModerateAll={canModerateAll}
+          canDeleteCommentsAny={canDeleteCommentsAny}
+          onClose={() => {
+            setSelectedPostId(null);
+            if (typeof window !== 'undefined' && window.location.search.includes('postId=')) {
+              const url = new URL(window.location.href);
+              url.searchParams.delete('postId');
+              window.history.replaceState(null, '', url.pathname + url.search);
+            }
+          }}
+          onCommentAdded={handleCommentAdded}
+          onCommentUpdated={handleCommentUpdated}
+          onCommentDeleted={handleCommentDeleted}
+          onPostDeleted={handlePostDeleted}
+        />
+      )}
     </motion.div>
   );
 }

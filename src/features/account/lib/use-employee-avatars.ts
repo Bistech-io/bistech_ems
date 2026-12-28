@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { fetchWithSession } from '@/features/auth/api';
 
 const CACHE_TTL_MS = 2 * 60_000;
 const AVATARS_UPDATED_EVENT = 'ems:avatars-updated';
@@ -46,7 +47,7 @@ async function fetchAllAvatars(force = false): Promise<Record<string, string>> {
 
   inFlightRequest = (async () => {
     try {
-      const res = await fetch('/api/upload/avatar?scope=all', {
+      const res = await fetchWithSession('/api/upload/avatar?scope=all', {
         cache: 'no-store',
       });
       if (!res.ok) {
