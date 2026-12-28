@@ -36,7 +36,7 @@ import {
   fetchOrganizationSettings,
   type OrganizationShiftSettings,
 } from '@/features/attendance/api';
-import { changePassword } from '@/features/auth/api';
+import { changePassword, fetchWithSession } from '@/features/auth/api';
 import { NotificationPreferencesCard } from '@/features/notifications/components/notification-preferences-card';
 import { formatApiErrorMessage } from '@/lib/api/errors';
 import { getRoleLabel } from '@/lib/auth/permissions';
@@ -180,7 +180,7 @@ export function ProfileView() {
     let cancelled = false;
 
     // Fetch avatar from Cloudinary (crucial for new devices / fresh sessions)
-    fetch(`/api/upload/avatar?userId=${encodeURIComponent(user.userId)}`)
+    fetchWithSession(`/api/upload/avatar?userId=${encodeURIComponent(user.userId)}`)
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (cancelled || !data) return;
@@ -288,7 +288,7 @@ export function ProfileView() {
         formData.append('userId', user.userId);
       }
 
-      const res = await fetch('/api/upload/avatar', {
+      const res = await fetchWithSession('/api/upload/avatar', {
         method: 'POST',
         body: formData,
       });
@@ -348,7 +348,7 @@ export function ProfileView() {
 
     if (pidToDelete) {
       try {
-        await fetch('/api/upload/avatar', {
+        await fetchWithSession('/api/upload/avatar', {
           method: 'DELETE',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ publicId: pidToDelete }),
