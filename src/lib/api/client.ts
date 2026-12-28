@@ -6,6 +6,7 @@ import {
 } from '@ems/contracts';
 import { clearCsrfToken, getCsrfToken, setCsrfToken } from './csrf';
 import { ApiError } from './errors';
+import { cachedGet, invalidateApiCache } from './get-cache';
 
 const API_PREFIX = '/api/v1';
 const STATE_CHANGING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
@@ -16,6 +17,8 @@ export interface ApiRequestOptions<TDataSchema extends z.ZodTypeAny> {
   schema: TDataSchema;
   headers?: Record<string, string>;
   skipAuthRefresh?: boolean;
+  /** GET only: reuse a response this recent instead of requesting again. Writes clear it. */
+  staleTimeMs?: number;
 }
 
 let refreshPromise: Promise<AuthMeData> | null = null;
@@ -99,8 +102,26 @@ async function performRefresh(): Promise<AuthMeData> {
  * - Attaches `X-CSRF-Token` on state-changing requests
  * - Single-flight refresh on `TOKEN_EXPIRED` + single retry
  * - Validates every response against `@ems/contracts` schemas
+ * - Shares identical in-flight GETs; every write clears cached GET responses
  */
 export async function apiRequest<TDataSchema extends z.ZodTypeAny>(
+  path: string,
+  options: ApiRequestOptions<TDataSchema>,
+): Promise<z.infer<TDataSchema>> {
+  if (STATE_CHANGING_METHODS.has(options.method ?? 'GET')) {
+    try {
+      return await sendRequest(path, options);
+    } finally {
+      invalidateApiCache();
+    }
+  }
+  if (options.headers) return sendRequest(path, options);
+  return cachedGet(path, options.schema, options.staleTimeMs ?? 0, () =>
+    sendRequest(path, options),
+  );
+}
+
+async function sendRequest<TDataSchema extends z.ZodTypeAny>(
   path: string,
   options: ApiRequestOptions<TDataSchema>,
   hasRetried = false,
@@ -169,7 +190,7 @@ export async function apiRequest<TDataSchema extends z.ZodTypeAny>(
       !hasRetried
     ) {
       await performRefresh();
-      return apiRequest(path, options, true);
+      return sendRequest(path, options, true);
     }
 
     if (error.code === 'UNAUTHENTICATED') {

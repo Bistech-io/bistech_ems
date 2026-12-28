@@ -87,9 +87,10 @@ describe('apiRequest browser client', () => {
       }),
     );
 
+    // Different URLs, because identical GETs in flight share one request
     const [res1, res2] = await Promise.all([
       apiRequest('/auth/me', { schema: authMeResponseSchema }),
-      apiRequest('/auth/me', { schema: authMeResponseSchema }),
+      apiRequest('/auth/me?caller=2', { schema: authMeResponseSchema }),
     ]);
 
     expect(refreshCalls).toBe(1);
@@ -140,5 +141,95 @@ describe('apiRequest browser client', () => {
 
     expect(getCsrfToken()).toBeNull();
     expect(onUnauth).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('apiRequest GET sharing and caching', () => {
+  const schema = successEnvelopeSchema(z.object({ version: z.number() }).strict());
+
+  function serveCounter() {
+    const state = { gets: 0, version: 1 };
+    server.use(
+      http.get('/api/v1/items', async () => {
+        state.gets += 1;
+        const { version } = state;
+        await new Promise((resolve) => setTimeout(resolve, 10));
+        return HttpResponse.json({ success: true, message: 'ok', data: { version }, meta: null });
+      }),
+      http.post('/api/v1/items', () => {
+        state.version += 1;
+        return HttpResponse.json({
+          success: true,
+          message: 'ok',
+          data: { version: state.version },
+          meta: null,
+        });
+      }),
+    );
+    return state;
+  }
+
+  it('shares identical GETs in flight but requests again afterwards by default', async () => {
+    const state = serveCounter();
+    await Promise.all([apiRequest('/items', { schema }), apiRequest('/items', { schema })]);
+    expect(state.gets).toBe(1);
+
+    await apiRequest('/items', { schema });
+    expect(state.gets).toBe(2);
+  });
+
+  it('reuses a recent response only within staleTimeMs', async () => {
+    const state = serveCounter();
+    await apiRequest('/items', { schema, staleTimeMs: 1_000 });
+    await apiRequest('/items', { schema, staleTimeMs: 1_000 });
+    expect(state.gets).toBe(1);
+
+    const now = Date.now();
+    const clock = vi.spyOn(Date, 'now').mockReturnValue(now + 1_001);
+    await apiRequest('/items', { schema, staleTimeMs: 1_000 });
+    clock.mockRestore();
+    expect(state.gets).toBe(2);
+  });
+
+  it('returns fresh data after a write, even when a GET was already in flight', async () => {
+    const state = serveCounter();
+    const before = apiRequest('/items', { schema, staleTimeMs: 60_000 });
+    await apiRequest('/items', { method: 'POST', body: {}, schema });
+    const after = await apiRequest('/items', { schema, staleTimeMs: 60_000 });
+    await before;
+
+    expect(after.data.version).toBe(2);
+    expect((await apiRequest('/items', { schema, staleTimeMs: 60_000 })).data.version).toBe(2);
+    expect(state.gets).toBe(2);
+  });
+
+  it('clears cached data when a write fails, because it may still have been applied', async () => {
+    const state = serveCounter();
+    await apiRequest('/items', { schema, staleTimeMs: 60_000 });
+    server.use(
+      http.post('/api/v1/items', () =>
+        HttpResponse.json(buildErrorEnvelope('INTERNAL_ERROR', 'Failed'), { status: 500 }),
+      ),
+    );
+    await expect(
+      apiRequest('/items', { method: 'POST', body: {}, schema }),
+    ).rejects.toBeInstanceOf(ApiError);
+    await apiRequest('/items', { schema, staleTimeMs: 60_000 });
+    expect(state.gets).toBe(2);
+  });
+
+  it('does not cache failures', async () => {
+    server.use(
+      http.get(
+        '/api/v1/items',
+        () => HttpResponse.json(buildErrorEnvelope('INTERNAL_ERROR', 'Failed'), { status: 500 }),
+        { once: true },
+      ),
+    );
+    await expect(apiRequest('/items', { schema, staleTimeMs: 60_000 })).rejects.toBeInstanceOf(
+      ApiError,
+    );
+    serveCounter();
+    expect((await apiRequest('/items', { schema, staleTimeMs: 60_000 })).data.version).toBe(1);
   });
 });

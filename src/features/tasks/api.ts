@@ -3,6 +3,7 @@ import { successEnvelopeSchema } from '@ems/contracts';
 import { fetchEmployees } from '@/features/employees/api';
 import type { EmployeeItem } from '@/features/employees/types';
 import { apiRequest } from '@/lib/api/client';
+import { LIST_STALE_MS, REFERENCE_STALE_MS } from '@/lib/api/stale-times';
 import type {
   CompanyOverviewMetrics,
   CreateSubTaskPayload,
@@ -218,6 +219,7 @@ export async function fetchTaskAssignees(): Promise<EmployeeItem[]> {
   try {
     const res = await apiRequest('/tasks/assignees', {
       method: 'GET',
+      staleTimeMs: REFERENCE_STALE_MS,
       schema: taskAssigneesResponseSchema,
     });
     return res.data;
@@ -249,6 +251,7 @@ export async function fetchTasks(params?: ListTasksParams): Promise<TaskItem[]> 
   const qs = search.toString();
   const res = await apiRequest(`/tasks${qs ? `?${qs}` : ''}`, {
     method: 'GET',
+    staleTimeMs: LIST_STALE_MS,
     schema: tasksListResponseSchema,
   });
   return res.data;
@@ -318,6 +321,7 @@ export async function fetchMyTasks(employeeId?: string | null): Promise<TaskItem
   try {
     const res = await apiRequest('/tasks/me?limit=100', {
       method: 'GET',
+      staleTimeMs: LIST_STALE_MS,
       schema: myTasksResponseSchema,
     });
     return res.data.map((row) => ({
@@ -358,6 +362,7 @@ export async function fetchDepartmentTaskBoard(
     const qs = departmentId ? `?departmentId=${encodeURIComponent(departmentId)}` : '';
     const res = await apiRequest(`/tasks/board/department${qs}`, {
       method: 'GET',
+      staleTimeMs: LIST_STALE_MS,
       schema: reducedBoardResponseSchema,
     });
     return res.data.map((card) => ({
@@ -385,6 +390,7 @@ export async function fetchTeamTaskBoard(teamId?: string | null): Promise<TaskIt
     const qs = teamId ? `?teamId=${encodeURIComponent(teamId)}` : '';
     const res = await apiRequest(`/tasks/board/team${qs}`, {
       method: 'GET',
+      staleTimeMs: LIST_STALE_MS,
       schema: reducedBoardResponseSchema,
     });
     return res.data.map((card) => ({

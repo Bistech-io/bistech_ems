@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { getActiveWorkspacePingVersion } from '@/features/remote-workspace/lib/workspace-ping-bridge';
+import { invalidateApiCache } from '@/lib/api/get-cache';
 import { useAuth } from '@/providers/auth-provider';
 import {
   fetchNotificationPreferences,
@@ -30,6 +31,8 @@ export type NotificationSyncDetail =
 
 function emitNotificationSyncEvent(detail: NotificationSyncDetail): void {
   if (typeof window === 'undefined') return;
+  // Something may have changed on the server, so listeners must read fresh data
+  invalidateApiCache();
   window.dispatchEvent(new CustomEvent(NOTIFICATION_SYNC_EVENT, { detail }));
 }
 
@@ -55,6 +58,7 @@ export function useUnreadNotificationCount() {
       const wasInvalidated = Boolean(state?.isInvalidated);
       const count = await fetchUnreadNotificationCount(getActiveWorkspacePingVersion());
       if (!isInitialFetch && !wasInvalidated && typeof window !== 'undefined') {
+        invalidateApiCache();
         window.dispatchEvent(new CustomEvent(NOTIFICATION_PING_EVENT));
       }
       return count;
