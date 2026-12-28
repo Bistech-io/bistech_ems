@@ -79,7 +79,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <MockProvider>
             <QueryProvider>
               <MotionProvider>
-                <AuthProvider>{children}</AuthProvider>
+                <AuthProvider deferHydration>{children}</AuthProvider>
               </MotionProvider>
             </QueryProvider>
           </MockProvider>
