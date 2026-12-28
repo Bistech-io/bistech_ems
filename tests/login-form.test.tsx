@@ -49,6 +49,12 @@ function renderLoginForm(nextPath?: string) {
 }
 
 describe('LoginForm', () => {
+  it('posts the form so a submit before hydration keeps credentials out of the URL', () => {
+    const { container } = renderLoginForm();
+
+    expect(container.querySelector('form')).toHaveAttribute('method', 'post');
+  });
+
   it('validates empty/invalid fields client-side with accessible errors', async () => {
     const user = userEvent.setup();
     renderLoginForm();
