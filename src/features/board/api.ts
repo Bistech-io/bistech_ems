@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { successEnvelopeSchema } from '@ems/contracts';
 import { apiRequest } from '@/lib/api/client';
+import { LIST_STALE_MS } from '@/lib/api/stale-times';
 import type {
   BoardCategory,
   BoardCommentItem,
@@ -12,6 +13,15 @@ const boardAuthorSchema = z.object({
   id: z.string(),
   displayName: z.string(),
   email: z.string(),
+});
+
+const boardCommentSchema = z.object({
+  id: z.string(),
+  feedbackId: z.string(),
+  body: z.string(),
+  author: boardAuthorSchema,
+  createdAt: z.string(),
+  updatedAt: z.string(),
 });
 
 const boardPostSchema = z.object({
@@ -38,15 +48,7 @@ const boardPostSchema = z.object({
   handledAt: z.string().nullable().optional().default(null),
   createdAt: z.string(),
   updatedAt: z.string(),
-});
-
-const boardCommentSchema = z.object({
-  id: z.string(),
-  feedbackId: z.string(),
-  body: z.string(),
-  author: boardAuthorSchema,
-  createdAt: z.string(),
-  updatedAt: z.string(),
+  comments: z.array(boardCommentSchema).optional(),
 });
 
 const listBoardPostsResponseSchema = successEnvelopeSchema(z.array(boardPostSchema));
@@ -60,16 +62,20 @@ export async function fetchBoardPosts(params?: {
   category?: BoardCategory;
   page?: number;
   limit?: number;
+  /** Include the first N comments of every post in the same response. */
+  commentsLimit?: number;
 }): Promise<BoardPostItem[]> {
   const search = new URLSearchParams();
   if (params?.isNotice !== undefined) search.set('isNotice', String(params.isNotice));
   if (params?.category) search.set('category', params.category);
   search.set('page', String(params?.page ?? 1));
   search.set('limit', String(params?.limit ?? 50));
+  if (params?.commentsLimit) search.set('commentsLimit', String(params.commentsLimit));
 
   const qs = search.toString();
   const res = await apiRequest(`/feedback?${qs}`, {
     method: 'GET',
+    staleTimeMs: LIST_STALE_MS,
     schema: listBoardPostsResponseSchema,
   });
   return res.data;

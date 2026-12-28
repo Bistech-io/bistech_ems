@@ -33,6 +33,8 @@ export interface BoardPostItem {
   handledAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** First comments, oldest first, when requested with `commentsLimit`. */
+  comments?: BoardCommentItem[];
 }
 
 export interface BoardCommentItem {

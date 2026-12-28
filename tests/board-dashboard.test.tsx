@@ -104,6 +104,37 @@ describe('BoardDashboard', () => {
     expect(screen.queryByRole('button', { name: /Pin a Notice/i })).not.toBeInTheDocument();
   });
 
+  it('uses comments that arrive with the posts instead of requesting them per post', async () => {
+    vi.mocked(boardApi.fetchBoardPosts).mockResolvedValue(
+      MOCK_POSTS.map((post) => ({
+        ...post,
+        comments:
+          post.id === 'post-notice-1'
+            ? [
+                {
+                  id: 'c-9',
+                  feedbackId: 'post-notice-1',
+                  body: 'Embedded comment',
+                  author: { id: 'u-emp', displayName: 'Saad Ferozee', email: 'saad@bistech.io' },
+                  createdAt: '2026-11-25T08:30:00Z',
+                  updatedAt: '2026-11-25T08:30:00Z',
+                },
+              ]
+            : [],
+      })),
+    );
+    vi.mocked(authProvider.useAuth).mockReturnValue({
+      user: { userId: 'u-emp', roles: ['employee'], permissions: { 'feedback.read': 'own' } },
+      activeRole: 'employee',
+    } as unknown as ReturnType<typeof authProvider.useAuth>);
+
+    render(<BoardDashboard />);
+
+    expect(await screen.findByText('Embedded comment')).toBeInTheDocument();
+    expect(boardApi.fetchBoardPosts).toHaveBeenCalledWith({ limit: 50, commentsLimit: 20 });
+    expect(boardApi.fetchBoardComments).not.toHaveBeenCalled();
+  });
+
   it('allows Department Head / HR / Super Admin to pin a new Notice and stick comments', async () => {
     const user = userEvent.setup();
     vi.mocked(authProvider.useAuth).mockReturnValue({

@@ -112,7 +112,7 @@ export function BoardDashboard() {
   useEffect(() => {
     let cancelled = false;
 
-    fetchBoardPosts({ limit: 50 })
+    fetchBoardPosts({ limit: 50, commentsLimit: 20 })
       .then(async (items) => {
         if (cancelled) return;
         setPosts(items);
@@ -123,9 +123,10 @@ export function BoardDashboard() {
           }
         }
 
-        // Fetch attached mini sticky-note comments for visible board items
+        // Comments arrive with the posts; an older backend omits them, so fetch those separately
         const commentEntries = await Promise.all(
-          items.slice(0, 24).map(async (item) => {
+          items.map(async (item) => {
+            if (item.comments) return [item.id, item.comments] as const;
             try {
               const list = await fetchBoardComments(item.id, { limit: 20 });
               return [item.id, list] as const;
