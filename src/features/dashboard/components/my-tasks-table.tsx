@@ -1,15 +1,24 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import Link from 'next/link';
 import { motion } from 'framer-motion';
 import { Building2, Calendar, CheckSquare, Plus } from 'lucide-react';
 import { useMemo, useState } from 'react';
-import { CreateTaskModal } from '@/features/tasks/components/create-task-modal';
-import { TaskDetailDrawer } from '@/features/tasks/components/task-detail-drawer';
 import type { TaskCommentItem, TaskItem } from '@/features/tasks/types';
+import { useDeferredMount } from '@/lib/ui/use-deferred-mount';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import type { EmployeeTaskItem, TaskAssignmentStatus, TaskPriority } from '../types';
+
+const CreateTaskModal = dynamic(
+  () => import('@/features/tasks/components/create-task-modal').then((mod) => mod.CreateTaskModal),
+  { ssr: false },
+);
+const TaskDetailDrawer = dynamic(
+  () => import('@/features/tasks/components/task-detail-drawer').then((mod) => mod.TaskDetailDrawer),
+  { ssr: false },
+);
 
 interface MyTasksTableProps {
   tasks: EmployeeTaskItem[];
@@ -97,6 +106,8 @@ export function MyTasksTable({ tasks }: MyTasksTableProps) {
   const [selectedTaskStatus, setSelectedTaskStatus] = useState<TaskAssignmentStatus>('todo');
   const [commentsMap, setCommentsMap] = useState<Record<string, TaskCommentItem[]>>({});
   const [createOpen, setCreateOpen] = useState(false);
+  const mountCreateModal = useDeferredMount(createOpen);
+  const mountTaskDrawer = useDeferredMount(selectedTaskItem !== null);
 
   const localTasks = useMemo(() => {
     const combined = [...addedTasks, ...tasks];
@@ -304,67 +315,71 @@ export function MyTasksTable({ tasks }: MyTasksTableProps) {
         </div>
       )}
 
-      <CreateTaskModal
-        open={createOpen}
-        canAssignOthers={canManage}
-        employees={[]}
-        onClose={() => setCreateOpen(false)}
-        onCreated={(created) => {
-          setAddedTasks((prev) => [
-            {
-              id: created.id,
-              title: created.title,
-              projectOrTeam: created.department?.name ?? 'My Workspace',
-              assignmentType: created.assignmentType,
-              status: 'todo',
-              priority: created.priority,
-              dueDate: created.dueDate ?? '2026-11-30',
-              dueLabel: created.dueDate ?? 'Upcoming',
-              isOverdue: false,
-              isDueSoon: false,
-            },
-            ...prev,
-          ]);
-        }}
-      />
+      {mountCreateModal && (
+        <CreateTaskModal
+          open={createOpen}
+          canAssignOthers={canManage}
+          employees={[]}
+          onClose={() => setCreateOpen(false)}
+          onCreated={(created) => {
+            setAddedTasks((prev) => [
+              {
+                id: created.id,
+                title: created.title,
+                projectOrTeam: created.department?.name ?? 'My Workspace',
+                assignmentType: created.assignmentType,
+                status: 'todo',
+                priority: created.priority,
+                dueDate: created.dueDate ?? '2026-11-30',
+                dueLabel: created.dueDate ?? 'Upcoming',
+                isOverdue: false,
+                isDueSoon: false,
+              },
+              ...prev,
+            ]);
+          }}
+        />
+      )}
 
-      <TaskDetailDrawer
-        task={selectedTaskItem}
-        currentStatus={selectedTaskStatus}
-        canManageTask={canManage}
-        canAssignEmployees={canManage}
-        currentUserName={currentUserName}
-        currentEmployeeId={session?.employeeId ?? null}
-        employees={[]}
-        comments={selectedTaskItem ? (commentsMap[selectedTaskItem.id] ?? []) : []}
-        onClose={() => setSelectedTaskItem(null)}
-        onStatusChanged={(taskId, nextStatus) => {
-          if (nextStatus === 'cancelled') return;
-          setSelectedTaskStatus(nextStatus);
-          setStatusOverrides((prev) => ({ ...prev, [taskId]: nextStatus }));
-        }}
-        onTaskUpdated={(updated) => {
-          setTaskUpdates((prev) => ({
-            ...prev,
-            [updated.id]: {
-              title: updated.title,
-              priority: updated.priority,
-              ...(updated.dueDate ? { dueDate: updated.dueDate } : {}),
-            },
-          }));
-        }}
-        onTaskCancelled={(taskId) => {
-          setCancelledIds((prev) => ({ ...prev, [taskId]: true }));
-          setSelectedTaskItem(null);
-        }}
-        onTaskAssignedToEmployee={() => {}}
-        onCommentAdded={(taskId, item) => {
-          setCommentsMap((prev) => ({
-            ...prev,
-            [taskId]: [...(prev[taskId] ?? []), item],
-          }));
-        }}
-      />
+      {mountTaskDrawer && (
+        <TaskDetailDrawer
+          task={selectedTaskItem}
+          currentStatus={selectedTaskStatus}
+          canManageTask={canManage}
+          canAssignEmployees={canManage}
+          currentUserName={currentUserName}
+          currentEmployeeId={session?.employeeId ?? null}
+          employees={[]}
+          comments={selectedTaskItem ? (commentsMap[selectedTaskItem.id] ?? []) : []}
+          onClose={() => setSelectedTaskItem(null)}
+          onStatusChanged={(taskId, nextStatus) => {
+            if (nextStatus === 'cancelled') return;
+            setSelectedTaskStatus(nextStatus);
+            setStatusOverrides((prev) => ({ ...prev, [taskId]: nextStatus }));
+          }}
+          onTaskUpdated={(updated) => {
+            setTaskUpdates((prev) => ({
+              ...prev,
+              [updated.id]: {
+                title: updated.title,
+                priority: updated.priority,
+                ...(updated.dueDate ? { dueDate: updated.dueDate } : {}),
+              },
+            }));
+          }}
+          onTaskCancelled={(taskId) => {
+            setCancelledIds((prev) => ({ ...prev, [taskId]: true }));
+            setSelectedTaskItem(null);
+          }}
+          onTaskAssignedToEmployee={() => {}}
+          onCommentAdded={(taskId, item) => {
+            setCommentsMap((prev) => ({
+              ...prev,
+              [taskId]: [...(prev[taskId] ?? []), item],
+            }));
+          }}
+        />
+      )}
     </section>
   );
 }

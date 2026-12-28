@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -26,6 +27,7 @@ import { fetchDepartments } from '@/features/employees/api';
 import type { DepartmentOption, EmployeeItem } from '@/features/employees/types';
 import { formatApiErrorMessage } from '@/lib/api/errors';
 import { can } from '@/lib/auth/permissions';
+import { useDeferredMount } from '@/lib/ui/use-deferred-mount';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import {
@@ -51,14 +53,21 @@ import type {
   TaskOlderThanRange,
   TaskPriority,
 } from '../types';
-import { ConfirmDeleteTaskModal } from './confirm-delete-task-modal';
-import { CreateTaskModal } from './create-task-modal';
 import { SubTaskProgressBar } from './sub-task-progress-bar';
-import {
-  ASSIGNMENT_STATUS_STYLES,
-  TASK_PRIORITY_STYLES,
-  TaskDetailDrawer,
-} from './task-detail-drawer';
+import { ASSIGNMENT_STATUS_STYLES, TASK_PRIORITY_STYLES } from './task-badge-styles';
+
+const CreateTaskModal = dynamic(
+  () => import('./create-task-modal').then((mod) => mod.CreateTaskModal),
+  { ssr: false },
+);
+const TaskDetailDrawer = dynamic(
+  () => import('./task-detail-drawer').then((mod) => mod.TaskDetailDrawer),
+  { ssr: false },
+);
+const ConfirmDeleteTaskModal = dynamic(
+  () => import('./confirm-delete-task-modal').then((mod) => mod.ConfirmDeleteTaskModal),
+  { ssr: false },
+);
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -335,6 +344,9 @@ export function TasksDashboard() {
 
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [selectedTask, setSelectedTask] = useState<TaskItem | null>(null);
+  const mountCreateModal = useDeferredMount(createModalOpen);
+  const mountTaskDrawer = useDeferredMount(selectedTask !== null);
+  const mountPurgeModal = useDeferredMount(purgeOldModalOpen);
   const lastDeepLinkedTaskIdRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -1442,71 +1454,77 @@ export function TasksDashboard() {
       </section>
 
       {/* Top-Right Create Task Modal (POST /api/v1/tasks) */}
-      <CreateTaskModal
-        key={String(canAssignOthers)}
-        open={createModalOpen}
-        canAssignOthers={canAssignOthers}
-        employees={employees}
-        onClose={() => setCreateModalOpen(false)}
-        onCreated={handleTaskCreated}
-      />
+      {mountCreateModal && (
+        <CreateTaskModal
+          key={String(canAssignOthers)}
+          open={createModalOpen}
+          canAssignOthers={canAssignOthers}
+          employees={employees}
+          onClose={() => setCreateModalOpen(false)}
+          onCreated={handleTaskCreated}
+        />
+      )}
 
       {/* Right-Side Slide Drawer on Clicking Any Task */}
-      <TaskDetailDrawer
-        task={selectedTask}
-        currentStatus={selectedTask ? deriveTaskStatus(selectedTask) : 'todo'}
-        canManageTask={
-          canManageAll ||
-          Boolean(selectedTask && selectedTask.creator?.id === currentUserId)
-        }
-        canDeleteTask={isStrictSuperAdmin}
-        canAssignEmployees={canAssignOthers}
-        currentUserName={currentUserName}
-        currentEmployeeId={currentEmployeeId}
-        employees={employees}
-        comments={selectedTask ? (taskCommentsMap[selectedTask.id] ?? []) : []}
-        onClose={() => {
-          setSelectedTask(null);
-          if (typeof window !== 'undefined' && window.location.search.includes('taskId=')) {
-            const url = new URL(window.location.href);
-            url.searchParams.delete('taskId');
-            window.history.replaceState(null, '', url.pathname + url.search);
+      {mountTaskDrawer && (
+        <TaskDetailDrawer
+          task={selectedTask}
+          currentStatus={selectedTask ? deriveTaskStatus(selectedTask) : 'todo'}
+          canManageTask={
+            canManageAll ||
+            Boolean(selectedTask && selectedTask.creator?.id === currentUserId)
           }
-        }}
-        onStatusChanged={handleStatusChanged}
-        onTaskUpdated={handleTaskUpdated}
-        onSubTaskProgressChanged={handleSubTaskProgressChanged}
-        onTaskCancelled={handleTaskCancelled}
-        onTaskDeleted={handleTaskDeleted}
-        onTaskAssignedToEmployee={(taskId, employee) => {
-          setTaskAssigneeOverrideMap((prev) => ({
-            ...prev,
-            [taskId]: employee,
-          }));
-        }}
-        onCommentAdded={handleCommentAdded}
-      />
+          canDeleteTask={isStrictSuperAdmin}
+          canAssignEmployees={canAssignOthers}
+          currentUserName={currentUserName}
+          currentEmployeeId={currentEmployeeId}
+          employees={employees}
+          comments={selectedTask ? (taskCommentsMap[selectedTask.id] ?? []) : []}
+          onClose={() => {
+            setSelectedTask(null);
+            if (typeof window !== 'undefined' && window.location.search.includes('taskId=')) {
+              const url = new URL(window.location.href);
+              url.searchParams.delete('taskId');
+              window.history.replaceState(null, '', url.pathname + url.search);
+            }
+          }}
+          onStatusChanged={handleStatusChanged}
+          onTaskUpdated={handleTaskUpdated}
+          onSubTaskProgressChanged={handleSubTaskProgressChanged}
+          onTaskCancelled={handleTaskCancelled}
+          onTaskDeleted={handleTaskDeleted}
+          onTaskAssignedToEmployee={(taskId, employee) => {
+            setTaskAssigneeOverrideMap((prev) => ({
+              ...prev,
+              [taskId]: employee,
+            }));
+          }}
+          onCommentAdded={handleCommentAdded}
+        />
+      )}
 
       {/* Purge Filtered Old Tasks Confirmation Modal (Super Admin only) */}
-      <ConfirmDeleteTaskModal
-        open={purgeOldModalOpen}
-        titleId="purge-old-tasks-modal-title"
-        title="Delete Old Tasks"
-        description={
-          <>
-            Are you sure you want to permanently delete all{' '}
-            <span className="font-semibold text-[#F0F5F2]">{oldFilteredTasks.length}</span>{' '}
-            filtered task{oldFilteredTasks.length === 1 ? '' : 's'} (
-            <span className="font-medium text-[#F0F5F2]">{activeRangeSummaryLabel}</span>)? This
-            action cannot be undone.
-          </>
-        }
-        confirmationPhrase="yes delete old tasks"
-        confirmButtonLabel="Confirm Delete All"
-        isDeleting={isPurgingOld}
-        onCancel={() => setPurgeOldModalOpen(false)}
-        onConfirm={handleConfirmPurgeOldTasks}
-      />
+      {mountPurgeModal && (
+        <ConfirmDeleteTaskModal
+          open={purgeOldModalOpen}
+          titleId="purge-old-tasks-modal-title"
+          title="Delete Old Tasks"
+          description={
+            <>
+              Are you sure you want to permanently delete all{' '}
+              <span className="font-semibold text-[#F0F5F2]">{oldFilteredTasks.length}</span>{' '}
+              filtered task{oldFilteredTasks.length === 1 ? '' : 's'} (
+              <span className="font-medium text-[#F0F5F2]">{activeRangeSummaryLabel}</span>)? This
+              action cannot be undone.
+            </>
+          }
+          confirmationPhrase="yes delete old tasks"
+          confirmButtonLabel="Confirm Delete All"
+          isDeleting={isPurgingOld}
+          onCancel={() => setPurgeOldModalOpen(false)}
+          onConfirm={handleConfirmPurgeOldTasks}
+        />
+      )}
     </motion.div>
   );
 }

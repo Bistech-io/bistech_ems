@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import { fetchOrgUsers, type OrgUserItem } from '@/features/admin/leadership/api';
 import { useOptionalAuth } from '@/providers/auth-provider';
+import { useDeferredMount } from '@/lib/ui/use-deferred-mount';
 import { cn } from '@/lib/utils';
 import {
   fetchAccessControlRoles,
@@ -28,8 +30,15 @@ import {
   type AccessControlRole,
   type PermissionCatalogItem,
 } from '../types';
-import { CreateRoleModal } from './create-role-modal';
-import { RoleMembersDrawer } from './role-members-drawer';
+
+const RoleMembersDrawer = dynamic(
+  () => import('./role-members-drawer').then((mod) => mod.RoleMembersDrawer),
+  { ssr: false },
+);
+const CreateRoleModal = dynamic(
+  () => import('./create-role-modal').then((mod) => mod.CreateRoleModal),
+  { ssr: false },
+);
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 const MAX_VISIBLE_PERMS_PER_CARD = 6;
@@ -63,6 +72,8 @@ export function AccessControlDashboard() {
   const [selectedRoleId, setSelectedRoleId] = useState<string | null>(null);
   const [createModalOpen, setCreateModalOpen] = useState(false);
   const [editingRole, setEditingRole] = useState<AccessControlRole | null>(null);
+  const mountMembersDrawer = useDeferredMount(selectedRoleId !== null);
+  const mountRoleModal = useDeferredMount(createModalOpen);
   const [bannerMessage, setBannerMessage] = useState<{
     tone: 'success' | 'info';
     text: string;
@@ -515,33 +526,37 @@ export function AccessControlDashboard() {
       )}
 
               {/* Right-Side Drawer: Members & Full Permissions for Clicked Role */}
-      <RoleMembersDrawer
-        role={selectedRole}
-        members={selectedRoleMembers}
-        allUsers={users}
-        currentUserId={currentUser?.userId}
-        onClose={() => setSelectedRoleId(null)}
-        onEditRole={(roleToEdit) => {
-          setEditingRole(roleToEdit);
-          setCreateModalOpen(true);
-        }}
-        onRoleDeleted={handleRoleDeleted}
-        onUserRolesUpdated={handleUserRolesUpdated}
-      />
+      {mountMembersDrawer && (
+        <RoleMembersDrawer
+          role={selectedRole}
+          members={selectedRoleMembers}
+          allUsers={users}
+          currentUserId={currentUser?.userId}
+          onClose={() => setSelectedRoleId(null)}
+          onEditRole={(roleToEdit) => {
+            setEditingRole(roleToEdit);
+            setCreateModalOpen(true);
+          }}
+          onRoleDeleted={handleRoleDeleted}
+          onUserRolesUpdated={handleUserRolesUpdated}
+        />
+      )}
 
       {/* Modal: Create / Edit Custom Role */}
-      <CreateRoleModal
-        open={createModalOpen}
-        editingRole={editingRole}
-        existingRoleNames={roles.map((r) => r.name)}
-        permissionCatalog={permissionCatalog}
-        onClose={() => {
-          setCreateModalOpen(false);
-          setEditingRole(null);
-        }}
-        onRoleCreated={handleRoleCreated}
-        onRoleUpdated={handleRoleUpdated}
-      />
+      {mountRoleModal && (
+        <CreateRoleModal
+          open={createModalOpen}
+          editingRole={editingRole}
+          existingRoleNames={roles.map((r) => r.name)}
+          permissionCatalog={permissionCatalog}
+          onClose={() => {
+            setCreateModalOpen(false);
+            setEditingRole(null);
+          }}
+          onRoleCreated={handleRoleCreated}
+          onRoleUpdated={handleRoleUpdated}
+        />
+      )}
     </motion.div>
   );
 }
