@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
@@ -178,9 +178,11 @@ export function TaskDetailDrawer({
   const [newSubTaskTitle, setNewSubTaskTitle] = useState('');
   const [isCreatingSubTask, setIsCreatingSubTask] = useState(false);
   const [updatingSubTaskId, setUpdatingSubTaskId] = useState<string | null>(null);
+  const openedTaskIdRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (!task) {
+      openedTaskIdRef.current = null;
       const clearTimer = setTimeout(() => {
         setDetailedTask(null);
         setSubTasks([]);
@@ -196,18 +198,23 @@ export function TaskDetailDrawer({
     const initTimer = setTimeout(() => {
       setDetailedTask(task);
       setSelectedStatus(currentStatus);
-      setStatusFeedback(null);
-      setReviewSentNotice(null);
-      setReviewNote('');
-      setEntryBody('');
-      setAssignNotice(null);
+      // This also runs when the open task changes, for example after a status update. Keep the
+      // confirmation messages and anything the user is typing unless another task was opened.
+      if (openedTaskIdRef.current !== task.id) {
+        openedTaskIdRef.current = task.id;
+        setStatusFeedback(null);
+        setReviewSentNotice(null);
+        setReviewNote('');
+        setEntryBody('');
+        setAssignNotice(null);
+        setErrorMessage(null);
+        setNewSubTaskTitle('');
+      }
       setEditMode(false);
       setShowCancelBox(false);
       setCancelReason('');
       setDeleteModalOpen(false);
       setIsDeleting(false);
-      setErrorMessage(null);
-      setNewSubTaskTitle('');
       setSubTasks(initialSubs);
       setSubTaskProgress(initialProgress);
       setIsLoadingSubTasks(true);
