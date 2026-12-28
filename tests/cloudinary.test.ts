@@ -20,7 +20,7 @@ const OWN_PUBLIC_ID = `bistech_ems/avatars/avatar_${SESSION.user.id}`;
 describe('Cloudinary Utility & Avatar API', () => {
   const originalEnv = process.env.CLOUDINARY_URL;
   const mockUrl =
-    'cloudinary://534931377751574:1FgxbdHEhZLpWgMk98kp_dhv3Gs@bwr0yh78';
+    'cloudinary://123456789012345:fake-api-secret@test-cloud';
 
   beforeEach(() => {
     process.env.CLOUDINARY_URL = mockUrl;
@@ -35,9 +35,9 @@ describe('Cloudinary Utility & Avatar API', () => {
   describe('parseCloudinaryUrl', () => {
     it('parses credentials from CLOUDINARY_URL correctly', () => {
       const config = parseCloudinaryUrl(mockUrl);
-      expect(config.cloudName).toBe('bwr0yh78');
-      expect(config.apiKey).toBe('534931377751574');
-      expect(config.apiSecret).toBe('1FgxbdHEhZLpWgMk98kp_dhv3Gs');
+      expect(config.cloudName).toBe('test-cloud');
+      expect(config.apiKey).toBe('123456789012345');
+      expect(config.apiSecret).toBe('fake-api-secret');
     });
 
     it('throws when CLOUDINARY_URL is missing', () => {
@@ -53,7 +53,7 @@ describe('Cloudinary Utility & Avatar API', () => {
   describe('uploadToCloudinary', () => {
     it('sends signed upload request and returns response', async () => {
       const mockResponse = {
-        secure_url: 'https://res.cloudinary.com/bwr0yh78/image/upload/v123/avatar.png',
+        secure_url: 'https://res.cloudinary.com/test-cloud/image/upload/v123/avatar.png',
         public_id: 'bistech_ems/avatars/avatar123',
         format: 'png',
         width: 200,
@@ -71,7 +71,7 @@ describe('Cloudinary Utility & Avatar API', () => {
       expect(result.url).toBe(mockResponse.secure_url);
       expect(result.publicId).toBe(mockResponse.public_id);
       expect(globalThis.fetch).toHaveBeenCalledWith(
-        'https://api.cloudinary.com/v1_1/bwr0yh78/image/upload',
+        'https://api.cloudinary.com/v1_1/test-cloud/image/upload',
         expect.objectContaining({ method: 'POST' }),
       );
     });
@@ -100,7 +100,7 @@ describe('Cloudinary Utility & Avatar API', () => {
       const res = await deleteFromCloudinary('bistech_ems/avatars/avatar123');
       expect(res).toBe(true);
       expect(globalThis.fetch).toHaveBeenCalledWith(
-        'https://api.cloudinary.com/v1_1/bwr0yh78/image/destroy',
+        'https://api.cloudinary.com/v1_1/test-cloud/image/destroy',
         expect.objectContaining({ method: 'POST' }),
       );
     });
@@ -109,7 +109,7 @@ describe('Cloudinary Utility & Avatar API', () => {
   describe('getCloudinaryAsset', () => {
     it('returns asset data when asset is found', async () => {
       const mockAsset = {
-        secure_url: 'https://res.cloudinary.com/bwr0yh78/image/upload/v123/avatar.png',
+        secure_url: 'https://res.cloudinary.com/test-cloud/image/upload/v123/avatar.png',
         public_id: 'bistech_ems/avatars/avatar123',
         format: 'png',
         bytes: 1024,
@@ -146,7 +146,7 @@ describe('Cloudinary Utility & Avatar API', () => {
       const mockResources = {
         resources: [
           {
-            secure_url: 'https://res.cloudinary.com/bwr0yh78/image/upload/v123/avatar1.png',
+            secure_url: 'https://res.cloudinary.com/test-cloud/image/upload/v123/avatar1.png',
             public_id: 'bistech_ems/avatars/avatar1',
           },
         ],
@@ -178,7 +178,7 @@ describe('Cloudinary Utility & Avatar API', () => {
   describe('GET /api/upload/avatar', () => {
     it('returns user-specific avatar when asset exists', async () => {
       const mockAsset = {
-        secure_url: 'https://res.cloudinary.com/bwr0yh78/image/upload/v123/avatar_u1.png',
+        secure_url: 'https://res.cloudinary.com/test-cloud/image/upload/v123/avatar_u1.png',
         public_id: 'bistech_ems/avatars/avatar_u1',
       };
 
@@ -281,7 +281,7 @@ describe('Cloudinary Utility & Avatar API', () => {
 
     it('successfully uploads valid image file and returns URL', async () => {
       const mockResponse = {
-        secure_url: 'https://res.cloudinary.com/bwr0yh78/image/upload/v123/avatar.png',
+        secure_url: 'https://res.cloudinary.com/test-cloud/image/upload/v123/avatar.png',
         public_id: 'bistech_ems/avatars/avatar123',
       };
 
