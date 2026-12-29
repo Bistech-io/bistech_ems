@@ -5,6 +5,7 @@ import {
   listCloudinaryAssets,
   uploadToCloudinary,
 } from '@/lib/cloudinary';
+import { GUEST_ROLE_NAME } from '@/lib/auth/permissions';
 import { getSession } from '@/lib/auth/session';
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB
@@ -21,6 +22,13 @@ function toAvatarName(userId: string): string {
 
 function unauthenticated() {
   return NextResponse.json({ error: 'Please sign in to continue' }, { status: 401 });
+}
+
+function guestReadOnly() {
+  return NextResponse.json(
+    { error: 'Guest accounts are view-only and cannot make changes' },
+    { status: 403 },
+  );
 }
 
 async function loadAllAvatars(): Promise<Record<string, string>> {
@@ -109,6 +117,7 @@ export async function POST(request: NextRequest) {
   try {
     const session = await getSession();
     if (!session) return unauthenticated();
+    if (session.roles.includes(GUEST_ROLE_NAME)) return guestReadOnly();
 
     const formData = await request.formData();
     const file = formData.get('file');
@@ -169,6 +178,7 @@ export async function DELETE(request: NextRequest) {
   try {
     const session = await getSession();
     if (!session) return unauthenticated();
+    if (session.roles.includes(GUEST_ROLE_NAME)) return guestReadOnly();
 
     const body = await request.json().catch(() => null);
     const publicId = body?.publicId;

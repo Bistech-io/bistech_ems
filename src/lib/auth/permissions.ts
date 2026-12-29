@@ -35,12 +35,16 @@ const SCOPE_ORDER: Record<ScopeLevel, number> = {
   org: 5,
 };
 
+/** View-only account: sees the Super Admin screens, while the API rejects every change. */
+export const GUEST_ROLE_NAME = 'guest';
+
 export const ROLE_LABELS: Record<string, string> = {
   super_admin: 'Super Admin',
   admin: 'Admin',
   hr_manager: 'HR Manager',
   dept_head: 'Dept Head',
   employee: 'Employee',
+  guest: 'Guest',
 };
 
 const ROLE_PRIORITY: Record<string, number> = {
@@ -57,6 +61,7 @@ const SYSTEM_ROLE_SET = new Set([
   'dept_head',
   'department_head',
   'employee',
+  GUEST_ROLE_NAME,
 ]);
 
 export function isCustomRoleName(role: string): boolean {
@@ -221,6 +226,9 @@ export function authMeToUserContext(authMe: AuthMeData): UserAuthContext {
     ),
   );
   const primaryRole = resolvePrimaryRole(normalizedRoles) ?? 'employee';
+  // Guests get the Super Admin screens. This is display only: the API still treats them as guests.
+  const isGuest = normalizedRoles.includes(GUEST_ROLE_NAME);
+  const visibleRoles = normalizedRoles.length > 0 ? normalizedRoles : authMe.roles;
 
   return {
     userId: authMe.user.id,
@@ -229,8 +237,8 @@ export function authMeToUserContext(authMe: AuthMeData): UserAuthContext {
     name: authMe.user.name,
     email: authMe.user.email ?? authMe.user.username,
     roleTitle: getRoleLabel(primaryRole),
-    roles: normalizedRoles.length > 0 ? normalizedRoles : authMe.roles,
-    permissions: authMe.permissions,
+    roles: isGuest ? ['super_admin'] : visibleRoles,
+    permissions: isGuest ? ROLE_DEFAULT_PERMISSIONS.super_admin : authMe.permissions,
   };
 }
 

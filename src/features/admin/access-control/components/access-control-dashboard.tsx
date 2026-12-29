@@ -15,6 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { fetchOrgUsers, type OrgUserItem } from '@/features/admin/leadership/api';
+import { GUEST_ROLE_NAME, can } from '@/lib/auth/permissions';
 import { useOptionalAuth } from '@/providers/auth-provider';
 import { useDeferredMount } from '@/lib/ui/use-deferred-mount';
 import { cn } from '@/lib/utils';
@@ -30,6 +31,7 @@ import {
   type AccessControlRole,
   type PermissionCatalogItem,
 } from '../types';
+import { GuestAccountsSection } from './guest-accounts-section';
 
 const RoleMembersDrawer = dynamic(
   () => import('./role-members-drawer').then((mod) => mod.RoleMembersDrawer),
@@ -89,7 +91,8 @@ export function AccessControlDashboard() {
     ])
       .then(([roleList, userList, catalog]) => {
         if (cancelled) return;
-        setRoles(roleList);
+        // Guests are managed in their own section, not as an assignable role.
+        setRoles(roleList.filter((role) => role.name !== GUEST_ROLE_NAME));
         setUsers(userList);
         setPermissionCatalog(catalog);
       })
@@ -524,6 +527,8 @@ export function AccessControlDashboard() {
           })}
         </section>
       )}
+
+      {can(currentUser, 'user.manage', 'org') && <GuestAccountsSection />}
 
               {/* Right-Side Drawer: Members & Full Permissions for Clicked Role */}
       {mountMembersDrawer && (

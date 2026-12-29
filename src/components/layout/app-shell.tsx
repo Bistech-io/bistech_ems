@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { FloatingFeedbackButton } from '@/components/layout/floating-feedback-button';
+import { GuestViewBanner } from '@/components/layout/guest-view-banner';
 import { MobileAppHeader } from '@/components/layout/mobile-app-header';
 import { OverlayScrollLockGuard } from '@/components/layout/scroll-lock-guard';
 import { ShellOverlaysLoader } from '@/components/layout/shell-overlays-loader';
@@ -11,6 +12,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col md:gap-4">
         <MobileAppHeader />
+        <GuestViewBanner />
         <main className="app-shell-main pb-safe-dock mx-3 mt-1.5 min-w-0 flex-1 rounded-[1.5rem] p-4 sm:p-5 md:mx-0 md:mt-0 md:rounded-[2rem] md:p-7">
           {children}
         </main>
