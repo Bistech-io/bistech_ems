@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { scopeLevelSchema, successEnvelopeSchema } from '@ems/contracts';
+import { orgUserItemSchema, type OrgUserItem } from '@/features/admin/leadership/api';
 import { apiRequest } from '@/lib/api/client';
 import { REFERENCE_STALE_MS } from '@/lib/api/stale-times';
 import { ApiError } from '@/lib/api/errors';
@@ -204,6 +205,34 @@ export async function createCustomRole(
     }
     throw err;
   }
+}
+
+const guestAccountResponseSchema = successEnvelopeSchema(orgUserItemSchema);
+const deleteGuestResponseSchema = successEnvelopeSchema(z.object({ id: z.string() }));
+
+export interface CreateGuestAccountPayload {
+  displayName: string;
+  username: string;
+  email: string;
+  password: string;
+}
+
+export async function createGuestAccount(
+  payload: CreateGuestAccountPayload,
+): Promise<OrgUserItem> {
+  const res = await apiRequest('/users/guests', {
+    method: 'POST',
+    body: payload,
+    schema: guestAccountResponseSchema,
+  });
+  return res.data;
+}
+
+export async function deleteGuestAccount(guestId: string): Promise<void> {
+  await apiRequest(`/users/guests/${guestId}`, {
+    method: 'DELETE',
+    schema: deleteGuestResponseSchema,
+  });
 }
 
 export interface UpdateCustomRolePayload {
