@@ -1437,3 +1437,10 @@ html:not(.light) .tb .dim {
     padding: 0 4px;
   }
 }
+
+/* Title and pages on the left, what changes the view on the right. */
+@media (min-width: 641px) {
+  .tb .bar-top nav.seg {
+    margin-right: auto;
+  }
+}
