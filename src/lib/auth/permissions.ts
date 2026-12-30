@@ -38,6 +38,9 @@ const SCOPE_ORDER: Record<ScopeLevel, number> = {
 /** View-only account: sees the Super Admin screens, while the API rejects every change. */
 export const GUEST_ROLE_NAME = 'guest';
 
+/** Add-on role held next to normal roles. It only allows announcing food on the public board. */
+export const FOOD_ANNOUNCER_ROLE_NAME = 'food_announcer';
+
 export const ROLE_LABELS: Record<string, string> = {
   super_admin: 'Super Admin',
   admin: 'Admin',
@@ -45,6 +48,7 @@ export const ROLE_LABELS: Record<string, string> = {
   dept_head: 'Dept Head',
   employee: 'Employee',
   guest: 'Guest',
+  food_announcer: 'Food Announcer',
 };
 
 const ROLE_PRIORITY: Record<string, number> = {
@@ -53,6 +57,8 @@ const ROLE_PRIORITY: Record<string, number> = {
   hr_manager: 3,
   dept_head: 2,
   employee: 1,
+  // Never the primary role, so holders keep their usual dashboard.
+  food_announcer: 0,
 };
 
 const SYSTEM_ROLE_SET = new Set([
@@ -62,6 +68,7 @@ const SYSTEM_ROLE_SET = new Set([
   'department_head',
   'employee',
   GUEST_ROLE_NAME,
+  FOOD_ANNOUNCER_ROLE_NAME,
 ]);
 
 export function isCustomRoleName(role: string): boolean {

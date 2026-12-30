@@ -29,7 +29,7 @@ const boardPostSchema = z.object({
   organizationId: z.string(),
   isNotice: z.boolean().default(false),
   kind: z.enum(['issue', 'suggestion']),
-  category: z.enum(['general', 'attendance', 'tasks', 'system', 'workplace', 'other']),
+  category: z.enum(['general', 'attendance', 'tasks', 'system', 'workplace', 'food', 'other']),
   subject: z.string(),
   body: z.string(),
   status: z.enum(['open', 'in_review', 'resolved', 'closed']),
