@@ -1,0 +1,195 @@
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { TaskBoardApp, type TaskBoardPage } from '@/features/task-board/components/task-board-app';
+import * as api from '@/features/task-board/api';
+import { toLayoutInput } from '@/features/task-board/lib/model';
+import * as employeesApi from '@/features/employees/api';
+import { ApiError } from '@/lib/api/errors';
+import { QueryProvider } from '@/providers/query-provider';
+
+const state = vi.hoisted(() => ({ role: 'super_admin', query: '' }));
+
+vi.mock('next/navigation', () => ({
+  usePathname: () => '/tasks',
+  useRouter: () => ({ push: vi.fn() }),
+  useSearchParams: () => new URLSearchParams(state.query),
+}));
+vi.mock('@/providers/auth-provider', () => ({
+  useAuth: () => ({
+    user: {
+      employeeId: 'e1',
+      roles: [state.role],
+      permissions: { 'project.create': 'org', 'task.board.org': 'org' },
+    },
+    activeRole: state.role,
+  }),
+}));
+
+const department = { id: 'd1', name: 'Engineering' };
+const ticket = (id: string, changes: Partial<api.GraphTicket> = {}): api.GraphTicket => ({
+  id,
+  ref: id.toUpperCase(),
+  title: `Title ${id}`,
+  priority: 'medium',
+  status: 'todo',
+  percentDone: 0,
+  dueDate: null,
+  projectId: 'p1',
+  phaseId: 'f1',
+  department,
+  assignees: [],
+  canEdit: true,
+  position: null,
+  ...changes,
+});
+const graph = (): api.TaskGraph => ({
+  projects: [
+    {
+      id: 'p1',
+      key: 'POR',
+      name: 'Client portal',
+      department,
+      phases: [{ id: 'f1', name: 'Build' }],
+      handedOverAt: null,
+      canEdit: true,
+    },
+  ],
+  tickets: [
+    ticket('a-1', { status: 'in_progress', percentDone: 40 }),
+    ticket('a-2'),
+    ticket('loose', { ref: null, projectId: null, phaseId: null }),
+  ],
+  links: [{ blockerId: 'a-1', blockedId: 'a-2' }],
+});
+const kanban = (): api.Kanban => ({
+  columns: api.TICKET_STATUSES.map((status) => {
+    const tickets = graph()
+      .tickets.filter((t) => t.status === status)
+      .map((t) => ({ ...t, waitingFor: [] }));
+    return { status, total: tickets.length, tickets };
+  }),
+});
+
+const open = (page: TaskBoardPage) =>
+  render(
+    <QueryProvider>
+      <TaskBoardApp page={page} />
+    </QueryProvider>,
+  );
+
+beforeEach(() => {
+  state.role = 'super_admin';
+  state.query = '';
+  // jsdom has neither of these.
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  );
+  HTMLDialogElement.prototype.showModal = function () {
+    this.open = true;
+  };
+  HTMLDialogElement.prototype.close = function () {
+    this.open = false;
+  };
+  vi.spyOn(api, 'fetchGraph').mockImplementation(async () => graph());
+  vi.spyOn(api, 'fetchKanban').mockImplementation(async () => kanban());
+  vi.spyOn(api, 'fetchPeople').mockResolvedValue([]);
+  vi.spyOn(employeesApi, 'fetchDepartments').mockResolvedValue([department] as never);
+});
+afterEach(() => {
+  vi.restoreAllMocks();
+  vi.unstubAllGlobals();
+});
+
+describe('task board', () => {
+  it('puts tickets without a project in a box of their own', () => {
+    const input = toLayoutInput(graph(), 'all', 'flow');
+    expect(input.tickets.map((t) => t.projectId)).toEqual(['p1', 'p1', 'none:d1']);
+    expect(input.tickets[1].waitsFor).toEqual(['a-1']);
+    expect(toLayoutInput(graph(), 'p:p1', 'flow').tickets).toHaveLength(2);
+  });
+
+  it('shows the cards, the links and what a ticket waits for', async () => {
+    const { container } = open('board');
+    expect(await screen.findByLabelText('A-1 Title a-1, In progress')).toBeInTheDocument();
+    expect(container.querySelectorAll('[data-link]')).toHaveLength(1);
+    expect(screen.getByText('Waits for 1')).toBeInTheDocument();
+  });
+
+  it('offers a guest nothing that changes data', async () => {
+    state.role = 'guest';
+    state.query = 'taskId=a-1';
+    open('board');
+    const panel = await screen.findByLabelText('Ticket details');
+    expect(within(panel).queryByText('Move to')).toBeNull();
+    for (const name of ['Add ticket', 'Add project', 'Tidy up']) {
+      expect(screen.queryByRole('button', { name })).toBeNull();
+    }
+  });
+
+  it('moves a ticket on the Kanban board and says what it still waits for', async () => {
+    const move = vi.spyOn(api, 'moveTicket').mockResolvedValue({
+      waitingFor: [{ id: 'a-1', ref: 'A-1', title: 'Title a-1' }],
+      projectFinished: null,
+    });
+    open('kanban');
+    fireEvent.change(await screen.findByLabelText('Move A-2 to'), {
+      target: { value: 'in_progress' },
+    });
+    expect(
+      await screen.findByText(/A-2 moved to In progress. It still waits for A-1/),
+    ).toBeInTheDocument();
+    expect(move).toHaveBeenCalledWith('a-2', 'in_progress');
+  });
+
+  it('puts the ticket back and shows the reason when a move is refused', async () => {
+    vi.spyOn(api, 'moveTicket').mockRejectedValue(
+      new ApiError('FORBIDDEN', 403, [], 'request', 'Not your ticket'),
+    );
+    open('kanban');
+    fireEvent.change(await screen.findByLabelText('Move A-2 to'), { target: { value: 'done' } });
+    expect(await screen.findByText(/Not your ticket/)).toBeInTheDocument();
+    await waitFor(() => expect(screen.getByLabelText('Move A-2 to')).toHaveValue('todo'));
+  });
+
+  it('deletes tickets through JSON only after a separate yes', async () => {
+    state.query = 'projectId=p1';
+    vi.spyOn(api, 'exportProject').mockResolvedValue({
+      project: { key: 'POR', name: 'Client portal' },
+      tickets: [],
+    });
+    const replace = vi.spyOn(api, 'replaceTickets').mockResolvedValue({
+      projectId: 'p1',
+      key: 'POR',
+      name: 'Client portal',
+      projectChanged: false,
+      projectChanges: [],
+      created: [],
+      changed: [],
+      deleted: [{ ref: 'A-2', title: 'Title a-2' }],
+      unlinked: [],
+      unchangedCount: 1,
+    });
+    open('board');
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit with JSON' }));
+    fireEvent.change(await screen.findByLabelText("2. Paste the agent's answer"), {
+      target: { value: 'Here it is: {"tickets": []}' },
+    });
+    const agree = await screen.findByLabelText(/Delete 1 ticket/, {}, { timeout: 3000 });
+    const save = screen.getByRole('button', { name: 'Replace tickets' });
+    expect(save).toBeDisabled();
+    expect(replace).toHaveBeenLastCalledWith('p1', { tickets: [] }, { dryRun: true });
+    fireEvent.click(agree);
+    fireEvent.click(save);
+    await waitFor(() =>
+      expect(replace).toHaveBeenLastCalledWith(
+        'p1',
+        { tickets: [] },
+        { dryRun: false, force: false },
+      ),
+    );
+  });
+});

@@ -115,9 +115,11 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
     items: [
       {
         id: 'tasks',
-        label: 'Tasks',
+        label: 'Task Board',
         href: '/tasks',
         icon: CheckSquare,
+        permission: 'task.board.org',
+        minScope: 'org',
       },
       {
         id: 'my-team',

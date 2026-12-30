@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { authMeDataSchema, ERROR_CODE_HTTP_STATUS } from '@ems/contracts';
-import { taskItemSchema } from '@/features/tasks/api';
+import { graphSchema } from '@/features/task-board/api';
 
 describe('task board API compatibility', () => {
   it('accepts a session that holds the task board permissions', () => {
@@ -21,14 +21,26 @@ describe('task board API compatibility', () => {
   });
 
   it('accepts a ticket without an assignee', () => {
-    const result = taskItemSchema.safeParse({
-      id: 'task-1',
-      title: 'Ticket without an assignee',
-      priority: 'medium',
-      assignmentType: 'unassigned',
-      creator: { id: 'user-1', displayName: 'Test Creator' },
-      progress: { done: 0, total: 0 },
-      assignments: [],
+    const result = graphSchema.safeParse({
+      projects: [],
+      links: [],
+      tickets: [
+        {
+          id: 'task-1',
+          ref: null,
+          title: 'Ticket without an assignee',
+          priority: 'medium',
+          status: 'todo',
+          percentDone: 0,
+          dueDate: null,
+          projectId: null,
+          phaseId: null,
+          department: { id: 'd1', name: 'Engineering' },
+          assignees: [],
+          canEdit: true,
+          position: null,
+        },
+      ],
     });
     expect(result.error?.issues ?? []).toEqual([]);
   });

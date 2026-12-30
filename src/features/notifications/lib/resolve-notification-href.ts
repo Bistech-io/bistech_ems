@@ -81,11 +81,7 @@ export function dispatchNotificationDeepLink(notification: {
 }): void {
   if (typeof window === 'undefined') return;
   const { type, payload } = notification;
-  if (type.startsWith('task.') && typeof payload?.taskId === 'string') {
-    window.dispatchEvent(
-      new CustomEvent('ems:open-task', { detail: { taskId: payload.taskId } }),
-    );
-  } else if (
+  if (
     (type.startsWith('board.') || type.startsWith('feedback.')) &&
     typeof payload?.feedbackId === 'string'
   ) {
