@@ -145,6 +145,14 @@ describe('task board', () => {
     expect(move).toHaveBeenCalledWith('a-2', 'in_progress');
   });
 
+  it('says when a linked ticket is no longer on the board', async () => {
+    state.query = 'taskId=gone';
+    open('board');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This ticket is no longer on the board',
+    );
+  });
+
   it('puts the ticket back and shows the reason when a move is refused', async () => {
     vi.spyOn(api, 'moveTicket').mockRejectedValue(
       new ApiError('FORBIDDEN', 403, [], 'request', 'Not your ticket'),
