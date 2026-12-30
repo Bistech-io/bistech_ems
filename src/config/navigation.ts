@@ -12,6 +12,7 @@ import {
   ShieldCheck,
   UserCircle,
   Users,
+  Workflow,
 } from 'lucide-react';
 import {
   isAuthorizedForRule,
@@ -42,6 +43,8 @@ export interface NavItem {
   minScope?: ScopeLevel;
   allowedRoles?: RoleName[];
   children?: NavSubItem[];
+  /** Other paths that belong to this entry, and so not to a shorter one such as /tasks. */
+  alsoActiveOn?: string[];
 }
 
 export interface NavGroup {
@@ -118,6 +121,15 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
         label: 'Tasks',
         href: '/tasks',
         icon: CheckSquare,
+      },
+      {
+        id: 'task-board',
+        label: 'Task Board',
+        href: '/tasks/board',
+        icon: Workflow,
+        permission: 'task.board.org',
+        minScope: 'org',
+        alsoActiveOn: ['/tasks/kanban', '/tasks/history'],
       },
       {
         id: 'my-team',
