@@ -167,6 +167,37 @@ describe('task board', () => {
     expect(move).toHaveBeenCalledWith('a-2', 'in_progress');
   });
 
+  it('opens the board tools from one button and closes them after a choice', async () => {
+    open('board');
+    const toggle = await screen.findByRole('button', { name: 'Open board tools' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    // Zooming takes several taps, so the tools stay open for it.
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Add ticket' }));
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(document.querySelector('dialog[open]')).not.toBeNull();
+  });
+
+  it('jumps between the Kanban columns and marks the one that is shown', async () => {
+    const { container } = open('kanban');
+    const strip = await screen.findByRole('group', { name: 'Go to a column' });
+    const todo = within(strip).getByRole('button', { name: 'To do 2' });
+    const active = within(strip).getByRole('button', { name: 'In progress 1' });
+    expect(todo).toHaveAttribute('aria-current', 'true');
+
+    const cols = container.querySelector<HTMLElement>('.cols')!;
+    Object.defineProperty(cols, 'scrollWidth', { value: 1500 });
+    Object.defineProperty(cols.children[1], 'offsetLeft', { value: 300 });
+    fireEvent.click(active);
+    expect(cols.scrollLeft).toBe(300);
+    fireEvent.scroll(cols);
+    expect(active).toHaveAttribute('aria-current', 'true');
+    expect(todo).not.toHaveAttribute('aria-current');
+  });
+
   it('says when a linked ticket is no longer on the board', async () => {
     state.query = 'taskId=gone';
     open('board');

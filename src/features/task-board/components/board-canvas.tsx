@@ -84,22 +84,31 @@ function zoomed(camera: Camera, factor: number, x: number, y: number): Camera {
   return { k, x: x - (x - camera.x) * ratio, y: y - (y - camera.y) * ratio };
 }
 
+/** Room to keep free around the drawing. A phone has no colour key and no tool bar. */
+function marginsOf(width: number) {
+  return width < 600 ? { side: 10, top: 12, bottom: 12 } : { side: 20, top: 62, bottom: 78 };
+}
+
 function fitCamera(size: BoardLayout['size'], width: number, height: number): Camera {
+  const { side, top, bottom } = marginsOf(width);
+  const free = height - top - bottom;
   const k = clampZoom(
-    Math.min(1, (width - 40) / Math.max(1, size.width), (height - 140) / Math.max(1, size.height)),
+    Math.min(1, (width - 2 * side) / Math.max(1, size.width), free / Math.max(1, size.height)),
   );
   return {
     k,
     x: (width - size.width * k) / 2,
-    y: 62 + Math.max(0, (height - 140 - size.height * k) / 2),
+    y: top + Math.max(0, (free - size.height * k) / 2),
   };
 }
 
 /** Like "fit", but never so small that cards cannot be read. */
 function homeCamera(size: BoardLayout['size'], width: number, height: number): Camera {
+  const { side, top } = marginsOf(width);
   const fit = fitCamera(size, width, height);
-  const k = Math.max(fit.k, Math.min(0.8, Math.max(0.6, (width - 40) / Math.max(1, size.width))));
-  return k > fit.k ? { k, x: Math.max(20, (width - size.width * k) / 2), y: 64 } : fit;
+  const wide = (width - 2 * side) / Math.max(1, size.width);
+  const k = Math.max(fit.k, Math.min(0.8, Math.max(0.6, wide)));
+  return k > fit.k ? { k, x: Math.max(side, (width - size.width * k) / 2), y: top + 2 } : fit;
 }
 
 interface CardProps {
@@ -339,6 +348,8 @@ export function BoardCanvas(props: BoardCanvasProps) {
   const [panning, setPanning] = useState(false);
   const [held, setHeld] = useState<BoardLayout | null>(null);
   const [live, setLive] = useState<Live | null>(null);
+  /** Only a phone hides the tools behind a button; elsewhere they are always there. */
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [newLink, setNewLink] = useState<{ from: Point; to: Point } | null>(null);
 
   const fresh = useMemo(
@@ -411,7 +422,8 @@ export function BoardCanvas(props: BoardCanvasProps) {
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     const target = e.target as Element;
-    if (e.button > 0 || dragRef.current || target.closest('.tools,.key-box,[data-project]')) return;
+    if (e.button > 0 || dragRef.current || target.closest('.tools,.fab,.key-box,[data-project]')) return;
+    setToolsOpen(false);
     const port = target.closest<HTMLElement>('[data-port]');
     const card = target.closest<HTMLElement>('[data-ticket]');
     const id = port?.dataset.port ?? card?.dataset.ticket ?? '';
@@ -647,14 +659,35 @@ export function BoardCanvas(props: BoardCanvasProps) {
         </span>
       </div>
 
-      <div className="tools" role="toolbar" aria-label="Board tools">
+      <button
+        type="button"
+        className="fab"
+        aria-label={toolsOpen ? 'Close board tools' : 'Open board tools'}
+        aria-expanded={toolsOpen}
+        aria-controls="tb-tools"
+        onClick={() => setToolsOpen((open) => !open)}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 2.5v11M2.5 8h11" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      </button>
+      <div
+        id="tb-tools"
+        className={toolsOpen ? 'tools open' : 'tools'}
+        role="toolbar"
+        aria-label="Board tools"
+        // Zoom and Undo are often used a few times in a row, so they leave the tools open.
+        onClick={(e) => {
+          if ((e.target as Element).closest('[data-close]')) setToolsOpen(false);
+        }}
+      >
         {props.onAddTicket && (
-          <button type="button" className="btn main" onClick={props.onAddTicket}>
+          <button type="button" className="btn main wide" data-close onClick={props.onAddTicket}>
             Add ticket
           </button>
         )}
         {props.onAddProject && (
-          <button type="button" className="btn" onClick={props.onAddProject}>
+          <button type="button" className="btn wide" data-close onClick={props.onAddProject}>
             Add project
           </button>
         )}
@@ -672,15 +705,20 @@ export function BoardCanvas(props: BoardCanvasProps) {
         <button type="button" className="btn" aria-label="Zoom in" onClick={() => zoomBy(1.2)}>
           +
         </button>
-        <button type="button" className="btn" onClick={fit}>
+        <button type="button" className="btn wide" data-close onClick={fit}>
           Fit all
         </button>
         {props.onTidy && (
           <>
-            <button type="button" className="btn" onClick={props.onTidy}>
+            <button type="button" className="btn wide" data-close onClick={props.onTidy}>
               Tidy up
             </button>
-            <button type="button" className="btn" disabled={!props.canUndo} onClick={props.onUndo}>
+            <button
+              type="button"
+              className="btn wide"
+              disabled={!props.canUndo}
+              onClick={props.onUndo}
+            >
               Undo
             </button>
           </>

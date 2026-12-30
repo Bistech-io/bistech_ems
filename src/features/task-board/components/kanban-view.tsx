@@ -1,9 +1,9 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import { TICKET_STATUSES, type Kanban, type KanbanTicket, type TicketStatus } from '../api';
 import { STATUS_LABELS, formatDate } from '../lib/model';
-import { People, StatusTag, WaitsFor } from './parts';
+import { Icon, People, StatusTag, WaitsFor } from './parts';
 
 export interface KanbanViewProps {
   kanban: Kanban;
@@ -20,7 +20,23 @@ export function KanbanView(props: KanbanViewProps) {
   const { kanban, places, readOnly, onOpen, onMove } = props;
   const [over, setOver] = useState<TicketStatus | null>(null);
   const [dragged, setDragged] = useState<KanbanTicket | null>(null);
+  const colsRef = useRef<HTMLDivElement>(null);
+  const [current, setCurrent] = useState<TicketStatus>(TICKET_STATUSES[0]);
   const total = kanban.columns.reduce((sum, c) => sum + c.total, 0);
+
+  /** On a phone the columns sit side by side and one fills the screen. */
+  const showColumn = (index: number) => {
+    const cols = colsRef.current;
+    const column = cols?.children[index] as HTMLElement | undefined;
+    if (cols && column) cols.scrollLeft = column.offsetLeft - cols.offsetLeft;
+  };
+  const trackColumn = () => {
+    const cols = colsRef.current;
+    if (!cols) return;
+    const step = cols.scrollWidth / TICKET_STATUSES.length;
+    const index = Math.min(TICKET_STATUSES.length - 1, Math.round(cols.scrollLeft / step));
+    setCurrent(TICKET_STATUSES[index]);
+  };
 
   return (
     <div className="view kanban">
@@ -36,7 +52,28 @@ export function KanbanView(props: KanbanViewProps) {
           Only mine
         </label>
       </div>
-      <div className="cols">
+      <div className="jump" role="group" aria-label="Go to a column">
+        {TICKET_STATUSES.map((status, index) => {
+          const count = kanban.columns.find((c) => c.status === status)?.total ?? 0;
+          return (
+            <button
+              key={status}
+              type="button"
+              className={status}
+              aria-label={`${STATUS_LABELS[status]} ${count}`}
+              aria-current={status === current ? 'true' : undefined}
+              onClick={() => showColumn(index)}
+            >
+              <Icon name={status} />
+              {status === current && (
+                <span>{status === 'changes_requested' ? 'Changes' : STATUS_LABELS[status]}</span>
+              )}{' '}
+              <b>{count}</b>
+            </button>
+          );
+        })}
+      </div>
+      <div className="cols" ref={colsRef} onScroll={trackColumn}>
         {TICKET_STATUSES.map((status) => {
           const column = kanban.columns.find((c) => c.status === status);
           const tickets = column?.tickets ?? [];
@@ -116,6 +153,7 @@ export function KanbanView(props: KanbanViewProps) {
                   )}
                 </article>
               ))}
+              {tickets.length === 0 && <p className="note empty">No tickets here</p>}
               {column && column.total > tickets.length && (
                 <p className="note">
                   Showing {tickets.length} of {column.total}. Filter by project to see the rest.
