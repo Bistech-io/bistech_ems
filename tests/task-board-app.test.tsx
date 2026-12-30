@@ -4,6 +4,7 @@ import { TaskBoardApp, type TaskBoardPage } from '@/features/task-board/componen
 import * as api from '@/features/task-board/api';
 import { toLayoutInput } from '@/features/task-board/lib/model';
 import * as employeesApi from '@/features/employees/api';
+import * as apiClient from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
 import { QueryProvider } from '@/providers/query-provider';
 
@@ -128,6 +129,16 @@ describe('task board', () => {
     for (const name of ['Add ticket', 'Add project', 'Tidy up']) {
       expect(screen.queryByRole('button', { name })).toBeNull();
     }
+  });
+
+  it('lists comments oldest first', async () => {
+    vi.spyOn(apiClient, 'apiRequest').mockResolvedValue({
+      data: [
+        { id: 'c2', body: 'newer', createdAt: '2027-01-02T00:00:00Z' },
+        { id: 'c1', body: 'older', createdAt: '2027-01-01T00:00:00Z' },
+      ],
+    } as never);
+    expect((await api.fetchComments('a-1')).map((c) => c.body)).toEqual(['older', 'newer']);
   });
 
   it('moves a ticket on the Kanban board and says what it still waits for', async () => {
