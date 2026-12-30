@@ -8,7 +8,6 @@ import {
   ChevronRight,
   Clock,
   FileText,
-  Laptop,
   Loader2,
   MessageCircle,
   MessageSquarePlus,
@@ -19,6 +18,7 @@ import {
   Utensils,
   X,
 } from 'lucide-react';
+import { RemoteWorkIcon } from '@/components/ui/remote-work-icon';
 import { FOOD_ANNOUNCER_ROLE_NAME, can, hasAnyRole } from '@/lib/auth/permissions';
 import { useDeferredMount } from '@/lib/ui/use-deferred-mount';
 import { cn } from '@/lib/utils';
@@ -456,7 +456,7 @@ export function BoardDashboard() {
             href="/remote-workspace"
             className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#23302B] bg-[#131A17] px-3.5 text-xs font-semibold text-[#A3B3AC] transition-colors hover:border-[#2E8B57]/60 hover:text-[#F0F5F2] sm:px-4"
           >
-            <Laptop className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
+            <RemoteWorkIcon className="h-4 w-4 shrink-0 text-[#4CAF7D]" />
             <span className="truncate">Remote Workspace</span>
           </Link>
 
