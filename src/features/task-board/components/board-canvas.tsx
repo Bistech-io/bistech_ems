@@ -18,6 +18,7 @@ import {
   linkId,
   pointAt,
   reroute,
+  sketchLines,
   toSvgPath,
   unscaleOffset,
   type BoardLayout,
@@ -53,7 +54,11 @@ interface Drag {
   linkKey: string | null;
   moved: boolean;
   frame: number;
+  /** Finding the exact lines takes longer than a frame may take, so sketch them until the drop. */
+  sketch: boolean;
 }
+
+const SLOW_ROUTE_MS = 40;
 
 /** What changes while a card is being dragged. */
 interface Live {
@@ -418,6 +423,7 @@ export function BoardCanvas(props: BoardCanvasProps) {
       linkKey: target.closest<SVGGElement>('[data-link]')?.dataset.link ?? null,
       moved: false,
       frame: 0,
+      sketch: false,
     };
     if (kind === 'pan') setPanning(true);
   };
@@ -445,9 +451,12 @@ export function BoardCanvas(props: BoardCanvasProps) {
     const y = drag.origin.y + dy / drag.camera.k;
     cancelAnimationFrame(drag.frame);
     drag.frame = requestAnimationFrame(() => {
-      const positions = { ...drag.base.positions, [drag.id]: { x, y } };
+      const board = { ...drag.base, positions: { ...drag.base.positions, [drag.id]: { x, y } } };
+      const start = performance.now();
+      const paths = drag.sketch ? sketchLines(board, drag.id) : reroute(board, [drag.id]);
+      if (performance.now() - start > SLOW_ROUTE_MS) drag.sketch = true;
       setHeld(drag.base);
-      setLive({ id: drag.id, x, y, paths: reroute({ ...drag.base, positions }, [drag.id]) });
+      setLive({ id: drag.id, x, y, paths });
     });
   };
 

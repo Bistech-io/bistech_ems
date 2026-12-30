@@ -520,6 +520,8 @@ export function reroute(
   return paths;
 }
 
+/** Cost of a turn, in pixels of extra length. */
+const TURN = 38;
 const DX = [1, 0, -1, 0];
 const DY = [0, 1, 0, -1];
 
@@ -534,36 +536,49 @@ interface Port {
   cost: number;
 }
 
+/** Two plain lists instead of pairs: millions of pushes would keep the garbage collector busy. */
 class MinHeap {
-  private readonly items: Array<[number, number]> = [];
+  private readonly priorities: number[] = [];
+  private readonly keys: number[] = [];
   get size() {
-    return this.items.length;
+    return this.keys.length;
+  }
+  get lowest() {
+    return this.priorities[0];
   }
   push(priority: number, key: number) {
-    const heap = this.items;
-    let i = heap.push([priority, key]) - 1;
+    const { priorities, keys } = this;
+    let i = keys.length;
     while (i > 0) {
       const parent = (i - 1) >> 1;
-      if (heap[parent][0] <= heap[i][0]) break;
-      [heap[parent], heap[i]] = [heap[i], heap[parent]];
+      if (priorities[parent] <= priority) break;
+      priorities[i] = priorities[parent];
+      keys[i] = keys[parent];
       i = parent;
     }
+    priorities[i] = priority;
+    keys[i] = key;
   }
-  pop(): [number, number] {
-    const heap = this.items;
-    const top = heap[0];
-    const last = heap.pop()!;
-    if (heap.length > 0) {
-      heap[0] = last;
+  /** Removes the entry with the lowest priority and returns its key. */
+  pop(): number {
+    const { priorities, keys } = this;
+    const top = keys[0];
+    const priority = priorities.pop()!;
+    const key = keys.pop()!;
+    const size = keys.length;
+    if (size > 0) {
       let i = 0;
       for (;;) {
         let child = 2 * i + 1;
-        if (child >= heap.length) break;
-        if (child + 1 < heap.length && heap[child + 1][0] < heap[child][0]) child++;
-        if (heap[i][0] <= heap[child][0]) break;
-        [heap[child], heap[i]] = [heap[i], heap[child]];
+        if (child >= size) break;
+        if (child + 1 < size && priorities[child + 1] < priorities[child]) child++;
+        if (priority <= priorities[child]) break;
+        priorities[i] = priorities[child];
+        keys[i] = keys[child];
         i = child;
       }
+      priorities[i] = priority;
+      keys[i] = key;
     }
     return top;
   }
@@ -612,6 +627,9 @@ function findPath(
   const exits = portsOf(a, 2, [0, 0, 50, 70]);
   const entries = portsOf(b, 6, [50, 70, 0, 0]);
 
+  // Far apart, a wider grid is enough, and it still fits between two cards.
+  const step = Math.abs(a.x - b.x) + Math.abs(a.y - b.y) > 2400 ? 40 : 20;
+
   for (const margin of [260, 900]) {
     const x0 = Math.min(a.x, b.x) - margin;
     const x1 = Math.max(a.x, b.x) + W + margin;
@@ -619,7 +637,7 @@ function findPath(
     const y1 = Math.max(a.y, b.y) + H + margin;
     const gridLine = (lo: number, hi: number, extra: number[]) => {
       const values = new Set(extra);
-      for (let v = Math.ceil(lo / 20) * 20; v <= hi; v += 20) values.add(v);
+      for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) values.add(v);
       return [...values].sort((p, q) => p - q);
     };
     const ports = [...exits, ...entries];
@@ -664,8 +682,24 @@ function findPath(
     const best = new Float64Array(count * 4).fill(Infinity);
     const cameFrom = new Int32Array(count * 4).fill(-1);
     const heap = new MinHeap();
-    const estimate = (x: number, y: number) =>
-      Math.max(0, b.x - 17 - x, x - b.x - W - 17) + Math.max(0, b.y - 17 - y, y - b.y - H - 17);
+    /**
+     * The least this line can still cost: the distance left and the turns it cannot avoid.
+     * Without the turns, the search would visit nearly every point between the two cards.
+     */
+    const estimate = (x: number, y: number, direction: number) => {
+      const right = b.x - 17 - x;
+      const left = x - b.x - W - 17;
+      const down = b.y - 17 - y;
+      const up = y - b.y - H - 17;
+      const flat = Math.max(0, right, left);
+      const tall = Math.max(0, down, up);
+      if (flat === 0 && tall === 0) return 0;
+      const ahead = [right, down, left, up][direction] > 0;
+      const behind = [left, up, right, down][direction] > 0;
+      const aside = direction % 2 ? flat > 0 : tall > 0;
+      const turns = behind ? 2 : aside ? 1 : ahead ? 0 : 1;
+      return flat + tall + turns * TURN;
+    };
     const starts = new Map<number, Port>();
     const ends = new Map<number, Port[]>();
     for (const p of exits) {
@@ -675,7 +709,7 @@ function findPath(
       if (p.cost < best[state]) {
         best[state] = p.cost;
         starts.set(state, p);
-        heap.push(p.cost + estimate(p.x, p.y), state);
+        heap.push(p.cost + estimate(p.x, p.y, p.side), state);
       }
     }
     for (const p of entries) {
@@ -686,17 +720,18 @@ function findPath(
     let bestCost = Infinity;
     let hit: { state: number; port: Port } | null = null;
     while (heap.size > 0) {
-      const [priority, state] = heap.pop();
+      const priority = heap.lowest;
+      const state = heap.pop();
       if (priority >= bestCost) break;
       const node = state >> 2;
       const direction = state & 3;
       const i = node % nx;
       const j = (node - i) / nx;
       const cost = best[state];
-      if (priority > cost + estimate(xs[i], ys[j]) + 1e-6) continue;
+      if (priority > cost + estimate(xs[i], ys[j], direction) + 1e-6) continue;
       for (const port of ends.get(node) ?? []) {
         if (direction === port.side) continue;
-        const total = cost + port.cost + (direction === (port.side + 2) % 4 ? 0 : 38);
+        const total = cost + port.cost + (direction === (port.side + 2) % 4 ? 0 : TURN);
         if (total < bestCost) {
           bestCost = total;
           hit = { state, port };
@@ -715,7 +750,7 @@ function findPath(
         const total =
           cost +
           length +
-          (turn === direction ? 0 : 38) +
+          (turn === direction ? 0 : TURN) +
           (along[next] && along[node] ? 70 + length * 8 : 0) +
           (across[next] ? 3 : 0) +
           (overLabel[next] ? 30 : 0);
@@ -724,7 +759,7 @@ function findPath(
           best[nextState] = total;
           cameFrom[nextState] = state;
           starts.delete(nextState);
-          heap.push(total + estimate(xs[ni], ys[nj]), nextState);
+          heap.push(total + estimate(xs[ni], ys[nj], turn), nextState);
         }
       }
     }
@@ -752,6 +787,13 @@ function findPath(
   }
 
   // Fully walled in, for example by overlapping cards: go straight there.
+  return straightThere(a, b, board.style);
+}
+
+type Place = { x: number; y: number };
+
+function straightThere(a: Place, b: Place, style: BoardStyle): Point[] {
+  const [W, H] = CARD_SIZE[style];
   const xa = a.x + W / 2;
   const xb = b.x + W / 2;
   const middle = (a.y + H + b.y) / 2;
@@ -761,6 +803,20 @@ function findPath(
     [xb, middle],
     [xb, b.y - 6],
   ];
+}
+
+/** Rough lines for one card that is still moving, when reroute cannot keep up. */
+export function sketchLines(
+  board: Pick<BoardLayout, 'positions' | 'paths' | 'style'>,
+  movedId: string,
+): BoardLayout['paths'] {
+  return Object.fromEntries(
+    Object.entries(board.paths).map(([id, points]) => {
+      const [from, to] = id.split('>');
+      if (from !== movedId && to !== movedId) return [id, points];
+      return [id, straightThere(board.positions[from], board.positions[to], board.style)];
+    }),
+  );
 }
 
 /** SVG path with rounded corners. */

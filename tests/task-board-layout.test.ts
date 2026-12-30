@@ -7,6 +7,7 @@ import {
   pointAt,
   reroute,
   segmentsOf,
+  sketchLines,
   type BoardLayout,
   type BoardStyle,
   type LayoutInput,
@@ -140,6 +141,25 @@ describe('board layout', () => {
     input.tickets[0] = { ...input.tickets[0], waitsFor: ['t1'] };
     input.tickets[1] = { ...input.tickets[0], id: 't1', waitsFor: ['t0'] };
     expect(Object.keys(layoutBoard(input).paths)).toHaveLength(2);
+  });
+
+  it('keeps long lines off the cards on a large board', () => {
+    const board = layoutBoard(sampleBoard('flow', 200));
+    const { x, y } = board.positions.t20;
+    const spot = freeSpot(board, 't20', x + 200, y + 150);
+    const positions = { ...board.positions, t20: spot };
+    const paths = reroute({ ...board, positions }, ['t20']);
+    expect(linesThroughCards({ ...board, positions, paths })).toEqual([]);
+  });
+
+  it('sketches only the lines of the moving card', () => {
+    const board = layoutBoard(sampleBoard('flow'));
+    const own = Object.keys(board.paths).filter((id) => id.split('>').includes('t5'));
+    const sketched = sketchLines(board, 't5');
+    expect(own.length).toBeGreaterThan(0);
+    for (const id of Object.keys(board.paths)) {
+      expect(sketched[id] === board.paths[id]).toBe(!own.includes(id));
+    }
   });
 
   it('finds the fill point along a line', () => {
