@@ -15,7 +15,7 @@ const employeeTaskItemSchema = z.object({
   taskId: z.string(),
   title: z.string(),
   priority: z.enum(['low', 'medium', 'high', 'urgent']),
-  assignmentType: z.enum(['self', 'individual', 'team']),
+  assignmentType: z.enum(['self', 'individual', 'team', 'unassigned']),
   status: z.enum(['todo', 'in_progress', 'in_review', 'changes_requested', 'done']),
   dueDate: z.string().nullable().optional().default(null),
   isOverdue: z.boolean().default(false),

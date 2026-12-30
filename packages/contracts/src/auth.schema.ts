@@ -41,6 +41,8 @@ export const PERMISSION_KEYS = [
   'task.read',
   'task.board.team',
   'task.board.department',
+  'task.board.org',
+  'project.create',
   'task.work',
   'task.comment',
   'task.review',
