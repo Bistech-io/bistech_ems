@@ -373,6 +373,18 @@ export function TaskBoardApp({ page }: { page: TaskBoardPage }) {
         )}
       </header>
 
+      {graph && page !== 'history' && ((taskId && !ticket) || (projectId && !taskId && !project)) && (
+        <p className="row" role="alert">
+          <span>
+            This {taskId ? 'ticket' : 'project'} is no longer on the board. It may be deleted,
+            cancelled or moved to history.
+          </span>
+          <button type="button" className="btn" onClick={() => select(null)}>
+            OK
+          </button>
+        </p>
+      )}
+
       <div className="stage">
         {page === 'history' ? (
           <HistoryView key={filterDepartment ?? 'all'} departmentId={filterDepartment} />

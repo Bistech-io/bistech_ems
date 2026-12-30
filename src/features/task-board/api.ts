@@ -249,8 +249,9 @@ const commentSchema = z.object({
   author: z.object({ displayName: z.string().optional() }).nullish(),
 });
 
-export const fetchComments = (id: string) =>
-  send(`/tasks/${id}/comments?limit=50`, z.array(commentSchema));
+/** The latest 50, oldest first. The server sends them newest first. */
+export const fetchComments = async (id: string) =>
+  (await send(`/tasks/${id}/comments?limit=50`, z.array(commentSchema))).reverse();
 
 export const addComment = (id: string, body: string) =>
   send(`/tasks/${id}/comments`, done, { method: 'POST', body: { kind: 'comment', body } });
