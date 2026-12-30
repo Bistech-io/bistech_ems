@@ -10,7 +10,7 @@ import { QueryProvider } from '@/providers/query-provider';
 const state = vi.hoisted(() => ({ role: 'super_admin', query: '' }));
 
 vi.mock('next/navigation', () => ({
-  usePathname: () => '/tasks/board',
+  usePathname: () => '/tasks',
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(state.query),
 }));

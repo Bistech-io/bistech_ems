@@ -19,7 +19,6 @@ import { MobileBottomNav } from '@/components/layout/mobile-bottom-nav';
 import {
   ACCOUNT_NAV_ITEMS,
   getFilteredNavigation,
-  NAVIGATION_GROUPS,
   type NavItem,
 } from '@/config/navigation';
 import { useSignOut } from '@/features/auth/hooks';
@@ -60,16 +59,7 @@ function isPathActive(pathname: string, href: string, exact = false): boolean {
   return current === target || current.startsWith(`${target}/`);
 }
 
-/** Pages below /tasks that have an entry of their own, so "Tasks" does not light up for them. */
-const OWN_ENTRY_ITEMS = NAVIGATION_GROUPS.flatMap((group) => group.items).filter(
-  (item) => item.alsoActiveOn,
-);
-
 function isItemOrChildActive(pathname: string, item: NavItem): boolean {
-  const owner = OWN_ENTRY_ITEMS.find((entry) =>
-    [entry.href, ...(entry.alsoActiveOn ?? [])].some((href) => isPathActive(pathname, href)),
-  );
-  if (owner) return owner.id === item.id;
   if (isPathActive(pathname, item.href, Boolean(item.children))) return true;
   if (!item.children) return false;
   return item.children.some((child) => isPathActive(pathname, child.href, true));

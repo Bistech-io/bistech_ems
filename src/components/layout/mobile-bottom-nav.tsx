@@ -102,7 +102,7 @@ export function MobileBottomNav({
             },
             {
                 id: "tasks",
-                label: "Tasks",
+                label: "Task Board",
                 icon: CheckSquare,
                 href: "/tasks",
             },

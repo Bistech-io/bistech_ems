@@ -241,6 +241,25 @@ export const addLink = (blockerId: string, blockedId: string) =>
 export const removeLink = (blockerId: string, blockedId: string) =>
   send(`/tasks/${blockedId}/dependencies/${blockerId}`, done, { method: 'DELETE' });
 
+const commentSchema = z.object({
+  id: z.string(),
+  body: z.string(),
+  createdAt: z.string(),
+  author: z.object({ displayName: z.string().optional() }).nullish(),
+});
+
+export const fetchComments = (id: string) =>
+  send(`/tasks/${id}/comments?limit=50`, z.array(commentSchema));
+
+export const addComment = (id: string, body: string) =>
+  send(`/tasks/${id}/comments`, done, { method: 'POST', body: { kind: 'comment', body } });
+
+export const addStep = (id: string, title: string) =>
+  send(`/tasks/${id}/sub-tasks`, done, { method: 'POST', body: { title } });
+
+export const setStepStatus = (id: string, stepId: string, status: 'PENDING' | 'COMPLETED') =>
+  send(`/tasks/${id}/sub-tasks/${stepId}`, done, { method: 'PATCH', body: { status } });
+
 export type PositionChange = { taskId: string; offset: { dx: number; dy: number } | null };
 
 /** The server takes at most 500 cards at a time. */

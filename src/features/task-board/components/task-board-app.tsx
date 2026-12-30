@@ -42,10 +42,10 @@ import { TicketPanel, type RunAction } from './ticket-panel';
 
 export type TaskBoardPage = 'board' | 'kanban' | 'history';
 
-const PAGES: Array<{ id: TaskBoardPage; label: string }> = [
-  { id: 'board', label: 'Board' },
-  { id: 'kanban', label: 'Kanban' },
-  { id: 'history', label: 'History' },
+const PAGES: Array<{ id: TaskBoardPage; label: string; href: string }> = [
+  { id: 'board', label: 'Board', href: '/tasks' },
+  { id: 'kanban', label: 'Kanban', href: '/tasks/kanban' },
+  { id: 'history', label: 'History', href: '/tasks/history' },
 ];
 
 const STYLES: Array<{ id: BoardStyle; label: string }> = [
@@ -327,7 +327,7 @@ export function TaskBoardApp({ page }: { page: TaskBoardPage }) {
           {PAGES.map((p) => (
             <Link
               key={p.id}
-              href={`/tasks/${p.id}${show ? `?show=${encodeURIComponent(show)}` : ''}`}
+              href={`${p.href}${show ? `?show=${encodeURIComponent(show)}` : ''}`}
               aria-current={p.id === page ? 'page' : undefined}
             >
               {p.label}

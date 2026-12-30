@@ -2,19 +2,17 @@
 
 import { useState, type FormEvent } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
-import {
-  createTaskSubTask,
-  fetchTaskComments,
-  postTaskComment,
-  updateTaskSubTask,
-} from '@/features/tasks/api';
 import { BangladeshDateInput } from '@/components/ui/bangladesh-date-input';
 import {
   PRIORITIES,
   TICKET_STATUSES,
+  addComment,
+  addStep,
   assignPerson,
   deleteTicket,
+  fetchComments,
   removePerson,
+  setStepStatus,
   updateTicket,
   type GraphTicket,
   type Person,
@@ -391,7 +389,7 @@ function Checklist({ detail, run }: { detail: TicketDetail; run: RunAction }) {
                 ...detail,
                 subTasks: detail.subTasks.map((s) => (s.id === item.id ? { ...s, status } : s)),
               });
-              void run(() => updateTaskSubTask(detail.id, item.id, { status }));
+              void run(() => setStepStatus(detail.id, item.id, status));
             }}
           />
           {item.title}
@@ -403,7 +401,7 @@ function Checklist({ detail, run }: { detail: TicketDetail; run: RunAction }) {
           e.preventDefault();
           const form = e.currentTarget;
           const title = String(new FormData(form).get('step')).trim();
-          if (title && (await run(() => createTaskSubTask(detail.id, { title })))) form.reset();
+          if (title && (await run(() => addStep(detail.id, title)))) form.reset();
         }}
       >
         <input name="step" aria-label="New step" placeholder="Add a step" maxLength={150} />
@@ -418,7 +416,7 @@ function Checklist({ detail, run }: { detail: TicketDetail; run: RunAction }) {
 function Comments({ ticketId, run }: { ticketId: string; run: RunAction }) {
   const comments = useQuery({
     queryKey: [...boardKeys.ticket(ticketId), 'comments'],
-    queryFn: () => fetchTaskComments(ticketId),
+    queryFn: () => fetchComments(ticketId),
     retry: false,
   });
   return (
@@ -428,7 +426,7 @@ function Comments({ ticketId, run }: { ticketId: string; run: RunAction }) {
       {comments.data?.length === 0 && <span className="note">No comments yet</span>}
       {comments.data?.map((c) => (
         <div className="comment" key={c.id}>
-          <b>{c.authorName}</b> <span className="note">{formatDate(c.createdAt)}</span>
+          <b>{c.author?.displayName ?? 'Team member'}</b> <span className="note">{formatDate(c.createdAt)}</span>
           <p style={{ whiteSpace: 'pre-wrap' }}>{c.body}</p>
         </div>
       ))}
@@ -438,7 +436,7 @@ function Comments({ ticketId, run }: { ticketId: string; run: RunAction }) {
           e.preventDefault();
           const form = e.currentTarget;
           const body = String(new FormData(form).get('body')).trim();
-          if (body && (await run(() => postTaskComment(ticketId, { kind: 'comment', body })))) {
+          if (body && (await run(() => addComment(ticketId, body)))) {
             form.reset();
           }
         }}
