@@ -9,7 +9,7 @@ export type TaskAssignmentStatus =
 
 export type TaskPriority = 'low' | 'medium' | 'high' | 'urgent';
 
-export type TaskAssignmentType = 'self' | 'individual' | 'team';
+export type TaskAssignmentType = 'self' | 'individual' | 'team' | 'unassigned';
 
 export interface EmployeeProfileSummary {
   id: string;

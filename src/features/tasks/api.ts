@@ -73,7 +73,7 @@ export const taskItemSchema = z.object({
   description: z.string().nullable().optional().default(null),
   priority: z.enum(['low', 'medium', 'high', 'urgent']),
   dueDate: z.string().nullable().optional().default(null),
-  assignmentType: z.enum(['self', 'individual', 'team']),
+  assignmentType: z.enum(['self', 'individual', 'team', 'unassigned']),
   requiresReview: z.boolean().default(false),
   status: z.enum(['active', 'cancelled']).default('active'),
   cancelledAt: z.string().nullable().optional(),
@@ -273,7 +273,7 @@ const myTaskAssignmentRowSchema = z.object({
     description: z.string().nullable().optional().default(null),
     priority: z.enum(['low', 'medium', 'high', 'urgent']),
     dueDate: z.string().nullable().optional().default(null),
-    assignmentType: z.enum(['self', 'individual', 'team']),
+    assignmentType: z.enum(['self', 'individual', 'team', 'unassigned']),
     requiresReview: z.boolean().default(false),
     department: z
       .object({ id: z.string(), name: z.string() })
