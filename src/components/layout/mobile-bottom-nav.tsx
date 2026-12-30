@@ -1,6 +1,13 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState, type PointerEvent } from "react";
+import {
+    useCallback,
+    useMemo,
+    useRef,
+    useState,
+    type ComponentType,
+    type PointerEvent,
+} from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { AnimatePresence, motion } from "framer-motion";
@@ -8,13 +15,12 @@ import {
     CalendarCheck,
     CheckSquare,
     Clock,
-    Laptop,
     LayoutGrid,
     Menu,
     Pin,
     UserCircle,
-    type LucideIcon,
 } from "lucide-react";
+import { RemoteWorkIcon } from "@/components/ui/remote-work-icon";
 import { useAuth } from "@/providers/auth-provider";
 import { FOOD_ANNOUNCER_ROLE_NAME } from "@/lib/auth/permissions";
 import { SMOOTH_EASE_IN_OUT } from "@/lib/ui/motion";
@@ -38,7 +44,7 @@ type DockSlotId =
 interface DockSlot {
     id: DockSlotId;
     label: string;
-    icon: LucideIcon;
+    icon: ComponentType<{ className?: string; strokeWidth?: number }>;
     href?: string;
 }
 
@@ -50,6 +56,9 @@ const CUTE_SPRING = {
 };
 
 const DOCK_EASE = SMOOTH_EASE_IN_OUT;
+
+/** Every role has these six; the menu button comes on top for some. */
+const PLACEHOLDER_ICONS = 6;
 
 function normalizePath(path: string): string {
     if (!path) return "/";
@@ -101,21 +110,21 @@ export function MobileBottomNav({
                 href: "/dashboard",
             },
             {
-                id: "tasks",
-                label: "Task Board",
-                icon: CheckSquare,
-                href: "/tasks",
-            },
-            {
                 id: "board",
                 label: "Public Board",
                 icon: Pin,
                 href: "/board",
             },
             {
+                id: "tasks",
+                label: "Task Board",
+                icon: CheckSquare,
+                href: "/tasks",
+            },
+            {
                 id: "remote-workspace",
                 label: "Remote Workspace",
-                icon: Laptop,
+                icon: RemoteWorkIcon,
                 href: "/remote-workspace",
             },
             isSuperAdmin
@@ -196,7 +205,8 @@ export function MobileBottomNav({
     }, []);
 
     return (
-        <AnimatePresence>
+        // No entrance on page load, so the bar is there before the scripts are.
+        <AnimatePresence initial={false}>
             {!isSidebarOpen && (
                 <nav
                     key="mobile-bottom-nav"
@@ -211,7 +221,8 @@ export function MobileBottomNav({
                         animate={{ y: 0, opacity: 1, scale: 1 }}
                         exit={{ y: 64, opacity: 0, scale: 0.92 }}
                         transition={{ duration: 0.65, ease: DOCK_EASE }}
-                        className="liquid-dock-shell pointer-events-auto relative h-[54px] w-fit max-w-full overflow-hidden rounded-full px-2.5 py-1.5"
+                        // One width for every role, so nothing jumps when the role arrives.
+                        className="liquid-dock-shell liquid-dock-nav pointer-events-auto relative h-[54px] w-[330px] max-w-full overflow-hidden rounded-full px-2.5 py-1.5 min-[380px]:w-[344px] sm:w-[372px]"
                     >
                         {/* Specular curved top highlight arc */}
                         <span
@@ -231,12 +242,19 @@ export function MobileBottomNav({
                             className="liquid-dock-caustic pointer-events-none absolute inset-0 z-0 rounded-full"
                         />
 
-                        {/* Before role arrives: keep floating Liquid Glass capsule empty; fade icons in once role loads */}
+                        {/* Before the role arrives: quiet placeholders; the icons fade in once it loads */}
                         {!isRoleReady ? (
                             <div
                                 aria-busy="true"
-                                className="relative z-10 h-full w-[264px]"
-                            />
+                                className="relative z-10 grid h-full grid-cols-6 items-center justify-items-center gap-0.5"
+                            >
+                                {Array.from({ length: PLACEHOLDER_ICONS }, (_, i) => (
+                                    <span
+                                        key={i}
+                                        className="liquid-dock-placeholder h-[21px] w-[21px] rounded-[7px] motion-safe:animate-pulse"
+                                    />
+                                ))}
+                            </div>
                         ) : (
                             <motion.div
                                 initial={{ opacity: 0, scale: 0.94 }}
@@ -286,10 +304,7 @@ export function MobileBottomNav({
                                     );
 
                                     const itemClassName = cn(
-                                        "liquid-dock-item relative flex h-11 items-center justify-center rounded-full select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60",
-                                        slots.length === 7
-                                            ? "w-[42px] min-[380px]:w-11 sm:w-12"
-                                            : "w-11 sm:w-12",
+                                        "liquid-dock-item relative flex h-11 w-full items-center justify-center rounded-full select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60",
                                         isActive
                                             ? "liquid-dock-item-active"
                                             : "liquid-dock-item-idle",
