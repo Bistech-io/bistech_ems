@@ -1411,8 +1411,10 @@ html.light .notification-unread-badge {
         rgba(5, 8, 7, 0.58) 52%,
         rgba(14, 19, 17, 0.42) 100%
     );
-    backdrop-filter: blur(16px) saturate(190%) contrast(1.06);
+    /* Keep the prefixed line first: the CSS build drops the standard one when it comes first, and
+       Chromium then shows no blur at all. */
     -webkit-backdrop-filter: blur(16px) saturate(190%) contrast(1.06);
+    backdrop-filter: blur(16px) saturate(190%) contrast(1.06);
     border: 1px solid rgba(255, 255, 255, 0.08);
     box-shadow:
         0 16px 36px -10px rgba(0, 0, 0, 0.82),
@@ -1456,9 +1458,9 @@ html.light .liquid-dock-shell {
         rgba(255, 255, 255, 0.12) 52%,
         rgba(248, 245, 238, 0.24) 100%
     ) !important;
-    backdrop-filter: blur(14px) saturate(210%) contrast(1.04) brightness(1.03) !important;
     -webkit-backdrop-filter: blur(14px) saturate(210%) contrast(1.04)
         brightness(1.03) !important;
+    backdrop-filter: blur(14px) saturate(210%) contrast(1.04) brightness(1.03) !important;
     border: 1px solid rgba(255, 255, 255, 0.45) !important;
     box-shadow:
         0 14px 32px -10px rgba(20, 24, 21, 0.18),
@@ -1478,6 +1480,36 @@ html.light .liquid-dock-shell::before {
         rgba(255, 255, 255, 0.52) 76%,
         rgba(255, 255, 255, 0.94) 100%
     );
+}
+
+/* Bottom dock: Safari (WebKit) renders the clear glass well; other browsers get a more solid one so
+   the icons stay readable. Only WebKit knows this system font keyword, so it tells them apart. */
+@supports not (font: -apple-system-body) {
+    .liquid-dock-nav {
+        background: linear-gradient(
+            155deg,
+            rgba(22, 29, 26, 0.8) 0%,
+            rgba(13, 18, 16, 0.86) 52%,
+            rgba(20, 27, 24, 0.8) 100%
+        );
+    }
+
+    html.light .liquid-dock-nav {
+        background: linear-gradient(
+            155deg,
+            rgba(255, 255, 255, 0.84) 0%,
+            rgba(250, 248, 243, 0.76) 52%,
+            rgba(248, 245, 238, 0.84) 100%
+        ) !important;
+    }
+}
+
+.liquid-dock-placeholder {
+    background-color: rgba(255, 255, 255, 0.16);
+}
+
+html.light .liquid-dock-placeholder {
+    background-color: rgba(24, 25, 23, 0.14);
 }
 
 /* Overhead convex glass curvature sheen (subtle in dark mode, luminous in light mode) */

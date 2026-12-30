@@ -53,7 +53,7 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
     } as unknown as ReturnType<typeof authProvider.useAuth>);
   });
 
-  it('renders 7 items in exact order for non-employee roles: hamburger, dashboard, tasks, board, remote-workspace, own attendance, profile', () => {
+  it('renders 7 items in exact order for non-employee roles: hamburger, dashboard, board, tasks (middle), remote-workspace, own attendance, profile', () => {
     render(<Sidebar />);
 
     const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
@@ -62,9 +62,9 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
 
     expect(controls[0]).toHaveAttribute('aria-label', 'Open full navigation menu');
     expect(controls[1]).toHaveAttribute('href', '/dashboard');
-    expect(controls[2]).toHaveAttribute('href', '/tasks');
-    expect(controls[3]).toHaveAttribute('href', '/board');
-    expect(controls[3]).toHaveAttribute('aria-current', 'page');
+    expect(controls[2]).toHaveAttribute('href', '/board');
+    expect(controls[2]).toHaveAttribute('aria-current', 'page');
+    expect(controls[3]).toHaveAttribute('href', '/tasks');
     expect(controls[4]).toHaveAttribute('href', '/remote-workspace');
     expect(controls[5]).toHaveAttribute('href', '/attendance');
     expect(controls[6]).toHaveAttribute('href', '/account/profile');
@@ -99,8 +99,8 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
 
     expect(controls[0]).toHaveAttribute('href', '/dashboard');
     expect(controls[0]).toHaveAttribute('aria-current', 'page');
-    expect(controls[1]).toHaveAttribute('href', '/tasks');
-    expect(controls[2]).toHaveAttribute('href', '/board');
+    expect(controls[1]).toHaveAttribute('href', '/board');
+    expect(controls[2]).toHaveAttribute('href', '/tasks');
     expect(controls[3]).toHaveAttribute('href', '/remote-workspace');
     expect(controls[4]).toHaveAttribute('href', '/attendance');
     expect(controls[5]).toHaveAttribute('href', '/account/profile');
@@ -153,7 +153,8 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
     const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
     const links = Array.from(mobileNav.querySelectorAll('a'));
     expect(links[0]).toHaveAttribute('href', '/dashboard');
-    expect(links[1]).toHaveAttribute('href', '/tasks');
+    expect(links[1]).toHaveAttribute('href', '/board');
+    expect(links[2]).toHaveAttribute('href', '/tasks');
     expect(links[3]).toHaveAttribute('href', '/remote-workspace');
     expect(links[4]).toHaveAttribute('href', '/attendance/employees');
     expect(links[4]).toHaveAttribute('aria-label', 'Employee Attendance');
@@ -240,18 +241,30 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
     expect(mockSignOut).toHaveBeenCalledTimes(1);
   });
 
-  it('shows only the floating glass capsule without icons before role finishes loading', () => {
+  it('shows placeholders in the glass capsule, at its final width, before role finishes loading', () => {
     vi.mocked(authProvider.useAuth).mockReturnValue({
       user: null,
       activeRole: null,
       isLoading: true,
     } as unknown as ReturnType<typeof authProvider.useAuth>);
 
-    render(<Sidebar />);
+    const { rerender } = render(<Sidebar />);
+    const before = document.querySelector('.liquid-dock-nav')!.className;
 
     const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
     expect(mobileNav).toBeInTheDocument();
     expect(mobileNav.querySelectorAll('button, a')).toHaveLength(0);
+    expect(mobileNav.querySelectorAll('.liquid-dock-placeholder')).toHaveLength(6);
+
+    vi.mocked(authProvider.useAuth).mockReturnValue({
+      user: { userId: 'u-emp', name: 'Saad', roles: ['employee'], permissions: {} },
+      activeRole: 'employee',
+      isLoading: false,
+    } as unknown as ReturnType<typeof authProvider.useAuth>);
+    rerender(<Sidebar />);
+    expect(mobileNav.querySelectorAll('.liquid-dock-placeholder')).toHaveLength(0);
+    expect(mobileNav.querySelectorAll('button, a')).toHaveLength(6);
+    expect(document.querySelector('.liquid-dock-nav')!.className).toBe(before);
   });
 
   it('immediately highlights a clicked icon before pathname finishes updating', () => {
