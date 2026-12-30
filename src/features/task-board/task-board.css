@@ -208,8 +208,17 @@ html.light .tb {
   overflow: hidden;
   touch-action: none;
   cursor: grab;
-  background-image: radial-gradient(var(--dot) 1.2px,transparent 1.3px);
   user-select: none;
+  contain: strict;
+}
+
+/* A layer of its own, so moving the board does not paint the dots again. */
+.tb .dots {
+  position: absolute;
+  inset: -48px;
+  background-image: radial-gradient(var(--dot) 1.2px,transparent 1.3px);
+  pointer-events: none;
+  will-change: transform;
 }
 
 .tb .board.pan {
@@ -225,11 +234,10 @@ html.light .tb {
 
 .tb .wires {
   position: absolute;
-  left: 0;
-  top: 0;
-  width: 1px;
-  height: 1px;
-  overflow: visible;
+  max-width: none;
+  overflow: hidden;
+  /* Only the lines react to the pointer, see .hit. */
+  pointer-events: none;
 }
 
 .tb .dept {
