@@ -990,6 +990,26 @@ html.light .role-perm-row-checked:hover .role-perm-key {
     color: #535c56 !important;
 }
 
+/* Food announcements: warm paper */
+.board-food-paper {
+    background-color: #ffe3b8 !important;
+    background-image: linear-gradient(180deg, #ffeccb 0%, #ffd39a 100%) !important;
+    border-color: #f0b266 !important;
+}
+
+.board-food-paper .paper-ink {
+    color: #3b2110 !important;
+}
+
+.board-food-paper .paper-ink-muted {
+    color: #6b4320 !important;
+}
+
+.board-food-paper .food-badge {
+    background-color: #b4470f !important;
+    color: #ffffff !important;
+}
+
 /* Preserve real pastel sticky note appearance in both Dark & Light modes */
 .board-sticky-note {
     position: relative;

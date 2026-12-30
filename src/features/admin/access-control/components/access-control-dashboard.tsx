@@ -15,7 +15,7 @@ import {
   Users,
 } from 'lucide-react';
 import { fetchOrgUsers, type OrgUserItem } from '@/features/admin/leadership/api';
-import { GUEST_ROLE_NAME, can } from '@/lib/auth/permissions';
+import { FOOD_ANNOUNCER_ROLE_NAME, GUEST_ROLE_NAME, can } from '@/lib/auth/permissions';
 import { useOptionalAuth } from '@/providers/auth-provider';
 import { useDeferredMount } from '@/lib/ui/use-deferred-mount';
 import { cn } from '@/lib/utils';
@@ -31,6 +31,7 @@ import {
   type AccessControlRole,
   type PermissionCatalogItem,
 } from '../types';
+import { FoodAnnouncerSection } from './food-announcer-section';
 import { GuestAccountsSection } from './guest-accounts-section';
 
 const RoleMembersDrawer = dynamic(
@@ -91,8 +92,12 @@ export function AccessControlDashboard() {
     ])
       .then(([roleList, userList, catalog]) => {
         if (cancelled) return;
-        // Guests are managed in their own section, not as an assignable role.
-        setRoles(roleList.filter((role) => role.name !== GUEST_ROLE_NAME));
+        // Guests and food announcers are managed in their own sections, not as assignable roles.
+        setRoles(
+          roleList.filter(
+            (role) => role.name !== GUEST_ROLE_NAME && role.name !== FOOD_ANNOUNCER_ROLE_NAME,
+          ),
+        );
         setUsers(userList);
         setPermissionCatalog(catalog);
       })
@@ -529,6 +534,8 @@ export function AccessControlDashboard() {
       )}
 
       {can(currentUser, 'user.manage', 'org') && <GuestAccountsSection />}
+
+      {can(currentUser, 'user.manage', 'org') && <FoodAnnouncerSection />}
 
               {/* Right-Side Drawer: Members & Full Permissions for Clicked Role */}
       {mountMembersDrawer && (

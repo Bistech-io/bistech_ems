@@ -235,6 +235,22 @@ export async function deleteGuestAccount(guestId: string): Promise<void> {
   });
 }
 
+export async function assignFoodAnnouncer(userId: string): Promise<OrgUserItem> {
+  const res = await apiRequest('/users/food-announcers', {
+    method: 'POST',
+    body: { userId },
+    schema: guestAccountResponseSchema,
+  });
+  return res.data;
+}
+
+export async function deactivateFoodAnnouncer(userId: string): Promise<void> {
+  await apiRequest(`/users/food-announcers/${userId}`, {
+    method: 'DELETE',
+    schema: deleteGuestResponseSchema,
+  });
+}
+
 export interface UpdateCustomRolePayload {
   description?: string | null;
   permissions: RolePermissionGrant[];

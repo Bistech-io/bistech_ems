@@ -16,6 +16,7 @@ import {
     type LucideIcon,
 } from "lucide-react";
 import { useAuth } from "@/providers/auth-provider";
+import { FOOD_ANNOUNCER_ROLE_NAME } from "@/lib/auth/permissions";
 import { SMOOTH_EASE_IN_OUT } from "@/lib/ui/motion";
 import { cn } from "@/lib/utils";
 
@@ -84,7 +85,10 @@ export function MobileBottomNav({
     const isEmployeeOnly =
         activeRole === "employee" &&
         (!user?.roles?.length ||
-            user.roles.every((role) => role === "employee"));
+            user.roles.every(
+                (role) =>
+                    role === "employee" || role === FOOD_ANNOUNCER_ROLE_NAME,
+            ));
 
     const slots: DockSlot[] = useMemo(() => {
         if (!isRoleReady) return [];

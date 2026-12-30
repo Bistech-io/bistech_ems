@@ -6,6 +6,7 @@ export type BoardCategory =
   | 'tasks'
   | 'system'
   | 'workplace'
+  | 'food'
   | 'other';
 
 export type BoardStatus = 'open' | 'in_review' | 'resolved' | 'closed';
@@ -84,6 +85,31 @@ export function isNoticeExpired(post: Pick<BoardPostItem, 'isNotice' | 'pinExpir
   return !Number.isNaN(expiryMs) && expiryMs <= nowMs;
 }
 
+export function isFoodAnnouncement(post: Pick<BoardPostItem, 'isNotice' | 'category'>): boolean {
+  return post.isNotice && post.category === 'food';
+}
+
+/** Food expires when its serving date ends. Returns null when the date is missing or invalid. */
+export function getFoodExpiryIso(servingDate: string): string | null {
+  const end = new Date(`${servingDate}T00:00:00`);
+  if (Number.isNaN(end.getTime())) return null;
+  end.setDate(end.getDate() + 1);
+  return end.toISOString();
+}
+
+/** Serving date of a food announcement, as DD/MM/YYYY. */
+export function formatFoodDate(post: Pick<BoardPostItem, 'pinExpiresAt' | 'createdAt'>): string {
+  // Noon of the serving date, so readers in nearby time zones see the same day.
+  const servedAt = post.pinExpiresAt
+    ? new Date(new Date(post.pinExpiresAt).getTime() - 12 * 3_600_000)
+    : new Date(post.createdAt);
+  return new Intl.DateTimeFormat('en-GB', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+  }).format(servedAt);
+}
+
 export function formatNoticeTimeRemaining(iso: string, nowMs = Date.now()): string | null {
   const expiryMs = new Date(iso).getTime();
   if (Number.isNaN(expiryMs)) return null;
@@ -105,6 +131,7 @@ export function formatNoticeTimeRemaining(iso: string, nowMs = Date.now()): stri
 export const BOARD_CATEGORY_LABELS: Record<BoardCategory, string> = {
   general: 'General',
   workplace: 'Workplace',
+  food: 'Food',
   tasks: 'Tasks',
   attendance: 'Attendance',
   system: 'System',
