@@ -1485,6 +1485,11 @@ html.light .liquid-dock-shell::before {
 /* Bottom dock: Safari (WebKit) renders the clear glass well; other browsers get a more solid one so
    the icons stay readable. Only WebKit knows this system font keyword, so it tells them apart. */
 @supports not (font: -apple-system-body) {
+    /* Blur only: boosting the colors here turns the cream page behind the bars yellow. */
+    html.light .liquid-dock-shell {
+        backdrop-filter: blur(14px) !important;
+    }
+
     .liquid-dock-nav {
         background: linear-gradient(
             155deg,

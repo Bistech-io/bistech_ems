@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor, within } from '@testing-librar
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { setupServer } from 'msw/node';
+import { RemoteWorkIcon } from '@/components/ui/remote-work-icon';
 import { getFilteredNavigation } from '@/config/navigation';
 import { fetchUnreadNotificationCount } from '@/features/notifications/api';
 import { RemoteWorkspaceView } from '@/features/remote-workspace/components/remote-workspace-view';
@@ -127,6 +128,7 @@ describe('Remote Workspace Navigation', () => {
       const rwIdx = ids.indexOf('remote-workspace');
       expect(boardIdx).toBeGreaterThanOrEqual(0);
       expect(rwIdx).toBe(boardIdx + 1);
+      expect(overview!.items[rwIdx].icon).toBe(RemoteWorkIcon);
 
       const rwItem = overview!.items[rwIdx]!;
       expect(rwItem.label).toBe('Remote Workspace');

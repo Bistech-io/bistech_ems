@@ -6,7 +6,6 @@ import { motion } from 'framer-motion';
 import {
   AlertCircle,
   Building2,
-  Laptop,
   LayoutGrid,
   List,
   Loader2,
@@ -15,6 +14,7 @@ import {
 } from 'lucide-react';
 import { LABELS, type AvatarPreference, type VisualState } from '@/components/remote-workspace-visuals';
 import '@/components/remote-workspace-visuals/remote-workspace.css';
+import { RemoteWorkIcon } from '@/components/ui/remote-work-icon';
 import { fetchMyAttendanceBoard } from '@/features/attendance/api';
 import { formatApiErrorMessage } from '@/lib/api/errors';
 import { cn } from '@/lib/utils';
@@ -732,7 +732,7 @@ export function RemoteWorkspaceView() {
       <header className="flex flex-col gap-4 border-b border-[#23302B] pb-4 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between sm:pb-5">
         <div className="flex items-center gap-3">
           <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 text-[#4CAF7D] sm:h-11 sm:w-11">
-            <Laptop className="h-5 w-5" />
+            <RemoteWorkIcon className="h-5 w-5" />
           </span>
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-2">
@@ -838,7 +838,7 @@ export function RemoteWorkspaceView() {
         ) : zoneRoots.length === 0 ? (
           <div className="rw-office-zone flex min-h-[280px] flex-col items-center justify-center rounded-3xl border border-dashed px-6 py-12 text-center">
             <span className="flex h-12 w-12 items-center justify-center rounded-2xl border border-[#2E8B57]/40 bg-[#1F5C3A]/30 text-[#4CAF7D]">
-              <Laptop className="h-6 w-6" />
+              <RemoteWorkIcon className="h-6 w-6" />
             </span>
             <h2 className="mt-4 font-heading text-lg font-semibold text-[#F0F5F2]">
               No one is in the office yet
