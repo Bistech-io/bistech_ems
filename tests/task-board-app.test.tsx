@@ -119,6 +119,16 @@ describe('task board', () => {
     expect(screen.getByText('Waits for 1')).toBeInTheDocument();
   });
 
+  it('offers the handover only when every department has finished its part', async () => {
+    const data = graph();
+    const marketing = { id: 'd2', name: 'Marketing' };
+    data.tickets = [ticket('a-1', { status: 'done' }), ticket('a-2', { department: marketing })];
+    vi.spyOn(api, 'fetchGraph').mockResolvedValue(data);
+    open('board');
+    const buttons = await screen.findAllByRole('button', { name: 'Open project Client portal' });
+    expect(buttons.map((b) => b.textContent)).toEqual(['Open', 'Open']);
+  });
+
   it('offers a guest nothing that changes data', async () => {
     state.role = 'guest';
     state.query = 'taskId=a-1';
