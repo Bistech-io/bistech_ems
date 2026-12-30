@@ -86,6 +86,7 @@ const ticketDetailSchema = z.object({
   description: z.string().nullable(),
   priority: prioritySchema,
   dueDate: z.string().nullable(),
+  creator: z.object({ id: z.string() }).nullish(),
   subTasks: z.array(
     z.object({
       id: z.string(),

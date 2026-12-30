@@ -17,6 +17,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/providers/auth-provider', () => ({
   useAuth: () => ({
     user: {
+      userId: 'u1',
       employeeId: 'e1',
       roles: [state.role],
       permissions: { 'project.create': 'org', 'task.board.org': 'org' },
@@ -153,6 +154,30 @@ describe('task board', () => {
     fireEvent.change(await screen.findByLabelText('Move A-2 to'), { target: { value: 'done' } });
     expect(await screen.findByText(/Not your ticket/)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText('Move A-2 to')).toHaveValue('todo'));
+  });
+
+  it.each([
+    ['u1', true],
+    ['someone-else', false],
+  ])('offers an employee Edit details when %s created the ticket: %s', async (creator, offered) => {
+    state.role = 'employee';
+    state.query = 'taskId=a-1';
+    const data = graph();
+    data.projects[0].canEdit = false;
+    vi.spyOn(api, 'fetchGraph').mockResolvedValue(data);
+    vi.spyOn(api, 'fetchComments').mockResolvedValue([]);
+    vi.spyOn(api, 'fetchTicket').mockResolvedValue({
+      id: 'a-1',
+      title: 'Title a-1',
+      description: null,
+      priority: 'medium',
+      dueDate: null,
+      creator: { id: creator },
+      subTasks: [],
+    });
+    open('board');
+    await screen.findByLabelText('New step');
+    expect(screen.queryAllByRole('button', { name: 'Edit details' })).toHaveLength(offered ? 1 : 0);
   });
 
   it('deletes tickets through JSON only after a separate yes', async () => {
