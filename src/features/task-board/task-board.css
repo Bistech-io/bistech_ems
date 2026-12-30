@@ -1438,9 +1438,12 @@ html:not(.light) .tb .dim {
   }
 }
 
-/* Title and pages on the left, what changes the view on the right. */
+/* The title on the left, every control on the right, also when they need a second row. */
 @media (min-width: 641px) {
-  .tb .bar-top nav.seg {
+  .tb .bar-top {
+    justify-content: flex-end;
+  }
+  .tb .bar-top h1 {
     margin-right: auto;
   }
 }
