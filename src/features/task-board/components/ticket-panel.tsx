@@ -33,6 +33,9 @@ export interface TicketPanelProps {
   graph: TaskGraph;
   people: Person[];
   canDelete: boolean;
+  userId?: string;
+  /** May change the details of every ticket in scope, also without having created it. */
+  isManager: boolean;
   run: RunAction;
   onClose: () => void;
   onOpen: (id: string) => void;
@@ -49,6 +52,8 @@ export function TicketPanel(props: TicketPanelProps) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const project = graph.projects.find((p) => p.id === ticket.projectId);
   const phase = project?.phases.find((p) => p.id === ticket.phaseId);
+  const mayEditDetails =
+    props.isManager || project?.canEdit || detail.data?.creator?.id === props.userId;
   const byId = new Map(graph.tickets.map((t) => [t.id, t]));
   const related = (ids: string[]) => ids.flatMap((id) => byId.get(id) ?? []);
   const waitsFor = related(
@@ -91,7 +96,7 @@ export function TicketPanel(props: TicketPanelProps) {
               {detail.data.description}
             </p>
           )}
-          {detail.data && <EditDetails key={ticket.id} detail={detail.data} run={run} />}
+          {detail.data && mayEditDetails && <EditDetails key={ticket.id} detail={detail.data} run={run} />}
 
           <section>
             <h3>Move to</h3>

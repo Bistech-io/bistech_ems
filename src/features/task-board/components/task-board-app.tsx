@@ -452,6 +452,8 @@ export function TaskBoardApp({ page }: { page: TaskBoardPage }) {
             graph={graph}
             people={people}
             canDelete={!readOnly && Boolean(user?.roles.includes('super_admin'))}
+            userId={user?.userId}
+            isManager={can(user, 'task.manage', 'department')}
             run={run}
             onClose={() => select(null)}
             onOpen={openTicket}
