@@ -349,7 +349,7 @@ export function TaskBoardApp({ page }: { page: TaskBoardPage }) {
           </div>
         )}
         <label className="inl">
-          Show
+          <span>Show</span>
           <select
             value={filter}
             onChange={(e) =>

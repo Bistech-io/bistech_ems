@@ -24,6 +24,7 @@ import {
   type BoardLayout,
   type BoardStyle,
   type Point,
+  type Rect,
 } from '../lib/layout';
 import {
   STATUS_LABELS,
@@ -54,11 +55,34 @@ interface Drag {
   linkKey: string | null;
   moved: boolean;
   frame: number;
-  /** Finding the exact lines takes longer than a frame may take, so sketch them until the drop. */
-  sketch: boolean;
+  /** Frames in which finding the exact lines took too long. After a few, lines are sketched. */
+  slowFrames: number;
 }
 
-const SLOW_ROUTE_MS = 40;
+const SLOW_ROUTE_MS = 10;
+const SLOW_FRAMES = 3;
+
+/** The board has a layer of its own only while it moves, and this long after, in ms. */
+const SETTLE_MS = 180;
+
+/** How far the dots reach past the canvas, at least their widest gap. */
+const DOTS_EDGE = 48;
+
+const EVERYWHERE: Rect = [-Infinity, -Infinity, Infinity, Infinity];
+
+const touches = (a: Rect, b: Rect) => a[0] < b[2] && a[2] > b[0] && a[1] < b[3] && a[3] > b[1];
+
+function boxOf(points: Point[]): Rect {
+  const box: Rect = [Infinity, Infinity, -Infinity, -Infinity];
+  for (const [x, y] of points) {
+    if (x < box[0]) box[0] = x;
+    if (y < box[1]) box[1] = y;
+    if (x > box[2]) box[2] = x;
+    if (y > box[3]) box[3] = y;
+  }
+  // A straight line has no width of its own.
+  return [box[0] - 8, box[1] - 8, box[2] + 8, box[3] + 8];
+}
 
 /** What changes while a card is being dragged. */
 interface Live {
@@ -84,22 +108,31 @@ function zoomed(camera: Camera, factor: number, x: number, y: number): Camera {
   return { k, x: x - (x - camera.x) * ratio, y: y - (y - camera.y) * ratio };
 }
 
+/** Room to keep free around the drawing. A phone has no colour key and no tool bar. */
+function marginsOf(width: number) {
+  return width < 600 ? { side: 10, top: 12, bottom: 12 } : { side: 20, top: 62, bottom: 78 };
+}
+
 function fitCamera(size: BoardLayout['size'], width: number, height: number): Camera {
+  const { side, top, bottom } = marginsOf(width);
+  const free = height - top - bottom;
   const k = clampZoom(
-    Math.min(1, (width - 40) / Math.max(1, size.width), (height - 140) / Math.max(1, size.height)),
+    Math.min(1, (width - 2 * side) / Math.max(1, size.width), free / Math.max(1, size.height)),
   );
   return {
     k,
     x: (width - size.width * k) / 2,
-    y: 62 + Math.max(0, (height - 140 - size.height * k) / 2),
+    y: top + Math.max(0, (free - size.height * k) / 2),
   };
 }
 
 /** Like "fit", but never so small that cards cannot be read. */
 function homeCamera(size: BoardLayout['size'], width: number, height: number): Camera {
+  const { side, top } = marginsOf(width);
   const fit = fitCamera(size, width, height);
-  const k = Math.max(fit.k, Math.min(0.8, Math.max(0.6, (width - 40) / Math.max(1, size.width))));
-  return k > fit.k ? { k, x: Math.max(20, (width - size.width * k) / 2), y: 64 } : fit;
+  const wide = (width - 2 * side) / Math.max(1, size.width);
+  const k = Math.max(fit.k, Math.min(0.8, Math.max(0.6, wide)));
+  return k > fit.k ? { k, x: Math.max(side, (width - size.width * k) / 2), y: top + 2 } : fit;
 }
 
 interface CardProps {
@@ -131,7 +164,9 @@ const Card = memo(function Card({ ticket, x, y, boardStyle, waits, state, onOpen
       style={{
         width,
         height,
-        transform: `translate(${x}px,${y}px)`,
+        // Not a transform: the browser would sort hundreds of them again on every move.
+        left: x,
+        top: y,
         ['--p' as string]: `${percentDone}%`,
       }}
       onKeyDown={(e) => {
@@ -314,6 +349,134 @@ const Areas = memo(function Areas({
   ));
 });
 
+interface WorldProps {
+  graph: TaskGraph;
+  boardStyle: BoardStyle;
+  layout: BoardLayout;
+  live: Live | null;
+  newLink: { from: Point; to: Point } | null;
+  tickets: ReadonlyMap<string, GraphTicket>;
+  selectedTicket: string | null;
+  /** Part of the board to draw. Null until the size of the canvas is known. */
+  area: Rect | null;
+  onOpen: (id: string) => void;
+}
+
+/** Everything that moves with the camera. Moving the camera does not render it again. */
+const World = memo(function World(props: WorldProps) {
+  const { graph, boardStyle, layout, live, newLink, tickets, selectedTicket, area, onOpen } = props;
+  const projects = useMemo(() => new Map(graph.projects.map((p) => [p.id, p])), [graph]);
+  const unfinished = useMemo(
+    () => new Set(graph.tickets.filter((t) => t.status !== 'done').map((t) => t.projectId)),
+    [graph],
+  );
+  const waiting = useMemo(() => openBlockers(graph), [graph]);
+  const chain = useMemo(
+    () => (selectedTicket ? chainOf(selectedTicket, graph.links) : null),
+    [selectedTicket, graph],
+  );
+  if (!area) return null;
+
+  const [cardWidth, cardHeight] = CARD_SIZE[boardStyle];
+  const paths = live?.paths ?? layout.paths;
+  // The drawing gets exactly the size of its lines. If they just ran over its edge, the browser
+  // would sort every card and line again each time the board moves.
+  const frame: Rect = newLink ? boxOf([newLink.from, newLink.to]) : [0, 0, 1, 1];
+  const lines = graph.links.flatMap(({ blockerId, blockedId }) => {
+    const id = linkId(blockerId, blockedId);
+    const blocker = tickets.get(blockerId);
+    const points = paths[id];
+    if (!blocker || !points) return [];
+    const box = boxOf(points);
+    if (!touches(box, area)) return [];
+    frame[0] = Math.min(frame[0], box[0]);
+    frame[1] = Math.min(frame[1], box[1]);
+    frame[2] = Math.max(frame[2], box[2]);
+    frame[3] = Math.max(frame[3], box[3]);
+    return [
+      <Line
+        key={id}
+        id={id}
+        points={points}
+        percent={blocker.percentDone}
+        status={blocker.status}
+        dim={Boolean(chain && !(chain.has(blockerId) && chain.has(blockedId)))}
+      />,
+    ];
+  });
+  const cards = graph.tickets.flatMap((ticket) => {
+    const held = live?.id === ticket.id;
+    const place = held ? live : layout.positions[ticket.id];
+    if (!place) return [];
+    const { x, y } = place;
+    if (!held && !touches([x, y, x + cardWidth, y + cardHeight], area)) return [];
+    const state = held
+      ? 'lift'
+      : selectedTicket === ticket.id
+        ? 'sel'
+        : chain && !chain.has(ticket.id)
+          ? 'dim'
+          : '';
+    return [
+      <Card
+        key={ticket.id}
+        ticket={ticket}
+        x={x}
+        y={y}
+        boardStyle={boardStyle}
+        waits={waiting.get(ticket.id)?.length ?? 0}
+        state={state}
+        onOpen={onOpen}
+      />,
+    ];
+  });
+
+  return (
+    <>
+      <Areas layout={layout} projects={projects} unfinished={unfinished} />
+      <svg
+        className="wires"
+        aria-hidden="true"
+        viewBox={`${frame[0]} ${frame[1]} ${frame[2] - frame[0]} ${frame[3] - frame[1]}`}
+        style={{
+          left: frame[0],
+          top: frame[1],
+          width: frame[2] - frame[0],
+          height: frame[3] - frame[1],
+        }}
+      >
+        <defs>
+          {['ok', 'wire'].map((color) => (
+            <marker
+              key={color}
+              id={`tb-${color}`}
+              viewBox="0 0 8 8"
+              refX="6"
+              refY="4"
+              markerWidth="8"
+              markerHeight="8"
+              markerUnits="userSpaceOnUse"
+              orient="auto"
+            >
+              <path d="M1 1 7 4 1 7z" style={{ fill: `var(--${color})`, stroke: 'none' }} />
+            </marker>
+          ))}
+        </defs>
+        {lines}
+        {newLink && (
+          <path
+            d={`M${newLink.from}L${newLink.to}`}
+            stroke="var(--pril)"
+            strokeWidth="3"
+            strokeDasharray="6 6"
+          />
+        )}
+      </svg>
+      {cards}
+    </>
+  );
+});
+
 export interface BoardCanvasProps {
   graph: TaskGraph;
   filter: BoardFilter;
@@ -335,10 +498,23 @@ export function BoardCanvas(props: BoardCanvasProps) {
   const { graph, filter, boardStyle, selection, onSelect, onProjectButton } = props;
   const rootRef = useRef<HTMLDivElement>(null);
   const dragRef = useRef<Drag | null>(null);
-  const [camera, setCamera] = useState<Camera | null>(null);
+  const worldRef = useRef<HTMLDivElement>(null);
+  const dotsRef = useRef<HTMLDivElement>(null);
+  /**
+   * Moves many times a second, so it is written to the page directly. React only hears about
+   * the zoom level, and about a new area to draw when the view leaves the current one.
+   */
+  const cameraRef = useRef<Camera | null>(null);
+  const frameRef = useRef(0);
+  const settleRef = useRef<ReturnType<typeof setTimeout>>(undefined);
+  const areaRef = useRef<Rect | null>(null);
+  const [area, setArea] = useState<Rect | null>(null);
+  const [zoom, setZoom] = useState(70);
   const [panning, setPanning] = useState(false);
   const [held, setHeld] = useState<BoardLayout | null>(null);
   const [live, setLive] = useState<Live | null>(null);
+  /** Only a phone hides the tools behind a button; elsewhere they are always there. */
+  const [toolsOpen, setToolsOpen] = useState(false);
   const [newLink, setNewLink] = useState<{ from: Point; to: Point } | null>(null);
 
   const fresh = useMemo(
@@ -348,22 +524,67 @@ export function BoardCanvas(props: BoardCanvasProps) {
   // The board stands still during a drag, also when new data comes in.
   const layout = held ?? fresh;
   const tickets = useMemo(() => new Map(graph.tickets.map((t) => [t.id, t])), [graph]);
-  const projects = useMemo(() => new Map(graph.projects.map((p) => [p.id, p])), [graph]);
-  const unfinished = useMemo(
-    () => new Set(graph.tickets.filter((t) => t.status !== 'done').map((t) => t.projectId)),
-    [graph],
-  );
-  const waiting = useMemo(() => openBlockers(graph), [graph]);
   const selectedTicket = selection?.type === 'ticket' ? selection.id : null;
-  const chain = useMemo(
-    () => (selectedTicket ? chainOf(selectedTicket, graph.links) : null),
-    [selectedTicket, graph],
-  );
 
-  const measure = useCallback(() => {
+  const draw = useCallback(() => {
+    frameRef.current = 0;
     const el = rootRef.current;
-    return el ? { width: el.clientWidth, height: el.clientHeight } : { width: 0, height: 0 };
+    const world = worldRef.current;
+    const dots = dotsRef.current;
+    const camera = cameraRef.current;
+    if (!el || !world || !dots || !camera) return;
+    const { x, y, k } = camera;
+    world.style.transform = `translate(${x}px,${y}px) scale(${k})`;
+
+    // Keep the dots apart when zoomed out; thousands of them are slow and only look like noise.
+    let gap = 24 * k;
+    while (gap < 14) gap *= 2;
+    const shift = (v: number) => (((v + DOTS_EDGE) % gap) + gap) % gap;
+    dots.style.backgroundSize = `${gap}px ${gap}px`;
+    dots.style.transform = `translate(${shift(x)}px,${shift(y)}px)`;
+    setZoom(Math.round(k * 100));
+
+    const width = el.clientWidth;
+    const height = el.clientHeight;
+    const view: Rect = [-x / k, -y / k, (width - x) / k, (height - y) / k];
+    const drawn = areaRef.current;
+    const covered =
+      drawn &&
+      view[0] >= drawn[0] &&
+      view[1] >= drawn[1] &&
+      view[2] <= drawn[2] &&
+      view[3] <= drawn[3];
+    // After zooming in, the old area holds far more than is needed.
+    if (covered && drawn[2] - drawn[0] < 4 * (view[2] - view[0])) return;
+    const spareX = width / 2 / k;
+    const spareY = height / 2 / k;
+    areaRef.current = [view[0] - spareX, view[1] - spareY, view[2] + spareX, view[3] + spareY];
+    setArea(areaRef.current);
   }, []);
+
+  const moveCamera = useCallback(
+    (camera: Camera) => {
+      cameraRef.current = camera;
+      if (!frameRef.current) frameRef.current = requestAnimationFrame(draw);
+      const world = worldRef.current;
+      if (!world) return;
+      // Its own layer makes moving cheap, but costs memory and blurs text, so not at rest.
+      world.style.willChange = 'transform';
+      clearTimeout(settleRef.current);
+      settleRef.current = setTimeout(() => {
+        world.style.willChange = '';
+      }, SETTLE_MS);
+    },
+    [draw],
+  );
+  useEffect(
+    () => () => {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = 0;
+      clearTimeout(settleRef.current);
+    },
+    [],
+  );
 
   // First view, as soon as the size of the canvas is known.
   const { size } = fresh;
@@ -371,11 +592,13 @@ export function BoardCanvas(props: BoardCanvasProps) {
     const el = rootRef.current;
     if (!el) return;
     const observer = new ResizeObserver(() => {
-      setCamera((c) => c ?? homeCamera(size, el.clientWidth, el.clientHeight));
+      if (!el.clientWidth) return setArea(EVERYWHERE);
+      cameraRef.current ??= homeCamera(size, el.clientWidth, el.clientHeight);
+      draw();
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [size]);
+  }, [size, draw]);
 
   useEffect(() => {
     const el = rootRef.current;
@@ -383,26 +606,25 @@ export function BoardCanvas(props: BoardCanvasProps) {
     // React's own wheel listener is passive, so it could not stop the page from scrolling.
     const onWheel = (e: WheelEvent) => {
       e.preventDefault();
-      const box = el.getBoundingClientRect();
-      setCamera((c) => {
-        if (!c) return c;
-        if (e.ctrlKey || e.metaKey) {
-          const factor = Math.exp(-e.deltaY * 0.004);
-          return zoomed(c, factor, e.clientX - box.left, e.clientY - box.top);
-        }
-        return {
-          ...c,
-          x: c.x - (e.shiftKey ? e.deltaY : e.deltaX),
-          y: c.y - (e.shiftKey ? 0 : e.deltaY),
-        };
+      const c = cameraRef.current;
+      if (!c) return;
+      if (e.ctrlKey || e.metaKey) {
+        const box = el.getBoundingClientRect();
+        const factor = Math.exp(-e.deltaY * 0.004);
+        moveCamera(zoomed(c, factor, e.clientX - box.left, e.clientY - box.top));
+        return;
+      }
+      moveCamera({
+        ...c,
+        x: c.x - (e.shiftKey ? e.deltaY : e.deltaX),
+        y: c.y - (e.shiftKey ? 0 : e.deltaY),
       });
     };
     el.addEventListener('wheel', onWheel, { passive: false });
     return () => el.removeEventListener('wheel', onWheel);
-  }, []);
+  }, [moveCamera]);
 
   const openTicket = useCallback((id: string) => onSelect({ type: 'ticket', id }), [onSelect]);
-  const view = camera ?? { x: 0, y: 64, k: 0.7 };
 
   const toWorld = (e: ReactPointerEvent, c: Camera): Point => {
     const box = rootRef.current!.getBoundingClientRect();
@@ -411,7 +633,10 @@ export function BoardCanvas(props: BoardCanvasProps) {
 
   const onPointerDown = (e: ReactPointerEvent<HTMLDivElement>) => {
     const target = e.target as Element;
-    if (e.button > 0 || dragRef.current || target.closest('.tools,.key-box,[data-project]')) return;
+    const camera = cameraRef.current;
+    if (!camera || e.button > 0 || dragRef.current) return;
+    if (target.closest('.tools,.fab,.key-box,[data-project]')) return;
+    setToolsOpen(false);
     const port = target.closest<HTMLElement>('[data-port]');
     const card = target.closest<HTMLElement>('[data-ticket]');
     const id = port?.dataset.port ?? card?.dataset.ticket ?? '';
@@ -424,13 +649,13 @@ export function BoardCanvas(props: BoardCanvasProps) {
       id,
       startX: e.clientX,
       startY: e.clientY,
-      camera: view,
+      camera,
       origin: fresh.positions[id] ?? { x: 0, y: 0 },
       base: fresh,
       linkKey: target.closest<SVGGElement>('[data-link]')?.dataset.link ?? null,
       moved: false,
       frame: 0,
-      sketch: false,
+      slowFrames: 0,
     };
     if (kind === 'pan') setPanning(true);
   };
@@ -443,7 +668,7 @@ export function BoardCanvas(props: BoardCanvasProps) {
     if (!drag.moved && Math.hypot(dx, dy) < 5) return;
     drag.moved = true;
     if (drag.kind === 'pan') {
-      setCamera({ ...drag.camera, x: drag.camera.x + dx, y: drag.camera.y + dy });
+      moveCamera({ ...drag.camera, x: drag.camera.x + dx, y: drag.camera.y + dy });
       return;
     }
     if (drag.kind === 'link') {
@@ -460,8 +685,9 @@ export function BoardCanvas(props: BoardCanvasProps) {
     drag.frame = requestAnimationFrame(() => {
       const board = { ...drag.base, positions: { ...drag.base.positions, [drag.id]: { x, y } } };
       const start = performance.now();
-      const paths = drag.sketch ? sketchLines(board, drag.id) : reroute(board, [drag.id]);
-      if (performance.now() - start > SLOW_ROUTE_MS) drag.sketch = true;
+      const sketch = drag.slowFrames >= SLOW_FRAMES;
+      const paths = sketch ? sketchLines(board, drag.id) : reroute(board, [drag.id]);
+      if (!sketch && performance.now() - start > SLOW_ROUTE_MS) drag.slowFrames += 1;
       setHeld(drag.base);
       setLive({ id: drag.id, x, y, paths });
     });
@@ -511,68 +737,22 @@ export function BoardCanvas(props: BoardCanvasProps) {
     } else onSelect(null);
   };
 
-  const zoomBy = (factor: number) => {
-    const { width, height } = measure();
-    setCamera(zoomed(view, factor, width / 2, height / 2));
+  const zoomBy = (change: (k: number) => number) => {
+    const el = rootRef.current;
+    const c = cameraRef.current;
+    if (el && c) moveCamera(zoomed(c, change(c.k), el.clientWidth / 2, el.clientHeight / 2));
   };
   const fit = () => {
-    const { width, height } = measure();
-    setCamera(fitCamera(fresh.size, width, height));
+    const el = rootRef.current;
+    if (el) moveCamera(fitCamera(fresh.size, el.clientWidth, el.clientHeight));
   };
 
-  const paths = live?.paths ?? layout.paths;
-  const lines = graph.links.flatMap(({ blockerId, blockedId }) => {
-    const id = linkId(blockerId, blockedId);
-    const blocker = tickets.get(blockerId);
-    const points = paths[id];
-    if (!blocker || !points) return [];
-    return [
-      <Line
-        key={id}
-        id={id}
-        points={points}
-        percent={blocker.percentDone}
-        status={blocker.status}
-        dim={Boolean(chain && !(chain.has(blockerId) && chain.has(blockedId)))}
-      />,
-    ];
-  });
-  const cards = graph.tickets.flatMap((ticket) => {
-    const place = live?.id === ticket.id ? live : layout.positions[ticket.id];
-    if (!place) return [];
-    const state =
-      live?.id === ticket.id
-        ? 'lift'
-        : selectedTicket === ticket.id
-          ? 'sel'
-          : chain && !chain.has(ticket.id)
-            ? 'dim'
-            : '';
-    return [
-      <Card
-        key={ticket.id}
-        ticket={ticket}
-        x={place.x}
-        y={place.y}
-        boardStyle={boardStyle}
-        waits={waiting.get(ticket.id)?.length ?? 0}
-        state={state}
-        onOpen={openTicket}
-      />,
-    ];
-  });
-
-  const grid = 24 * view.k;
   return (
     <div
       ref={rootRef}
       className={`view board ${boardStyle} ${panning ? 'pan' : ''}`}
       role="region"
       aria-label="Dependency board"
-      style={{
-        backgroundSize: `${grid}px ${grid}px`,
-        backgroundPosition: `${view.x}px ${view.y}px`,
-      }}
       onPointerDown={onPointerDown}
       onPointerMove={onPointerMove}
       onPointerUp={onPointerUp}
@@ -582,40 +762,19 @@ export function BoardCanvas(props: BoardCanvasProps) {
         if (id) onProjectButton(id);
       }}
     >
-      <div
-        className="world"
-        style={{ transform: `translate(${view.x}px,${view.y}px) scale(${view.k})` }}
-      >
-        <Areas layout={layout} projects={projects} unfinished={unfinished} />
-        <svg className="wires" aria-hidden="true">
-          <defs>
-            {['ok', 'wire'].map((color) => (
-              <marker
-                key={color}
-                id={`tb-${color}`}
-                viewBox="0 0 8 8"
-                refX="6"
-                refY="4"
-                markerWidth="8"
-                markerHeight="8"
-                markerUnits="userSpaceOnUse"
-                orient="auto"
-              >
-                <path d="M1 1 7 4 1 7z" style={{ fill: `var(--${color})`, stroke: 'none' }} />
-              </marker>
-            ))}
-          </defs>
-          {lines}
-          {newLink && (
-            <path
-              d={`M${newLink.from}L${newLink.to}`}
-              stroke="var(--pril)"
-              strokeWidth="3"
-              strokeDasharray="6 6"
-            />
-          )}
-        </svg>
-        {cards}
+      <div ref={dotsRef} className="dots" />
+      <div ref={worldRef} className="world">
+        <World
+          graph={graph}
+          boardStyle={boardStyle}
+          layout={layout}
+          live={live}
+          newLink={newLink}
+          tickets={tickets}
+          selectedTicket={selectedTicket}
+          area={area}
+          onOpen={openTicket}
+        />
       </div>
 
       {graph.tickets.length === 0 && graph.projects.length === 0 && (
@@ -647,40 +806,66 @@ export function BoardCanvas(props: BoardCanvasProps) {
         </span>
       </div>
 
-      <div className="tools" role="toolbar" aria-label="Board tools">
+      <button
+        type="button"
+        className="fab"
+        aria-label={toolsOpen ? 'Close board tools' : 'Open board tools'}
+        aria-expanded={toolsOpen}
+        aria-controls="tb-tools"
+        onClick={() => setToolsOpen((open) => !open)}
+      >
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="M8 2.5v11M2.5 8h11" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
+        </svg>
+      </button>
+      <div
+        id="tb-tools"
+        className={toolsOpen ? 'tools open' : 'tools'}
+        role="toolbar"
+        aria-label="Board tools"
+        // Zoom and Undo are often used a few times in a row, so they leave the tools open.
+        onClick={(e) => {
+          if ((e.target as Element).closest('[data-close]')) setToolsOpen(false);
+        }}
+      >
         {props.onAddTicket && (
-          <button type="button" className="btn main" onClick={props.onAddTicket}>
+          <button type="button" className="btn main wide" data-close onClick={props.onAddTicket}>
             Add ticket
           </button>
         )}
         {props.onAddProject && (
-          <button type="button" className="btn" onClick={props.onAddProject}>
+          <button type="button" className="btn wide" data-close onClick={props.onAddProject}>
             Add project
           </button>
         )}
-        <button type="button" className="btn" aria-label="Zoom out" onClick={() => zoomBy(1 / 1.2)}>
+        <button type="button" className="btn" aria-label="Zoom out" onClick={() => zoomBy(() => 1 / 1.2)}>
           −
         </button>
         <button
           type="button"
           className="btn zoom"
           aria-label="Reset zoom to 100%"
-          onClick={() => zoomBy(1 / view.k)}
+          onClick={() => zoomBy((k) => 1 / k)}
         >
-          {Math.round(view.k * 100)}%
+          {zoom}%
         </button>
-        <button type="button" className="btn" aria-label="Zoom in" onClick={() => zoomBy(1.2)}>
+        <button type="button" className="btn" aria-label="Zoom in" onClick={() => zoomBy(() => 1.2)}>
           +
         </button>
-        <button type="button" className="btn" onClick={fit}>
+        <button type="button" className="btn wide" data-close onClick={fit}>
           Fit all
         </button>
         {props.onTidy && (
           <>
-            <button type="button" className="btn" onClick={props.onTidy}>
+            <button type="button" className="btn wide" data-close onClick={props.onTidy}>
               Tidy up
             </button>
-            <button type="button" className="btn" disabled={!props.canUndo} onClick={props.onUndo}>
+            <button
+              type="button"
+              className="btn wide"
+              disabled={!props.canUndo}
+              onClick={props.onUndo}
+            >
               Undo
             </button>
           </>

@@ -86,7 +86,11 @@ beforeEach(() => {
   vi.stubGlobal(
     'ResizeObserver',
     class {
-      observe() {}
+      constructor(private report: () => void) {}
+      // A browser also reports the first size.
+      observe() {
+        this.report();
+      }
       disconnect() {}
     },
   );
@@ -165,6 +169,69 @@ describe('task board', () => {
       await screen.findByText(/A-2 moved to In progress. It still waits for A-1/),
     ).toBeInTheDocument();
     expect(move).toHaveBeenCalledWith('a-2', 'in_progress');
+  });
+
+  it('draws only the part of a large board that is near the view', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
+    const data = graph();
+    data.links = [];
+    data.tickets = Array.from({ length: 200 }, (_, i) => ticket(`n-${i}`));
+    vi.spyOn(api, 'fetchGraph').mockResolvedValue(data);
+    const { container } = open('board');
+    await waitFor(() => expect(container.querySelector('.card')).not.toBeNull());
+    const near = container.querySelectorAll('.card').length;
+    expect(near).toBeLessThan(100);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Fit all' }));
+    await waitFor(() => expect(container.querySelectorAll('.card')).toHaveLength(200));
+  });
+
+  it('moves the board without drawing the cards again', async () => {
+    vi.spyOn(HTMLElement.prototype, 'clientWidth', 'get').mockReturnValue(800);
+    vi.spyOn(HTMLElement.prototype, 'clientHeight', 'get').mockReturnValue(600);
+    const { container } = open('board');
+    await waitFor(() => expect(container.querySelector('.card')).not.toBeNull());
+    const world = container.querySelector<HTMLElement>('.world')!;
+    const before = world.style.transform;
+    const changes = vi.fn();
+    const observer = new MutationObserver(changes);
+    observer.observe(world, { childList: true, subtree: true, attributes: false });
+    fireEvent.wheel(container.querySelector('.board')!, { deltaY: 40 });
+    await waitFor(() => expect(world.style.transform).not.toBe(before));
+    observer.disconnect();
+    expect(changes).not.toHaveBeenCalled();
+  });
+
+  it('opens the board tools from one button and closes them after a choice', async () => {
+    open('board');
+    const toggle = await screen.findByRole('button', { name: 'Open board tools' });
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    fireEvent.click(toggle);
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    // Zooming takes several taps, so the tools stay open for it.
+    fireEvent.click(screen.getByRole('button', { name: 'Zoom in' }));
+    expect(toggle).toHaveAttribute('aria-expanded', 'true');
+    fireEvent.click(screen.getByRole('button', { name: 'Add ticket' }));
+    expect(toggle).toHaveAttribute('aria-expanded', 'false');
+    expect(document.querySelector('dialog[open]')).not.toBeNull();
+  });
+
+  it('jumps between the Kanban columns and marks the one that is shown', async () => {
+    const { container } = open('kanban');
+    const strip = await screen.findByRole('group', { name: 'Go to a column' });
+    const todo = within(strip).getByRole('button', { name: 'To do 2' });
+    const active = within(strip).getByRole('button', { name: 'In progress 1' });
+    expect(todo).toHaveAttribute('aria-current', 'true');
+
+    const cols = container.querySelector<HTMLElement>('.cols')!;
+    Object.defineProperty(cols, 'scrollWidth', { value: 1500 });
+    Object.defineProperty(cols.children[1], 'offsetLeft', { value: 300 });
+    fireEvent.click(active);
+    expect(cols.scrollLeft).toBe(300);
+    fireEvent.scroll(cols);
+    expect(active).toHaveAttribute('aria-current', 'true');
+    expect(todo).not.toHaveAttribute('aria-current');
   });
 
   it('says when a linked ticket is no longer on the board', async () => {
