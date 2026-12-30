@@ -259,7 +259,7 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
     render(<Sidebar />);
 
     const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
-    const tasksLink = within(mobileNav).getByRole('link', { name: /^Tasks$/i });
+    const tasksLink = within(mobileNav).getByRole('link', { name: /^Task Board$/i });
     const boardLink = within(mobileNav).getByRole('link', { name: /Public Board/i });
 
     expect(boardLink).toHaveAttribute('aria-current', 'page');

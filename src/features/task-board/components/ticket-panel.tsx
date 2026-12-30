@@ -385,6 +385,7 @@ function Checklist({ detail, run }: { detail: TicketDetail; run: RunAction }) {
             onChange={(e) => {
               const status = e.target.checked ? ('COMPLETED' as const) : ('PENDING' as const);
               // Tick it at once. The refresh after the request puts it right if that failed.
+              void client.cancelQueries({ queryKey: boardKeys.ticket(detail.id) });
               client.setQueryData<TicketDetail>(boardKeys.ticket(detail.id), {
                 ...detail,
                 subTasks: detail.subTasks.map((s) => (s.id === item.id ? { ...s, status } : s)),
