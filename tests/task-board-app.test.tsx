@@ -4,6 +4,7 @@ import { TaskBoardApp, type TaskBoardPage } from '@/features/task-board/componen
 import * as api from '@/features/task-board/api';
 import { toLayoutInput } from '@/features/task-board/lib/model';
 import * as employeesApi from '@/features/employees/api';
+import * as apiClient from '@/lib/api/client';
 import { ApiError } from '@/lib/api/errors';
 import { QueryProvider } from '@/providers/query-provider';
 
@@ -17,6 +18,7 @@ vi.mock('next/navigation', () => ({
 vi.mock('@/providers/auth-provider', () => ({
   useAuth: () => ({
     user: {
+      userId: 'u1',
       employeeId: 'e1',
       roles: [state.role],
       permissions: { 'project.create': 'org', 'task.board.org': 'org' },
@@ -119,6 +121,16 @@ describe('task board', () => {
     expect(screen.getByText('Waits for 1')).toBeInTheDocument();
   });
 
+  it('offers the handover only when every department has finished its part', async () => {
+    const data = graph();
+    const marketing = { id: 'd2', name: 'Marketing' };
+    data.tickets = [ticket('a-1', { status: 'done' }), ticket('a-2', { department: marketing })];
+    vi.spyOn(api, 'fetchGraph').mockResolvedValue(data);
+    open('board');
+    const buttons = await screen.findAllByRole('button', { name: 'Open project Client portal' });
+    expect(buttons.map((b) => b.textContent)).toEqual(['Open', 'Open']);
+  });
+
   it('offers a guest nothing that changes data', async () => {
     state.role = 'guest';
     state.query = 'taskId=a-1';
@@ -128,6 +140,16 @@ describe('task board', () => {
     for (const name of ['Add ticket', 'Add project', 'Tidy up']) {
       expect(screen.queryByRole('button', { name })).toBeNull();
     }
+  });
+
+  it('lists comments oldest first', async () => {
+    vi.spyOn(apiClient, 'apiRequest').mockResolvedValue({
+      data: [
+        { id: 'c2', body: 'newer', createdAt: '2027-01-02T00:00:00Z' },
+        { id: 'c1', body: 'older', createdAt: '2027-01-01T00:00:00Z' },
+      ],
+    } as never);
+    expect((await api.fetchComments('a-1')).map((c) => c.body)).toEqual(['older', 'newer']);
   });
 
   it('moves a ticket on the Kanban board and says what it still waits for', async () => {
@@ -145,6 +167,14 @@ describe('task board', () => {
     expect(move).toHaveBeenCalledWith('a-2', 'in_progress');
   });
 
+  it('says when a linked ticket is no longer on the board', async () => {
+    state.query = 'taskId=gone';
+    open('board');
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This ticket is no longer on the board',
+    );
+  });
+
   it('puts the ticket back and shows the reason when a move is refused', async () => {
     vi.spyOn(api, 'moveTicket').mockRejectedValue(
       new ApiError('FORBIDDEN', 403, [], 'request', 'Not your ticket'),
@@ -153,6 +183,30 @@ describe('task board', () => {
     fireEvent.change(await screen.findByLabelText('Move A-2 to'), { target: { value: 'done' } });
     expect(await screen.findByText(/Not your ticket/)).toBeInTheDocument();
     await waitFor(() => expect(screen.getByLabelText('Move A-2 to')).toHaveValue('todo'));
+  });
+
+  it.each([
+    ['u1', true],
+    ['someone-else', false],
+  ])('offers an employee Edit details when %s created the ticket: %s', async (creator, offered) => {
+    state.role = 'employee';
+    state.query = 'taskId=a-1';
+    const data = graph();
+    data.projects[0].canEdit = false;
+    vi.spyOn(api, 'fetchGraph').mockResolvedValue(data);
+    vi.spyOn(api, 'fetchComments').mockResolvedValue([]);
+    vi.spyOn(api, 'fetchTicket').mockResolvedValue({
+      id: 'a-1',
+      title: 'Title a-1',
+      description: null,
+      priority: 'medium',
+      dueDate: null,
+      creator: { id: creator },
+      subTasks: [],
+    });
+    open('board');
+    await screen.findByLabelText('New step');
+    expect(screen.queryAllByRole('button', { name: 'Edit details' })).toHaveLength(offered ? 1 : 0);
   });
 
   it('deletes tickets through JSON only after a separate yes', async () => {

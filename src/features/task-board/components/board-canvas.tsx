@@ -231,9 +231,12 @@ const Line = memo(function Line({ id, points, percent, status, dim }: LineProps)
 const Areas = memo(function Areas({
   layout,
   projects,
+  unfinished,
 }: {
   layout: BoardLayout;
   projects: ReadonlyMap<string, GraphProject>;
+  /** Projects with an open ticket in any department, not only in the box that is drawn. */
+  unfinished: ReadonlySet<string | null>;
 }) {
   return layout.departments.map((d) => (
     <div key={d.id}>
@@ -251,7 +254,7 @@ const Areas = memo(function Areas({
       </div>
       {d.projects.map((box) => {
         const project = projects.get(box.projectId);
-        const finished = box.total > 0 && box.done === box.total;
+        const finished = box.total > 0 && !unfinished.has(box.projectId);
         return (
           <div key={box.projectId}>
             <div
@@ -346,6 +349,10 @@ export function BoardCanvas(props: BoardCanvasProps) {
   const layout = held ?? fresh;
   const tickets = useMemo(() => new Map(graph.tickets.map((t) => [t.id, t])), [graph]);
   const projects = useMemo(() => new Map(graph.projects.map((p) => [p.id, p])), [graph]);
+  const unfinished = useMemo(
+    () => new Set(graph.tickets.filter((t) => t.status !== 'done').map((t) => t.projectId)),
+    [graph],
+  );
   const waiting = useMemo(() => openBlockers(graph), [graph]);
   const selectedTicket = selection?.type === 'ticket' ? selection.id : null;
   const chain = useMemo(
@@ -579,7 +586,7 @@ export function BoardCanvas(props: BoardCanvasProps) {
         className="world"
         style={{ transform: `translate(${view.x}px,${view.y}px) scale(${view.k})` }}
       >
-        <Areas layout={layout} projects={projects} />
+        <Areas layout={layout} projects={projects} unfinished={unfinished} />
         <svg className="wires" aria-hidden="true">
           <defs>
             {['ok', 'wire'].map((color) => (

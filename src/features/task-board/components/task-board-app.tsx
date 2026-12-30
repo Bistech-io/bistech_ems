@@ -373,6 +373,18 @@ export function TaskBoardApp({ page }: { page: TaskBoardPage }) {
         )}
       </header>
 
+      {graph && page !== 'history' && ((taskId && !ticket) || (projectId && !taskId && !project)) && (
+        <p className="row" role="alert">
+          <span>
+            This {taskId ? 'ticket' : 'project'} is no longer on the board. It may be deleted,
+            cancelled or moved to history.
+          </span>
+          <button type="button" className="btn" onClick={() => select(null)}>
+            OK
+          </button>
+        </p>
+      )}
+
       <div className="stage">
         {page === 'history' ? (
           <HistoryView key={filterDepartment ?? 'all'} departmentId={filterDepartment} />
@@ -440,6 +452,8 @@ export function TaskBoardApp({ page }: { page: TaskBoardPage }) {
             graph={graph}
             people={people}
             canDelete={!readOnly && Boolean(user?.roles.includes('super_admin'))}
+            userId={user?.userId}
+            isManager={can(user, 'task.manage', 'department')}
             run={run}
             onClose={() => select(null)}
             onOpen={openTicket}
