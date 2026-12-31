@@ -89,7 +89,7 @@ export function TaskBoardApp({ page }: { page: TaskBoardPage }) {
     return {
       ...data,
       projects: data.projects.map((p) => ({ ...p, canEdit: false })),
-      tickets: data.tickets.map((t) => ({ ...t, canEdit: false })),
+      tickets: data.tickets.map((t) => ({ ...t, canView: false, canEdit: false })),
     };
   }, [graphQuery.data, readOnly]);
 

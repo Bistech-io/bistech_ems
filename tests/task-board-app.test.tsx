@@ -276,6 +276,55 @@ describe('task board', () => {
     expect(screen.queryAllByRole('button', { name: 'Edit details' })).toHaveLength(offered ? 1 : 0);
   });
 
+  it('lets a teammate read a ticket of their department without changing it', async () => {
+    state.role = 'employee';
+    state.query = 'taskId=a-1';
+    const teammate = { canView: true, canEdit: false };
+    const data = graph();
+    data.projects[0].canEdit = false;
+    data.tickets = data.tickets.map((t) => ({ ...t, ...teammate }));
+    vi.spyOn(api, 'fetchGraph').mockResolvedValue(data);
+    vi.spyOn(api, 'fetchKanban').mockResolvedValue({
+      columns: kanban().columns.map((c) => ({
+        ...c,
+        tickets: c.tickets.map((t) => ({ ...t, ...teammate })),
+      })),
+    });
+    vi.spyOn(api, 'fetchComments').mockResolvedValue([]);
+    vi.spyOn(api, 'fetchTicket').mockResolvedValue({
+      id: 'a-1',
+      title: 'Title a-1',
+      description: 'Shared with the department',
+      priority: 'medium',
+      dueDate: null,
+      creator: { id: 'someone-else' },
+      subTasks: [{ id: 's1', title: 'First step', status: 'PENDING' }],
+    });
+    const { container } = open('kanban');
+    const panel = within(await screen.findByLabelText('Ticket details'));
+    expect(await panel.findByText('Shared with the department')).toBeInTheDocument();
+    expect(panel.getByLabelText('First step')).toBeDisabled();
+    expect(await panel.findByText('No comments yet')).toBeInTheDocument();
+    for (const name of ['New step', 'New comment', 'Assign an employee', 'Add a ticket to wait for']) {
+      expect(panel.queryByLabelText(name)).toBeNull();
+    }
+    expect(panel.queryByText('Move to')).toBeNull();
+    expect(screen.queryByLabelText('Move A-2 to')).toBeNull();
+    expect(container.querySelector('.kc')).toHaveAttribute('draggable', 'false');
+  });
+
+  it('keeps the text of another department private', async () => {
+    state.role = 'employee';
+    state.query = 'taskId=a-1';
+    const data = graph();
+    data.tickets = data.tickets.map((t) => ({ ...t, canView: false, canEdit: false }));
+    vi.spyOn(api, 'fetchGraph').mockResolvedValue(data);
+    const detail = vi.spyOn(api, 'fetchTicket');
+    open('board');
+    expect(await screen.findByText(/belongs to another department/)).toBeInTheDocument();
+    expect(detail).not.toHaveBeenCalled();
+  });
+
   it('deletes tickets through JSON only after a separate yes', async () => {
     state.query = 'projectId=p1';
     vi.spyOn(api, 'exportProject').mockResolvedValue({

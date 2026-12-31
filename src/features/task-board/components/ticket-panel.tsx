@@ -48,7 +48,8 @@ export interface TicketPanelProps {
 export function TicketPanel(props: TicketPanelProps) {
   const { ticket, graph, people, run, onLink, onUnlink } = props;
   const mine = ticket.canEdit;
-  const detail = useTicketDetail(ticket.id, mine);
+  const visible = mine || Boolean(ticket.canView);
+  const detail = useTicketDetail(ticket.id, visible);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const project = graph.projects.find((p) => p.id === ticket.projectId);
   const phase = project?.phases.find((p) => p.id === ticket.phaseId);
@@ -87,7 +88,7 @@ export function TicketPanel(props: TicketPanelProps) {
         {ticket.dueDate ? `due ${formatDate(ticket.dueDate)}` : 'no due date'}
       </p>
 
-      {mine ? (
+      {visible ? (
         <>
           {detail.isPending && <p className="note">Loading details…</p>}
           {detail.isError && <p className="err">The details could not be loaded.</p>}
@@ -96,23 +97,31 @@ export function TicketPanel(props: TicketPanelProps) {
               {detail.data.description}
             </p>
           )}
-          {detail.data && mayEditDetails && <EditDetails key={ticket.id} detail={detail.data} run={run} />}
+          {!mine && (
+            <p className="note" style={{ marginTop: 10 }}>
+              You can read this ticket. Only the people on it, its creator and the department head
+              can change it.
+            </p>
+          )}
+          {mine && detail.data && mayEditDetails && <EditDetails key={ticket.id} detail={detail.data} run={run} />}
 
-          <section>
-            <h3>Move to</h3>
-            <div className="btns">
-              {TICKET_STATUSES.filter((s) => s !== ticket.status).map((s) => (
-                <button
-                  type="button"
-                  key={s}
-                  className="btn"
-                  onClick={() => props.onMove(ticket, s)}
-                >
-                  {STATUS_LABELS[s]}
-                </button>
-              ))}
-            </div>
-          </section>
+          {mine && (
+            <section>
+              <h3>Move to</h3>
+              <div className="btns">
+                {TICKET_STATUSES.filter((s) => s !== ticket.status).map((s) => (
+                  <button
+                    type="button"
+                    key={s}
+                    className="btn"
+                    onClick={() => props.onMove(ticket, s)}
+                  >
+                    {STATUS_LABELS[s]}
+                  </button>
+                ))}
+              </div>
+            </section>
+          )}
 
           <section>
             <h3>Assigned to</h3>
@@ -120,48 +129,52 @@ export function TicketPanel(props: TicketPanelProps) {
               <div className="asg" key={a.id}>
                 <Avatar name={a.fullName} />
                 <span>{a.fullName}</span>
-                <button
-                  type="button"
-                  className="btn"
-                  aria-label={`Remove ${a.fullName}`}
-                  onClick={() =>
-                    void run(() => removePerson(ticket.id, a.id), `${a.fullName} removed`)
-                  }
-                >
-                  Remove
-                </button>
+                {mine && (
+                  <button
+                    type="button"
+                    className="btn"
+                    aria-label={`Remove ${a.fullName}`}
+                    onClick={() =>
+                      void run(() => removePerson(ticket.id, a.id), `${a.fullName} removed`)
+                    }
+                  >
+                    Remove
+                  </button>
+                )}
               </div>
             ))}
             {ticket.assignees.length === 0 && <span className="note">Nobody yet</span>}
-            <select
-              aria-label="Assign an employee"
-              value=""
-              onChange={(e) => {
-                const person = people.find((p) => p.id === e.target.value);
-                if (person) {
-                  void run(
-                    () => assignPerson(ticket.id, person.id),
-                    `${labelOf(ticket)} assigned to ${person.fullName}`,
-                  );
-                }
-              }}
-            >
-              <option value="">Assign an employee</option>
-              {free.map((p) => (
-                <option key={p.id} value={p.id}>
-                  {p.fullName}
-                </option>
-              ))}
-            </select>
+            {mine && (
+              <select
+                aria-label="Assign an employee"
+                value=""
+                onChange={(e) => {
+                  const person = people.find((p) => p.id === e.target.value);
+                  if (person) {
+                    void run(
+                      () => assignPerson(ticket.id, person.id),
+                      `${labelOf(ticket)} assigned to ${person.fullName}`,
+                    );
+                  }
+                }}
+              >
+                <option value="">Assign an employee</option>
+                {free.map((p) => (
+                  <option key={p.id} value={p.id}>
+                    {p.fullName}
+                  </option>
+                ))}
+              </select>
+            )}
           </section>
 
-          {detail.data && <Checklist detail={detail.data} run={run} />}
+          {detail.data && <Checklist detail={detail.data} readOnly={!mine} run={run} />}
         </>
       ) : (
         <section>
           <p className="note">
-            This ticket is outside your scope. You can see its title, status, people, date and
-            links, but not its description, checklist or comments.
+            This ticket belongs to another department. You can see its title, status, people, date
+            and links, but not its description, checklist or comments.
           </p>
         </section>
       )}
@@ -213,7 +226,7 @@ export function TicketPanel(props: TicketPanelProps) {
         )}
       </section>
 
-      {mine && <Comments ticketId={ticket.id} run={run} />}
+      {visible && <Comments ticketId={ticket.id} readOnly={!mine} run={run} />}
 
       {props.canDelete && (
         <section>
@@ -377,8 +390,17 @@ function EditDetails({ detail, run }: { detail: TicketDetail; run: RunAction }) 
   );
 }
 
-function Checklist({ detail, run }: { detail: TicketDetail; run: RunAction }) {
+function Checklist({
+  detail,
+  readOnly,
+  run,
+}: {
+  detail: TicketDetail;
+  readOnly: boolean;
+  run: RunAction;
+}) {
   const client = useQueryClient();
+  if (readOnly && detail.subTasks.length === 0) return null;
   return (
     <section>
       <h3>Checklist</h3>
@@ -387,6 +409,7 @@ function Checklist({ detail, run }: { detail: TicketDetail; run: RunAction }) {
           <input
             type="checkbox"
             checked={item.status === 'COMPLETED'}
+            disabled={readOnly}
             onChange={(e) => {
               const status = e.target.checked ? ('COMPLETED' as const) : ('PENDING' as const);
               // Tick it at once. The refresh after the request puts it right if that failed.
@@ -401,25 +424,35 @@ function Checklist({ detail, run }: { detail: TicketDetail; run: RunAction }) {
           {item.title}
         </label>
       ))}
-      <form
-        className="add-line"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const form = e.currentTarget;
-          const title = String(new FormData(form).get('step')).trim();
-          if (title && (await run(() => addStep(detail.id, title)))) form.reset();
-        }}
-      >
-        <input name="step" aria-label="New step" placeholder="Add a step" maxLength={150} />
-        <button type="submit" className="btn">
-          Add
-        </button>
-      </form>
+      {!readOnly && (
+        <form
+          className="add-line"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            const title = String(new FormData(form).get('step')).trim();
+            if (title && (await run(() => addStep(detail.id, title)))) form.reset();
+          }}
+        >
+          <input name="step" aria-label="New step" placeholder="Add a step" maxLength={150} />
+          <button type="submit" className="btn">
+            Add
+          </button>
+        </form>
+      )}
     </section>
   );
 }
 
-function Comments({ ticketId, run }: { ticketId: string; run: RunAction }) {
+function Comments({
+  ticketId,
+  readOnly,
+  run,
+}: {
+  ticketId: string;
+  readOnly: boolean;
+  run: RunAction;
+}) {
   const comments = useQuery({
     queryKey: [...boardKeys.ticket(ticketId), 'comments'],
     queryFn: () => fetchComments(ticketId),
@@ -436,22 +469,29 @@ function Comments({ ticketId, run }: { ticketId: string; run: RunAction }) {
           <p style={{ whiteSpace: 'pre-wrap' }}>{c.body}</p>
         </div>
       ))}
-      <form
-        className="add-line"
-        onSubmit={async (e) => {
-          e.preventDefault();
-          const form = e.currentTarget;
-          const body = String(new FormData(form).get('body')).trim();
-          if (body && (await run(() => addComment(ticketId, body)))) {
-            form.reset();
-          }
-        }}
-      >
-        <input name="body" aria-label="New comment" placeholder="Write a comment" maxLength={2000} />
-        <button type="submit" className="btn">
-          Send
-        </button>
-      </form>
+      {!readOnly && (
+        <form
+          className="add-line"
+          onSubmit={async (e) => {
+            e.preventDefault();
+            const form = e.currentTarget;
+            const body = String(new FormData(form).get('body')).trim();
+            if (body && (await run(() => addComment(ticketId, body)))) {
+              form.reset();
+            }
+          }}
+        >
+          <input
+            name="body"
+            aria-label="New comment"
+            placeholder="Write a comment"
+            maxLength={2000}
+          />
+          <button type="submit" className="btn">
+            Send
+          </button>
+        </form>
+      )}
     </section>
   );
 }
