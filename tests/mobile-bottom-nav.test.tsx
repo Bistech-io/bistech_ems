@@ -109,11 +109,17 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
   it('expands full side navbar and hides bottom bar on hamburger click, then restores bottom bar when closed', async () => {
     render(<Sidebar />);
 
+    // Its content is prepared ahead of time, but closed it must stay out of reach.
+    const openDrawer = () =>
+      screen.queryByRole('complementary', { name: /Mobile Navigation Drawer/i });
+    expect(openDrawer()).not.toBeInTheDocument();
+
     const hamburger = screen.getByRole('button', { name: /Open full navigation menu/i });
     fireEvent.click(hamburger);
 
     // Full mobile side navbar drawer opens
-    expect(await screen.findByLabelText(/Mobile Navigation Drawer/i)).toBeInTheDocument();
+    expect(openDrawer()).toBeInTheDocument();
+    expect(within(openDrawer()!).getByRole('link', { name: /My Profile/i })).toBeInTheDocument();
 
     // Bottom navbar hides while drawer is open
     await waitFor(() => {
@@ -128,6 +134,7 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
     expect(
       await screen.findByRole('navigation', { name: /Mobile Quick Navigation/i }),
     ).toBeInTheDocument();
+    expect(openDrawer()).not.toBeInTheDocument();
   });
 
   it('shows Employee Attendance (/attendance/employees) instead of Own Attendance for Super Admin only', () => {

@@ -1,6 +1,15 @@
 'use client';
 
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  memo,
+  startTransition,
+  useCallback,
+  useDeferredValue,
+  useEffect,
+  useMemo,
+  useState,
+  type ReactNode,
+} from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -28,7 +37,6 @@ import {
   BACKDROP_TRANSITION,
   DRAWER_LEFT_ANIMATE,
   DRAWER_LEFT_EXIT,
-  DRAWER_LEFT_INITIAL,
   SIDE_PANEL_TRANSITION,
   SIDEBAR_LABEL_TRANSITION,
   SIDEBAR_WIDTH_TRANSITION,
@@ -65,51 +73,100 @@ function isItemOrChildActive(pathname: string, item: NavItem): boolean {
   return item.children.some((child) => isPathActive(pathname, child.href, true));
 }
 
-export function Sidebar() {
-  const pathname = usePathname();
+interface SidebarLabelProps {
+  isDrawer: boolean;
+  expanded: boolean;
+  className: string;
+  children: ReactNode;
+}
+
+/** Fades with the desktop sidebar. The drawer always shows its labels, so there it is plain text. */
+function SidebarLabel({ isDrawer, expanded, className, children }: SidebarLabelProps) {
+  if (isDrawer) return <span className={className}>{children}</span>;
+  return (
+    <AnimatePresence initial={false}>
+      {expanded && (
+        <motion.span
+          initial={{ opacity: 0, x: -8 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: -8 }}
+          transition={{ duration: SIDEBAR_LABEL_DURATION, ease: SIDEBAR_EASE }}
+          className={className}
+        >
+          {children}
+        </motion.span>
+      )}
+    </AnimatePresence>
+  );
+}
+
+function SidebarGroupLabel({ isDrawer, expanded, children }: Omit<SidebarLabelProps, 'className'>) {
+  const className =
+    'px-3 text-[11.5px] font-semibold tracking-[0.08em] text-[#6E8078] uppercase whitespace-nowrap';
+  if (isDrawer) return <p className={className}>{children}</p>;
+  if (!expanded) return <div className="mx-auto h-px w-6 bg-[#23302B]/70" />;
+  return (
+    <motion.p
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: SIDEBAR_LABEL_DURATION, ease: SIDEBAR_EASE }}
+      className={className}
+    >
+      {children}
+    </motion.p>
+  );
+}
+
+function SidebarActivePill({ isDrawer }: { isDrawer: boolean }) {
+  const className =
+    'absolute inset-0 rounded-2xl bg-[#2E8B57] shadow-[0_6px_20px_-4px_rgba(46,139,87,0.5)]';
+  if (isDrawer) return <span className={className} />;
+  return (
+    <motion.span
+      layoutId="sidebar-active-pill"
+      transition={{ duration: 0.54, ease: SIDEBAR_EASE }}
+      className={className}
+    />
+  );
+}
+
+interface SidebarSharedProps {
+  openGroups: Record<string, boolean>;
+  onToggleGroup: (id: string) => void;
+  isSigningOut: boolean;
+  onSignOut: () => void;
+}
+
+interface SidebarBodyProps extends SidebarSharedProps {
+  pathname: string;
+  expanded: boolean;
+  /** The phone drawer: always expanded, slides in as one piece. */
+  isDrawer?: boolean;
+  isPinned?: boolean;
+  onTogglePin?: () => void;
+  onNavigate?: () => void;
+}
+
+const SidebarBody = memo(function SidebarBody({
+  pathname,
+  expanded,
+  isDrawer = false,
+  isPinned = false,
+  onTogglePin,
+  onNavigate,
+  openGroups,
+  onToggleGroup,
+  isSigningOut,
+  onSignOut,
+}: SidebarBodyProps) {
   const { user } = useAuth();
   const { theme, toggleTheme } = useTheme();
-  const { signOut, isPending: isSigningOut } = useSignOut();
-
-  const [isHovered, setIsHovered] = useState(false);
-  const [isPinned, setIsPinned] = useState(false);
-  const [mobileOpen, setMobileOpen] = useState(false);
-  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
-  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
-
-  const isExpanded = isHovered || isPinned;
-
   const navGroups = useMemo(() => getFilteredNavigation(user), [user]);
 
-  useBodyScrollLock(mobileOpen);
+  const isSubmenuOpen = (item: NavItem) =>
+    openGroups[item.id] ?? isItemOrChildActive(pathname, item);
 
-  useEffect(() => {
-    if (!mobileOpen) return;
-    const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && !logoutConfirmOpen) setMobileOpen(false);
-    };
-    window.addEventListener('keydown', handleKey);
-    return () => {
-      window.removeEventListener('keydown', handleKey);
-    };
-  }, [mobileOpen, logoutConfirmOpen]);
-
-  const toggleSubmenu = useCallback((id: string) => {
-    setOpenGroups((prev) => ({
-      ...prev,
-      [id]: !prev[id],
-    }));
-  }, []);
-
-  const isSubmenuOpen = useCallback(
-    (item: NavItem) => {
-      if (openGroups[item.id] !== undefined) return openGroups[item.id];
-      return isItemOrChildActive(pathname, item);
-    },
-    [openGroups, pathname],
-  );
-
-  const renderSidebarBody = (expanded: boolean, onNavigate?: () => void) => (
+  return (
     <div className="flex h-full flex-col justify-between overflow-hidden py-5">
       {/* Brand Header */}
       <div className="px-[15px]">
@@ -162,11 +219,11 @@ export function Sidebar() {
           </Link>
 
           <AnimatePresence initial={false}>
-            {expanded && (
+            {expanded && !isDrawer && (
               <motion.button
                 key="pin-button"
                 type="button"
-                onClick={() => setIsPinned((prev) => !prev)}
+                onClick={onTogglePin}
                 initial={{ opacity: 0, scale: 0.9 }}
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0, scale: 0.9 }}
@@ -203,19 +260,9 @@ export function Sidebar() {
           <div key={group.id} className="space-y-1">
             {/* Fixed-height group header slot so icons never jump vertically between collapsed and expanded states */}
             <div className="flex h-5 items-center">
-              {expanded ? (
-                <motion.p
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: SIDEBAR_LABEL_DURATION, ease: SIDEBAR_EASE }}
-                  className="px-3 text-[11.5px] font-semibold tracking-[0.08em] text-[#6E8078] uppercase whitespace-nowrap"
-                >
-                  {group.label}
-                </motion.p>
-              ) : (
-                <div className="mx-auto h-px w-6 bg-[#23302B]/70" />
-              )}
+              <SidebarGroupLabel isDrawer={isDrawer} expanded={expanded}>
+                {group.label}
+              </SidebarGroupLabel>
             </div>
 
             <ul className="space-y-1">
@@ -228,13 +275,7 @@ export function Sidebar() {
                 return (
                   <li key={item.id}>
                     <div className="relative flex items-center">
-                      {active && (
-                        <motion.span
-                          layoutId="sidebar-active-pill"
-                          transition={{ duration: 0.54, ease: SIDEBAR_EASE }}
-                          className="absolute inset-0 rounded-2xl bg-[#2E8B57] shadow-[0_6px_20px_-4px_rgba(46,139,87,0.5)]"
-                        />
-                      )}
+                      {active && <SidebarActivePill isDrawer={isDrawer} />}
 
                       <Link
                         href={item.href}
@@ -252,19 +293,13 @@ export function Sidebar() {
                           <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.2 : 1.85} />
                         </span>
 
-                        <AnimatePresence initial={false}>
-                          {expanded && (
-                            <motion.span
-                              initial={{ opacity: 0, x: -8 }}
-                              animate={{ opacity: 1, x: 0 }}
-                              exit={{ opacity: 0, x: -8 }}
-                              transition={{ duration: SIDEBAR_LABEL_DURATION, ease: SIDEBAR_EASE }}
-                              className="flex-1 truncate whitespace-nowrap"
-                            >
-                              {item.label}
-                            </motion.span>
-                          )}
-                        </AnimatePresence>
+                        <SidebarLabel
+                          isDrawer={isDrawer}
+                          expanded={expanded}
+                          className="flex-1 truncate whitespace-nowrap"
+                        >
+                          {item.label}
+                        </SidebarLabel>
                       </Link>
 
                       {expanded && hasChildren && (
@@ -272,7 +307,7 @@ export function Sidebar() {
                           type="button"
                           onClick={(e) => {
                             e.preventDefault();
-                            toggleSubmenu(item.id);
+                            onToggleGroup(item.id);
                           }}
                           aria-label={`Toggle ${item.label} submenu`}
                           aria-expanded={submenuExpanded}
@@ -339,19 +374,9 @@ export function Sidebar() {
       {/* Bottom Account & Sign Out Section */}
       <div className="mt-3 space-y-1.5 border-t border-[#23302B]/80 px-[15px] pt-3">
         <div className="flex h-5 items-center">
-          {expanded ? (
-            <motion.p
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={{ duration: SIDEBAR_LABEL_DURATION, ease: SIDEBAR_EASE }}
-              className="px-3 text-[11.5px] font-semibold tracking-[0.08em] text-[#6E8078] uppercase whitespace-nowrap"
-            >
-              Account
-            </motion.p>
-          ) : (
-            <div className="mx-auto h-px w-6 bg-[#23302B]/70" />
-          )}
+          <SidebarGroupLabel isDrawer={isDrawer} expanded={expanded}>
+            Account
+          </SidebarGroupLabel>
         </div>
 
         <ul className="space-y-1">
@@ -367,60 +392,55 @@ export function Sidebar() {
               <span className="relative flex h-5 w-5 shrink-0 items-center justify-center text-[#4CAF7D]">
                 <Palette className="h-[19px] w-[19px]" strokeWidth={1.9} />
               </span>
-              <AnimatePresence initial={false}>
-                {expanded && (
-                  <motion.span
-                    initial={{ opacity: 0, x: -8 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -8 }}
-                    transition={{ duration: SIDEBAR_LABEL_DURATION, ease: SIDEBAR_EASE }}
-                    className="flex flex-1 items-center justify-between gap-2 truncate whitespace-nowrap"
+              <SidebarLabel
+                isDrawer={isDrawer}
+                expanded={expanded}
+                className="flex flex-1 items-center justify-between gap-2 truncate whitespace-nowrap"
+              >
+                <span>Change Theme</span>
+                {/* Pill Toggle Switch with Sun (Light) / Moon (Dark) icon inside */}
+                <span
+                  className={cn(
+                    'relative inline-flex h-6 w-12 shrink-0 items-center rounded-full border p-0.5 transition-colors duration-300',
+                    theme === 'dark'
+                      ? 'border-[#3B4A43] bg-[#1E2924]'
+                      : 'border-[#DDD7CA] bg-[#FFFFFF] shadow-inner',
+                  )}
+                >
+                  {/* Sun icon on left (visible in light mode) */}
+                  <span
+                    className={cn(
+                      'flex h-4 w-4 items-center justify-center transition-opacity duration-300',
+                      theme === 'light' ? 'opacity-100 text-[#F59E0B]' : 'opacity-0',
+                    )}
                   >
-                    <span>Change Theme</span>
-                    {/* Pill Toggle Switch with Sun (Light) / Moon (Dark) icon inside */}
-                    <span
-                      className={cn(
-                        'relative inline-flex h-6 w-12 shrink-0 items-center rounded-full border p-0.5 transition-colors duration-300',
-                        theme === 'dark'
-                          ? 'border-[#3B4A43] bg-[#1E2924]'
-                          : 'border-[#DDD7CA] bg-[#FFFFFF] shadow-inner',
-                      )}
-                    >
-                      {/* Sun icon on left (visible in light mode) */}
-                      <span
-                        className={cn(
-                          'flex h-4 w-4 items-center justify-center transition-opacity duration-300',
-                          theme === 'light' ? 'opacity-100 text-[#F59E0B]' : 'opacity-0',
-                        )}
-                      >
-                        <Sun className="h-3.5 w-3.5" strokeWidth={2.2} />
-                      </span>
+                    <Sun className="h-3.5 w-3.5" strokeWidth={2.2} />
+                  </span>
 
-                      {/* Moon icon on right (visible in dark mode) */}
-                      <span
-                        className={cn(
-                          'ml-auto flex h-4 w-4 items-center justify-center transition-opacity duration-300',
-                          theme === 'dark' ? 'opacity-100 text-[#F0F5F2]' : 'opacity-0',
-                        )}
-                      >
-                        <Moon className="h-3.5 w-3.5" strokeWidth={2.1} />
-                      </span>
+                  {/* Moon icon on right (visible in dark mode) */}
+                  <span
+                    className={cn(
+                      'ml-auto flex h-4 w-4 items-center justify-center transition-opacity duration-300',
+                      theme === 'dark' ? 'opacity-100 text-[#F0F5F2]' : 'opacity-0',
+                    )}
+                  >
+                    <Moon className="h-3.5 w-3.5" strokeWidth={2.1} />
+                  </span>
 
-                      {/* Sliding Circle Knob */}
-                      <motion.span
-                        layout
-                        transition={{ type: 'spring', stiffness: 420, damping: 32 }}
-                        className={cn(
-                          'pointer-events-none absolute top-0.5 h-[18px] w-[18px] rounded-full border-2 transition-colors duration-300',
-                          theme === 'dark'
-                            ? 'left-0.5 border-[#F0F5F2] bg-[#1E2924]'
-                            : 'right-0.5 border-[#F59E0B] bg-[#FDE68A]/70',
-                        )}
-                      />
-                    </span>
-                  </motion.span>
-                )}
-              </AnimatePresence>
+                  {/* Sliding Circle Knob */}
+                  <motion.span
+                    initial={false}
+                    animate={{ x: theme === 'dark' ? 0 : 24 }}
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className={cn(
+                      'pointer-events-none absolute top-0.5 left-0.5 h-[18px] w-[18px] rounded-full border-2 transition-colors duration-300',
+                      theme === 'dark'
+                        ? 'border-[#F0F5F2] bg-[#1E2924]'
+                        : 'border-[#F59E0B] bg-[#FDE68A]/70',
+                    )}
+                  />
+                </span>
+              </SidebarLabel>
             </button>
           </li>
 
@@ -430,13 +450,7 @@ export function Sidebar() {
 
             return (
               <li key={item.id} className="relative flex items-center">
-                {active && (
-                  <motion.span
-                    layoutId="sidebar-active-pill"
-                    transition={{ duration: 0.54, ease: SIDEBAR_EASE }}
-                    className="absolute inset-0 rounded-2xl bg-[#2E8B57] shadow-[0_6px_20px_-4px_rgba(46,139,87,0.5)]"
-                  />
-                )}
+                {active && <SidebarActivePill isDrawer={isDrawer} />}
                 <Link
                   href={item.href}
                   onClick={onNavigate}
@@ -452,19 +466,13 @@ export function Sidebar() {
                   <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
                     <Icon className="h-[19px] w-[19px]" strokeWidth={active ? 2.2 : 1.85} />
                   </span>
-                  <AnimatePresence initial={false}>
-                    {expanded && (
-                      <motion.span
-                        initial={{ opacity: 0, x: -8 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -8 }}
-                        transition={{ duration: SIDEBAR_LABEL_DURATION, ease: SIDEBAR_EASE }}
-                        className="flex-1 truncate whitespace-nowrap"
-                      >
-                        {item.label}
-                      </motion.span>
-                    )}
-                  </AnimatePresence>
+                  <SidebarLabel
+                    isDrawer={isDrawer}
+                    expanded={expanded}
+                    className="flex-1 truncate whitespace-nowrap"
+                  >
+                    {item.label}
+                  </SidebarLabel>
                 </Link>
               </li>
             );
@@ -474,104 +482,193 @@ export function Sidebar() {
             <button
               type="button"
               disabled={isSigningOut}
-              onClick={() => setLogoutConfirmOpen(true)}
+              onClick={onSignOut}
               title={!expanded ? 'Sign Out' : undefined}
               className="flex h-11 w-full items-center gap-3 rounded-2xl px-3 text-sm font-medium text-[#A3B3AC] transition-colors duration-150 hover:bg-[#EF4444]/10 hover:text-[#EF4444] disabled:opacity-50"
             >
               <span className="relative flex h-5 w-5 shrink-0 items-center justify-center">
                 <LogOut className="h-[18px] w-[18px]" strokeWidth={1.85} />
               </span>
-              <AnimatePresence initial={false}>
-                {expanded && (
-                  <motion.span
-                    initial={{ opacity: 0, x: -8 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    exit={{ opacity: 0, x: -8 }}
-                    transition={{ duration: SIDEBAR_LABEL_DURATION, ease: SIDEBAR_EASE }}
-                    className="truncate whitespace-nowrap"
-                  >
-                    {isSigningOut ? 'Signing Out...' : 'Sign Out'}
-                  </motion.span>
-                )}
-              </AnimatePresence>
+              <SidebarLabel
+                isDrawer={isDrawer}
+                expanded={expanded}
+                className="truncate whitespace-nowrap"
+              >
+                {isSigningOut ? 'Signing Out...' : 'Sign Out'}
+              </SidebarLabel>
             </button>
           </li>
         </ul>
       </div>
     </div>
   );
+});
+
+/**
+ * Desktop sticky floating pill sidebar. Memoized, so opening the phone drawer does not render it again.
+ * - Unpinned: the layout spacer stays at COLLAPSED_WIDTH, so hover-expanding overlays the page without shrinking it.
+ * - Pinned: the layout spacer expands to EXPANDED_WIDTH, so the page sits beside the locked sidebar.
+ */
+const DesktopSidebar = memo(function DesktopSidebar(shared: SidebarSharedProps) {
+  const pathname = usePathname();
+  const [isHovered, setIsHovered] = useState(false);
+  const [isPinned, setIsPinned] = useState(false);
+  const isExpanded = isHovered || isPinned;
+
+  return (
+    <motion.div
+      data-testid="desktop-sidebar-spacer"
+      data-pinned={isPinned ? 'true' : 'false'}
+      initial={false}
+      animate={{ width: isPinned ? EXPANDED_WIDTH : COLLAPSED_WIDTH }}
+      transition={{ duration: SIDEBAR_WIDTH_DURATION, ease: SIDEBAR_EASE }}
+      className="sticky top-4 z-40 hidden h-[calc(100vh-2rem)] shrink-0 overflow-visible md:block"
+    >
+      <motion.aside
+        aria-label="Sidebar"
+        data-expanded={isExpanded ? 'true' : 'false'}
+        data-overlay={isHovered && !isPinned ? 'true' : 'false'}
+        onMouseEnter={() => setIsHovered(true)}
+        onMouseLeave={() => setIsHovered(false)}
+        initial={false}
+        animate={{ width: isExpanded ? EXPANDED_WIDTH : COLLAPSED_WIDTH }}
+        transition={{ duration: SIDEBAR_WIDTH_DURATION, ease: SIDEBAR_EASE }}
+        className={cn(
+          'sidebar-overlay-panel absolute top-0 left-0 h-full rounded-[2rem] border border-[#23302B] bg-[#131A17]/95 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)] backdrop-blur-md',
+          isHovered && !isPinned && 'sidebar-overlay-elevated',
+        )}
+      >
+        <SidebarBody
+          pathname={pathname}
+          expanded={isExpanded}
+          isPinned={isPinned}
+          onTogglePin={() => setIsPinned((prev) => !prev)}
+          {...shared}
+        />
+      </motion.aside>
+    </motion.div>
+  );
+});
+
+export function Sidebar() {
+  // The closed drawer follows a page change only after the page itself has rendered.
+  const drawerPathname = useDeferredValue(usePathname());
+  const { user } = useAuth();
+  const { signOut, isPending: isSigningOut } = useSignOut();
+
+  const [mobileOpen, setMobileOpen] = useState(false);
+  /** Stays true until the closing slide has finished. */
+  const [drawerShown, setDrawerShown] = useState(false);
+  const [drawerReady, setDrawerReady] = useState(false);
+  const [logoutConfirmOpen, setLogoutConfirmOpen] = useState(false);
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({});
+
+  useBodyScrollLock(mobileOpen);
+
+  // Phones build the drawer's content once the page is idle, so a tap only has to slide it in.
+  useEffect(() => {
+    if (window.matchMedia?.('(min-width: 768px)').matches) return;
+    const prepare = () => startTransition(() => setDrawerReady(true));
+    // Safari has no requestIdleCallback.
+    if (!window.requestIdleCallback) {
+      const timer = window.setTimeout(prepare, 1000);
+      return () => window.clearTimeout(timer);
+    }
+    const idle = window.requestIdleCallback(prepare, { timeout: 3000 });
+    return () => window.cancelIdleCallback(idle);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const handleKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !logoutConfirmOpen) setMobileOpen(false);
+    };
+    window.addEventListener('keydown', handleKey);
+    return () => {
+      window.removeEventListener('keydown', handleKey);
+    };
+  }, [mobileOpen, logoutConfirmOpen]);
+
+  const toggleGroup = useCallback((id: string) => {
+    setOpenGroups((prev) => ({
+      ...prev,
+      [id]: !prev[id],
+    }));
+  }, []);
+  const openMobile = useCallback(() => {
+    setDrawerReady(true);
+    setDrawerShown(true);
+    setMobileOpen(true);
+  }, []);
+  const closeMobile = useCallback(() => setMobileOpen(false), []);
+  const askSignOut = useCallback(() => setLogoutConfirmOpen(true), []);
+
+  const shared: SidebarSharedProps = {
+    openGroups,
+    onToggleGroup: toggleGroup,
+    isSigningOut,
+    onSignOut: askSignOut,
+  };
 
   return (
     <>
-      {/* Desktop Sticky Floating Pill Sidebar:
-          - Unpinned: layout spacer stays at COLLAPSED_WIDTH so hover-expanding overlays on top of page content without shrinking it.
-          - Pinned/Locked: layout spacer expands to EXPANDED_WIDTH so page content sits cleanly beside the locked sidebar. */}
-      <motion.div
-        data-testid="desktop-sidebar-spacer"
-        data-pinned={isPinned ? 'true' : 'false'}
-        initial={false}
-        animate={{ width: isPinned ? EXPANDED_WIDTH : COLLAPSED_WIDTH }}
-        transition={{ duration: SIDEBAR_WIDTH_DURATION, ease: SIDEBAR_EASE }}
-        className="sticky top-4 z-40 hidden h-[calc(100vh-2rem)] shrink-0 overflow-visible md:block"
-      >
-        <motion.aside
-          aria-label="Sidebar"
-          data-expanded={isExpanded ? 'true' : 'false'}
-          data-overlay={isHovered && !isPinned ? 'true' : 'false'}
-          onMouseEnter={() => setIsHovered(true)}
-          onMouseLeave={() => setIsHovered(false)}
-          initial={false}
-          animate={{ width: isExpanded ? EXPANDED_WIDTH : COLLAPSED_WIDTH }}
-          transition={{ duration: SIDEBAR_WIDTH_DURATION, ease: SIDEBAR_EASE }}
-          className={cn(
-            'sidebar-overlay-panel absolute top-0 left-0 h-full rounded-[2rem] border border-[#23302B] bg-[#131A17]/95 shadow-[0_20px_50px_-12px_rgba(0,0,0,0.65)] backdrop-blur-md',
-            isHovered && !isPinned && 'sidebar-overlay-elevated',
-          )}
-        >
-          {renderSidebarBody(isExpanded)}
-        </motion.aside>
-      </motion.div>
+      <DesktopSidebar {...shared} />
 
       {/* Mobile Floating Instagram-Style Notched Bottom Navbar (hidden when sidebar drawer opens) */}
       <MobileBottomNav
         isSidebarOpen={mobileOpen}
-        onOpenSidebar={() => setMobileOpen(true)}
+        onOpenSidebar={openMobile}
       />
 
       {/* Mobile Full Side Navbar Drawer */}
       <AnimatePresence>
         {mobileOpen && (
-          <>
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              exit={{ opacity: 0 }}
-              transition={BACKDROP_TRANSITION}
-              onClick={() => setMobileOpen(false)}
-              className="fixed inset-0 z-50 touch-none overscroll-none bg-black/60 backdrop-blur-xs md:hidden"
-            />
-            <motion.aside
-              data-scroll-lock="true"
-              aria-label="Mobile Navigation Drawer"
-              initial={DRAWER_LEFT_INITIAL}
-              animate={DRAWER_LEFT_ANIMATE}
-              exit={DRAWER_LEFT_EXIT}
-              transition={SIDE_PANEL_TRANSITION}
-              className="fixed top-3 bottom-3 left-3 z-50 w-[276px] overscroll-contain rounded-[2rem] border border-[#23302B] bg-[#131A17] shadow-2xl md:hidden"
-            >
-              <button
-                type="button"
-                onClick={() => setMobileOpen(false)}
-                aria-label="Close navigation menu"
-                className="absolute top-5 right-4 z-20 flex h-8 w-8 items-center justify-center rounded-xl text-[#A3B3AC] hover:bg-[#1A2420] hover:text-[#F0F5F2]"
-              >
-                <X className="h-4 w-4" />
-              </button>
-              {renderSidebarBody(true, () => setMobileOpen(false))}
-            </motion.aside>
-          </>
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={BACKDROP_TRANSITION}
+            onClick={closeMobile}
+            className="fixed inset-0 z-50 touch-none overscroll-none bg-black/60 backdrop-blur-xs md:hidden"
+          />
         )}
       </AnimatePresence>
+      <motion.aside
+        data-scroll-lock={mobileOpen ? 'true' : undefined}
+        aria-label="Mobile Navigation Drawer"
+        aria-hidden={!mobileOpen}
+        inert={!mobileOpen}
+        initial={false}
+        animate={mobileOpen ? DRAWER_LEFT_ANIMATE : DRAWER_LEFT_EXIT}
+        transition={SIDE_PANEL_TRANSITION}
+        onAnimationComplete={() => {
+          if (!mobileOpen) setDrawerShown(false);
+        }}
+        className={cn(
+          'fixed top-3 bottom-3 z-50 w-[276px] overscroll-contain rounded-[2rem] border border-[#23302B] bg-[#131A17] shadow-2xl md:hidden',
+          // Closed, it waits far enough outside that its links do not count as near the screen, which
+          // would preload every page. Hiding it instead costs a full restyle on each tap.
+          drawerShown ? 'left-3' : '-left-[600px]',
+        )}
+      >
+        <button
+          type="button"
+          onClick={closeMobile}
+          aria-label="Close navigation menu"
+          className="absolute top-5 right-4 z-20 flex h-8 w-8 items-center justify-center rounded-xl text-[#A3B3AC] hover:bg-[#1A2420] hover:text-[#F0F5F2]"
+        >
+          <X className="h-4 w-4" />
+        </button>
+        {drawerReady && (
+          <SidebarBody
+            pathname={drawerPathname}
+            expanded
+            isDrawer
+            onNavigate={closeMobile}
+            {...shared}
+          />
+        )}
+      </motion.aside>
 
       {/* Sign Out Confirmation Modal */}
       <LogoutConfirmModal
