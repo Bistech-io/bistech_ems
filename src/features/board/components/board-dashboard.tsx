@@ -19,6 +19,9 @@ import {
   X,
 } from 'lucide-react';
 import { RemoteWorkIcon } from '@/components/ui/remote-work-icon';
+import { PinnedFoodMenu } from '@/features/food-menu/components/pinned-food-menu';
+import type { FoodMenu } from '@/features/food-menu/types';
+import { menuMatches, useFoodMenus } from '@/features/food-menu/use-food-menus';
 import { FOOD_ANNOUNCER_ROLE_NAME, can, hasAnyRole } from '@/lib/auth/permissions';
 import { useDeferredMount } from '@/lib/ui/use-deferred-mount';
 import { cn } from '@/lib/utils';
@@ -33,10 +36,8 @@ import {
   MINI_STICKY_COLORS,
   OPINION_STICKY_PALETTES,
   PUSHPIN_COLORS,
-  formatFoodDate,
   formatNoticeTimeRemaining,
   hashString,
-  isFoodAnnouncement,
   isNoticeExpired,
   type BoardCommentItem,
   type BoardPostItem,
@@ -50,6 +51,17 @@ const BoardPostDetailModal = dynamic(
   () => import('./board-post-detail-modal').then((mod) => mod.BoardPostDetailModal),
   { ssr: false },
 );
+
+const FoodMenuComposer = dynamic(
+  () =>
+    import('@/features/food-menu/components/food-menu-composer').then(
+      (mod) => mod.FoodMenuComposer,
+    ),
+  { ssr: false },
+);
+
+/** The board shows the menus of today and the next day. The Food tab shows later ones too. */
+const MAX_MENUS_ON_BOARD = 2;
 
 const EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -111,11 +123,14 @@ export function BoardDashboard() {
   const [isLoading, setIsLoading] = useState(true);
   const [nowMs, setNowMs] = useState<number>(() => Date.now());
 
-  const [filterTab, setFilterTab] = useState<'all' | 'notices' | 'opinions'>('all');
+  const [filterTab, setFilterTab] = useState<'all' | 'food' | 'notices' | 'opinions'>('all');
   const [searchQuery, setSearchQuery] = useState('');
 
   const [composerOpen, setComposerOpen] = useState(false);
-  const [composerMode, setComposerMode] = useState<'notice' | 'opinion' | 'food'>('opinion');
+  const [composerMode, setComposerMode] = useState<'notice' | 'opinion'>('opinion');
+  const [foodComposerOpen, setFoodComposerOpen] = useState(false);
+  const [editingFoodMenu, setEditingFoodMenu] = useState<FoodMenu | null>(null);
+  const mountFoodComposer = useDeferredMount(foodComposerOpen);
   const [selectedPostId, setSelectedPostId] = useState<string | null>(null);
   const mountComposer = useDeferredMount(composerOpen);
   const mountPostDetail = useDeferredMount(selectedPostId !== null);
@@ -188,6 +203,8 @@ export function BoardDashboard() {
     return () => clearInterval(timer);
   }, []);
 
+  const foodMenus = useFoodMenus(nowMs);
+
   const activePosts = useMemo(
     () => posts.filter((item) => !isNoticeExpired(item, nowMs)),
     [posts, nowMs],
@@ -196,6 +213,7 @@ export function BoardDashboard() {
   const filteredPosts = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return activePosts.filter((item) => {
+      if (filterTab === 'food') return false;
       if (filterTab === 'notices' && !item.isNotice) return false;
       if (filterTab === 'opinions' && item.isNotice) return false;
       if (!q) return true;
@@ -207,6 +225,13 @@ export function BoardDashboard() {
       );
     });
   }, [activePosts, filterTab, searchQuery]);
+
+  const shownMenus = useMemo(() => {
+    if (filterTab !== 'all' && filterTab !== 'food') return [];
+    const q = searchQuery.trim().toLowerCase();
+    const matching = foodMenus.menus.filter((menu) => menuMatches(menu, q));
+    return filterTab === 'food' ? matching : matching.slice(0, MAX_MENUS_ON_BOARD);
+  }, [foodMenus.menus, filterTab, searchQuery]);
 
   const noticePosts = useMemo(
     () => filteredPosts.filter((p) => p.isNotice),
@@ -221,17 +246,23 @@ export function BoardDashboard() {
   const counts = useMemo(() => {
     const notices = activePosts.filter((p) => p.isNotice).length;
     const opinions = activePosts.length - notices;
-    return { total: activePosts.length, notices, opinions };
-  }, [activePosts]);
+    const food = foodMenus.menus.length;
+    return { total: activePosts.length + food, food, notices, opinions };
+  }, [activePosts, foodMenus.menus]);
 
   const selectedPost = useMemo(
     () => (selectedPostId ? activePosts.find((p) => p.id === selectedPostId) ?? null : null),
     [activePosts, selectedPostId],
   );
 
-  function openComposer(mode: 'notice' | 'opinion' | 'food') {
+  function openComposer(mode: 'notice' | 'opinion') {
     setComposerMode(mode);
     setComposerOpen(true);
+  }
+
+  function openFoodComposer(menu: FoodMenu | null) {
+    setEditingFoodMenu(menu);
+    setFoodComposerOpen(true);
   }
 
   function handlePostCreated(created: BoardPostItem) {
@@ -444,7 +475,7 @@ export function BoardDashboard() {
           {canAnnounceFood && (
             <button
               type="button"
-              onClick={() => openComposer('food')}
+              onClick={() => openFoodComposer(null)}
               className="inline-flex h-10 items-center justify-center gap-2 rounded-xl border border-[#F59E0B]/40 bg-[#F59E0B]/15 px-3.5 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#F59E0B]/25 sm:px-4"
             >
               <Utensils className="h-4 w-4 shrink-0 text-[#FBBF24]" />
@@ -484,12 +515,12 @@ export function BoardDashboard() {
 
       {/* Toolbar: Filters & Search */}
       <div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:justify-between">
-        <div className="grid w-full grid-cols-3 items-center gap-1 rounded-xl border border-[#23302B] bg-[#131A17] p-1 sm:inline-flex sm:w-auto">
+        <div className="grid w-full grid-cols-[repeat(4,auto)] items-center gap-1 rounded-xl border border-[#23302B] bg-[#131A17] p-1 sm:inline-flex sm:w-auto">
           <button
             type="button"
             onClick={() => setFilterTab('all')}
             className={cn(
-              'flex items-center justify-center rounded-lg px-2.5 py-2 text-xs font-medium transition-colors sm:px-3 sm:py-1.5',
+              'flex items-center justify-center rounded-lg px-1.5 py-2 text-xs font-medium transition-colors sm:px-3 sm:py-1.5',
               filterTab === 'all'
                 ? 'bg-[#2E8B57] text-[#F0F5F2]'
                 : 'text-[#A3B3AC] hover:text-[#F0F5F2]',
@@ -499,9 +530,22 @@ export function BoardDashboard() {
           </button>
           <button
             type="button"
+            onClick={() => setFilterTab('food')}
+            className={cn(
+              'inline-flex items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-xs font-medium transition-colors sm:px-3 sm:py-1.5',
+              filterTab === 'food'
+                ? 'bg-[#2E8B57] text-[#F0F5F2]'
+                : 'text-[#A3B3AC] hover:text-[#F0F5F2]',
+            )}
+          >
+            <Utensils className="hidden h-3.5 w-3.5 shrink-0 sm:inline" />
+            <span className="truncate">{isLoading ? 'Food' : `Food (${counts.food})`}</span>
+          </button>
+          <button
+            type="button"
             onClick={() => setFilterTab('notices')}
             className={cn(
-              'inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors sm:px-3 sm:py-1.5',
+              'inline-flex items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-xs font-medium transition-colors sm:px-3 sm:py-1.5',
               filterTab === 'notices'
                 ? 'bg-[#2E8B57] text-[#F0F5F2]'
                 : 'text-[#A3B3AC] hover:text-[#F0F5F2]',
@@ -514,7 +558,7 @@ export function BoardDashboard() {
             type="button"
             onClick={() => setFilterTab('opinions')}
             className={cn(
-              'inline-flex items-center justify-center gap-1.5 rounded-lg px-2.5 py-2 text-xs font-medium transition-colors sm:px-3 sm:py-1.5',
+              'inline-flex items-center justify-center gap-1.5 rounded-lg px-1.5 py-2 text-xs font-medium transition-colors sm:px-3 sm:py-1.5',
               filterTab === 'opinions'
                 ? 'bg-[#2E8B57] text-[#F0F5F2]'
                 : 'text-[#A3B3AC] hover:text-[#F0F5F2]',
@@ -550,7 +594,7 @@ export function BoardDashboard() {
                 />
               ))}
             </div>
-          ) : filteredPosts.length === 0 ? (
+          ) : filteredPosts.length === 0 && shownMenus.length === 0 ? (
             <div className="flex min-h-[360px] flex-col items-center justify-center text-center sm:min-h-[420px]">
               <div className="board-notice-paper board-tilt-card relative max-w-sm rotate-[-1deg] rounded-lg border border-[#E5DEC9] px-5 py-7 sm:px-7 sm:py-8">
                 <span
@@ -561,16 +605,18 @@ export function BoardDashboard() {
                   The Board is Clear!
                 </h2>
                 <p className="paper-ink-muted mt-1.5 text-xs leading-relaxed">
-                  {posts.length === 0
-                    ? 'Be the first to pin a notice or stick an opinion note for everyone at BisTech.'
-                    : 'No pinned notices or sticky notes match your current filter.'}
+                  {filterTab === 'food' && counts.food === 0
+                    ? 'No food menu is announced yet. It appears here as soon as it is.'
+                    : counts.total === 0
+                      ? 'Be the first to pin a notice or stick an opinion note for everyone at BisTech.'
+                      : 'No pinned notices or sticky notes match your current filter.'}
                 </p>
               </div>
             </div>
           ) : (
             <div className="space-y-8 sm:space-y-12">
-              {/* SECTION 1: BIG PINNED NOTICES */}
-              {noticePosts.length > 0 && (
+              {/* SECTION 1: BIG PINNED NOTICES, THEN THE FOOD MENUS IN THE SAME GRID */}
+              {noticePosts.length + shownMenus.length > 0 && (
                 <div className="grid items-start gap-6 sm:gap-8 lg:grid-cols-2">
                   {noticePosts.map((post) => {
                     const hash = hashString(post.id);
@@ -581,7 +627,6 @@ export function BoardDashboard() {
                       commentsByPost[post.id]?.length ?? 0,
                       post.commentCount,
                     );
-                    const isFood = isFoodAnnouncement(post);
                     const isExpandable =
                       post.body.length > 180 || post.body.split('\n').length > 4;
 
@@ -601,10 +646,7 @@ export function BoardDashboard() {
                               setSelectedPostId(post.id);
                             }
                           }}
-                          className={cn(
-                            'board-notice-paper relative min-h-[185px] cursor-pointer overflow-hidden rounded-[8px] border border-[#E5DEC9] px-4 pb-4 pt-9 transition-transform duration-200 active:scale-[0.99] sm:min-h-[235px] sm:rounded-[6px] sm:px-7 sm:pb-6 sm:pt-10 sm:hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]',
-                            isFood && 'board-food-paper',
-                          )}
+                          className="board-notice-paper relative min-h-[185px] cursor-pointer overflow-hidden rounded-[8px] border border-[#E5DEC9] px-4 pb-4 pt-9 transition-transform duration-200 active:scale-[0.99] sm:min-h-[235px] sm:rounded-[6px] sm:px-7 sm:pb-6 sm:pt-10 sm:hover:-translate-y-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#4CAF7D]"
                         >
                           {/* 3D Pushpin */}
                           <span
@@ -618,21 +660,14 @@ export function BoardDashboard() {
                           {/* Notice Header Row — clean wrap-safe mobile layout */}
                           <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1.5 border-b border-[#E5DEC9] pb-2.5">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              {isFood ? (
-                                <span className="food-badge inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em]">
-                                  <Utensils aria-hidden="true" className="h-3 w-3" />
-                                  Food Menu
-                                </span>
-                              ) : (
-                                <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#DC2626]/20 bg-[#DC2626]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#B91C1C]">
-                                  <span
-                                    aria-hidden="true"
-                                    className="h-1.5 w-1.5 rounded-full bg-[#DC2626]"
-                                  />
-                                  Official Notice
-                                </span>
-                              )}
-                              {!isFood && post.pinExpiresAt && (
+                              <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#DC2626]/20 bg-[#DC2626]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#B91C1C]">
+                                <span
+                                  aria-hidden="true"
+                                  className="h-1.5 w-1.5 rounded-full bg-[#DC2626]"
+                                />
+                                Official Notice
+                              </span>
+                              {post.pinExpiresAt && (
                                 <span
                                   title={`Auto-removes ${formatShortDate(post.pinExpiresAt)}`}
                                   className="inline-flex items-center gap-1 whitespace-nowrap rounded-full border border-[#B45309]/25 bg-[#FEF3C7]/85 px-2 py-0.5 text-[11px] font-medium text-[#92400E]"
@@ -643,8 +678,7 @@ export function BoardDashboard() {
                               )}
                             </div>
                             <span className="paper-ink-muted inline-flex items-center whitespace-nowrap rounded-full bg-[#EFE9D8]/85 px-2.5 py-0.5 text-[11.5px] font-medium sm:text-xs">
-                              {BOARD_CATEGORY_LABELS[post.category]} ·{' '}
-                              {isFood ? formatFoodDate(post) : formatShortDate(post.createdAt)}
+                              {BOARD_CATEGORY_LABELS[post.category]} · {formatShortDate(post.createdAt)}
                             </span>
                           </div>
 
@@ -658,7 +692,7 @@ export function BoardDashboard() {
 
                           {isExpandable && (
                             <span className="mt-2 inline-flex items-center gap-0.5 text-[12px] font-semibold text-[#1F5C3A]">
-                              {isFood ? 'Read full menu' : 'Read full notice'}
+                              Read full notice
                               <ChevronRight className="h-3.5 w-3.5" />
                             </span>
                           )}
@@ -673,7 +707,7 @@ export function BoardDashboard() {
                                 {getInitials(post.submitter.displayName)}
                               </span>
                               <span className="truncate font-medium">
-                                {isFood ? 'Announced by' : 'Pinned by'}{' '}
+                                Pinned by{' '}
                                 <strong className="paper-ink">{post.submitter.displayName}</strong>
                               </span>
                             </div>
@@ -708,6 +742,17 @@ export function BoardDashboard() {
                       </article>
                     );
                   })}
+
+                  {foodMenus.today &&
+                    shownMenus.map((menu) => (
+                      <PinnedFoodMenu
+                        key={menu.id}
+                        menu={menu}
+                        today={foodMenus.today!}
+                        onEdit={canAnnounceFood ? openFoodComposer : undefined}
+                        onRemove={canAnnounceFood || canModerateAll ? foodMenus.remove : undefined}
+                      />
+                    ))}
                 </div>
               )}
 
@@ -810,9 +855,20 @@ export function BoardDashboard() {
           open={composerOpen}
           initialMode={composerMode}
           canPostNotice={canPostNotice}
-          nowMs={nowMs}
           onClose={() => setComposerOpen(false)}
           onPostCreated={handlePostCreated}
+        />
+      )}
+
+      {canAnnounceFood && mountFoodComposer && (
+        <FoodMenuComposer
+          open={foodComposerOpen}
+          menus={foodMenus.menus}
+          today={foodMenus.today}
+          editingMenu={editingFoodMenu}
+          onClose={() => setFoodComposerOpen(false)}
+          onSaved={foodMenus.refresh}
+          onConflict={foodMenus.refresh}
         />
       )}
 

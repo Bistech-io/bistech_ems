@@ -9,10 +9,8 @@ import {
   Loader2,
   Pin,
   StickyNote,
-  Utensils,
   X,
 } from 'lucide-react';
-import { BangladeshDateInput } from '@/components/ui/bangladesh-date-input';
 import { formatApiErrorMessage } from '@/lib/api/errors';
 import {
   BACKDROP_TRANSITION,
@@ -26,7 +24,6 @@ import { createBoardPost } from '../api';
 import {
   BOARD_CATEGORY_LABELS,
   NOTICE_PIN_DURATION_OPTIONS,
-  getFoodExpiryIso,
   type BoardCategory,
   type BoardKind,
   type BoardPostItem,
@@ -55,10 +52,8 @@ function formatExpiryPreview(iso: string): string {
 
 interface CreateBoardPostModalProps {
   open: boolean;
-  initialMode: 'notice' | 'opinion' | 'food';
+  initialMode: 'notice' | 'opinion';
   canPostNotice: boolean;
-  /** Current time, kept fresh by the board. The food date defaults to this day. */
-  nowMs: number;
   onClose: () => void;
   onPostCreated: (post: BoardPostItem) => void;
 }
@@ -76,7 +71,6 @@ export function CreateBoardPostModal({
   open,
   initialMode,
   canPostNotice,
-  nowMs,
   onClose,
   onPostCreated,
 }: CreateBoardPostModalProps) {
@@ -87,7 +81,6 @@ export function CreateBoardPostModal({
   const [body, setBody] = useState('');
   const [pinDuration, setPinDuration] = useState<NoticePinDurationPreset>('never');
   const [customPinExpiresAt, setCustomPinExpiresAt] = useState('');
-  const [pickedFoodDate, setPickedFoodDate] = useState<string | null>(null);
   const [referenceNowMs, setReferenceNowMs] = useState<number>(() => Date.now());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
@@ -106,9 +99,6 @@ export function CreateBoardPostModal({
   }, [open, isSubmitting, onClose]);
 
   const activeMode = modeOverride ?? initialMode;
-  const isFood = activeMode === 'food';
-  const today = toLocalDateTimeInputValue(new Date(nowMs)).slice(0, 10);
-  const foodDate = pickedFoodDate ?? today;
   const isNotice = activeMode === 'notice' && canPostNotice;
 
   function resetAndClose() {
@@ -119,21 +109,11 @@ export function CreateBoardPostModal({
     setKind('suggestion');
     setPinDuration('never');
     setCustomPinExpiresAt('');
-    setPickedFoodDate(null);
     setErrorMessage(null);
     onClose();
   }
 
   function resolvePinExpiresAtIso(): { iso: string | null; error?: string } {
-    if (isFood) {
-      const iso = getFoodExpiryIso(foodDate);
-      if (!iso) return { iso: null, error: 'Please choose the date the food will be served.' };
-      if (new Date(iso).getTime() <= Date.now()) {
-        return { iso: null, error: 'The date cannot be in the past.' };
-      }
-      return { iso };
-    }
-
     if (!isNotice || pinDuration === 'never') {
       return { iso: null };
     }
@@ -163,22 +143,12 @@ export function CreateBoardPostModal({
     const trimmedSubject = subject.trim();
     const trimmedBody = body.trim();
 
-    if (isFood && !trimmedSubject) {
-      setErrorMessage('Please enter the menu title.');
-      return;
-    }
-
-    if (!isFood && trimmedSubject.length < 5) {
+    if (trimmedSubject.length < 5) {
       setErrorMessage('Title must be at least 5 characters.');
       return;
     }
 
-    if (isFood && !trimmedBody) {
-      setErrorMessage('Please enter the food items.');
-      return;
-    }
-
-    if (!isFood && trimmedBody.length < 10) {
+    if (trimmedBody.length < 10) {
       setErrorMessage('Message must be at least 10 characters.');
       return;
     }
@@ -192,9 +162,9 @@ export function CreateBoardPostModal({
     setIsSubmitting(true);
     try {
       const created = await createBoardPost({
-        isNotice: isNotice || isFood,
-        kind: isNotice || isFood ? 'suggestion' : kind,
-        category: isFood ? 'food' : category,
+        isNotice,
+        kind: isNotice ? 'suggestion' : kind,
+        category,
         subject: trimmedSubject,
         body: trimmedBody,
         ...(resolvedExpiry.iso ? { pinExpiresAt: resolvedExpiry.iso } : {}),
@@ -231,11 +201,7 @@ export function CreateBoardPostModal({
           role="dialog"
           aria-modal="true"
           aria-label={
-            isFood
-              ? 'Announce food on the board'
-              : isNotice
-                ? 'Pin a notice to the board'
-                : 'Stick an opinion on the board'
+            isNotice ? 'Pin a notice to the board' : 'Stick an opinion on the board'
           }
         >
           <motion.div
@@ -265,9 +231,7 @@ export function CreateBoardPostModal({
                       : 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[#FBBF24]',
                   )}
                 >
-                  {isFood ? (
-                    <Utensils className="h-5 w-5" />
-                  ) : isNotice ? (
+                  {isNotice ? (
                     <Pin className="h-5 w-5" />
                   ) : (
                     <StickyNote className="h-5 w-5" />
@@ -275,18 +239,12 @@ export function CreateBoardPostModal({
                 </span>
                 <div>
                   <h2 className="font-heading text-lg font-bold text-[#F0F5F2]">
-                    {isFood
-                      ? 'Announce Food Menu'
-                      : isNotice
-                        ? 'Pin Official Notice'
-                        : 'Stick an Opinion Note'}
+                    {isNotice ? 'Pin Official Notice' : 'Stick an Opinion Note'}
                   </h2>
                   <p className="text-xs text-[#A3B3AC]">
-                    {isFood
-                      ? 'Everyone sees it on the board. It is deleted when its date is over.'
-                      : isNotice
-                        ? 'Appears as a pinned ivory paper memo visible to everyone.'
-                        : 'Appears as a colorful sticky note on the company board.'}
+                    {isNotice
+                      ? 'Appears as a pinned ivory paper memo visible to everyone.'
+                      : 'Appears as a colorful sticky note on the company board.'}
                   </p>
                 </div>
               </div>
@@ -303,7 +261,7 @@ export function CreateBoardPostModal({
 
             <form onSubmit={handleSubmit} className="space-y-4 overflow-y-auto p-4 sm:p-6">
               {/* Role-gated Template Switcher */}
-              {canPostNotice && !isFood && (
+              {canPostNotice && (
                 <div className="grid grid-cols-2 gap-2 rounded-2xl border border-[#23302B] bg-[#0B0F0E] p-1">
                   <button
                     type="button"
@@ -345,50 +303,48 @@ export function CreateBoardPostModal({
               )}
 
               {/* Category + Opinion Kind */}
-              {!isFood && (
-                <div className={cn('grid gap-3', isNotice ? 'grid-cols-1' : 'sm:grid-cols-2')}>
+              <div className={cn('grid gap-3', isNotice ? 'grid-cols-1' : 'sm:grid-cols-2')}>
+                <div>
+                  <label
+                    htmlFor="board-post-category"
+                    className="mb-1.5 block text-xs font-medium text-[#A3B3AC]"
+                  >
+                    Category
+                  </label>
+                  <select
+                    id="board-post-category"
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value as BoardCategory)}
+                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-xs text-[#F0F5F2] focus:border-[#4CAF7D] focus:outline-none"
+                  >
+                    {CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {BOARD_CATEGORY_LABELS[cat]}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                {!isNotice && (
                   <div>
                     <label
-                      htmlFor="board-post-category"
+                      htmlFor="board-post-kind"
                       className="mb-1.5 block text-xs font-medium text-[#A3B3AC]"
                     >
-                      Category
+                      Note Type
                     </label>
                     <select
-                      id="board-post-category"
-                      value={category}
-                      onChange={(e) => setCategory(e.target.value as BoardCategory)}
+                      id="board-post-kind"
+                      value={kind}
+                      onChange={(e) => setKind(e.target.value as BoardKind)}
                       className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-xs text-[#F0F5F2] focus:border-[#4CAF7D] focus:outline-none"
                     >
-                      {CATEGORIES.map((cat) => (
-                        <option key={cat} value={cat}>
-                          {BOARD_CATEGORY_LABELS[cat]}
-                        </option>
-                      ))}
+                      <option value="suggestion">Opinion / Suggestion</option>
+                      <option value="issue">Issue / Concern</option>
                     </select>
                   </div>
-
-                  {!isNotice && (
-                    <div>
-                      <label
-                        htmlFor="board-post-kind"
-                        className="mb-1.5 block text-xs font-medium text-[#A3B3AC]"
-                      >
-                        Note Type
-                      </label>
-                      <select
-                        id="board-post-kind"
-                        value={kind}
-                        onChange={(e) => setKind(e.target.value as BoardKind)}
-                        className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3 text-xs text-[#F0F5F2] focus:border-[#4CAF7D] focus:outline-none"
-                      >
-                        <option value="suggestion">Opinion / Suggestion</option>
-                        <option value="issue">Issue / Concern</option>
-                      </select>
-                    </div>
-                  )}
-                </div>
-              )}
+                )}
+              </div>
 
               {/* Pin Timeout (Notices only) */}
               {isNotice && (
@@ -472,36 +428,13 @@ export function CreateBoardPostModal({
                 </div>
               )}
 
-              {/* Serving date (Food only) */}
-              {isFood && (
-                <div>
-                  <label
-                    htmlFor="board-food-date"
-                    className="mb-1.5 block text-xs font-medium text-[#A3B3AC]"
-                  >
-                    Date <span className="text-[#EF4444]">*</span>
-                  </label>
-                  <BangladeshDateInput
-                    id="board-food-date"
-                    required
-                    min={today}
-                    value={foodDate}
-                    onChange={(isoDate) => {
-                      setPickedFoodDate(isoDate);
-                      if (errorMessage) setErrorMessage(null);
-                    }}
-                    className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3.5 text-sm text-[#F0F5F2] placeholder-[#6E8078] focus:border-[#4CAF7D] focus:outline-none"
-                  />
-                </div>
-              )}
-
               {/* Title */}
               <div>
                 <label
                   htmlFor="board-post-subject"
                   className="mb-1.5 block text-xs font-medium text-[#A3B3AC]"
                 >
-                  {isFood ? 'Menu Title' : isNotice ? 'Notice Headline' : 'Opinion Title'}{' '}
+                  {isNotice ? 'Notice Headline' : 'Opinion Title'}{' '}
                   <span className="text-[#EF4444]">*</span>
                 </label>
                 <input
@@ -511,11 +444,9 @@ export function CreateBoardPostModal({
                   onChange={(e) => setSubject(e.target.value)}
                   maxLength={150}
                   placeholder={
-                    isFood
-                      ? "e.g. Today's Lunch"
-                      : isNotice
-                        ? 'e.g. Quarterly All-Hands Meeting This Thursday'
-                        : 'e.g. Add a quiet focus corner on Floor 3'
+                    isNotice
+                      ? 'e.g. Quarterly All-Hands Meeting This Thursday'
+                      : 'e.g. Add a quiet focus corner on Floor 3'
                   }
                   className="h-10 w-full rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3.5 text-sm text-[#F0F5F2] placeholder-[#6E8078] focus:border-[#4CAF7D] focus:outline-none"
                 />
@@ -527,7 +458,7 @@ export function CreateBoardPostModal({
                   htmlFor="board-post-body"
                   className="mb-1.5 block text-xs font-medium text-[#A3B3AC]"
                 >
-                  {isFood ? 'Food Items' : isNotice ? 'Notice Details' : 'Your Thoughts'}{' '}
+                  {isNotice ? 'Notice Details' : 'Your Thoughts'}{' '}
                   <span className="text-[#EF4444]">*</span>
                 </label>
                 <textarea
@@ -537,11 +468,9 @@ export function CreateBoardPostModal({
                   onChange={(e) => setBody(e.target.value)}
                   maxLength={4000}
                   placeholder={
-                    isFood
-                      ? 'List the food items that will be served...'
-                      : isNotice
-                        ? 'Write the announcement details, date, time, or action items...'
-                        : 'Share your opinion, suggestion, or workplace feedback with the team...'
+                    isNotice
+                      ? 'Write the announcement details, date, time, or action items...'
+                      : 'Share your opinion, suggestion, or workplace feedback with the team...'
                   }
                   className="w-full resize-none rounded-xl border border-[#23302B] bg-[#0B0F0E] px-3.5 py-2.5 text-sm text-[#F0F5F2] placeholder-[#6E8078] focus:border-[#4CAF7D] focus:outline-none"
                 />
@@ -566,11 +495,6 @@ export function CreateBoardPostModal({
                     <>
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       Posting...
-                    </>
-                  ) : isFood ? (
-                    <>
-                      <Utensils className="h-3.5 w-3.5" />
-                      Announce
                     </>
                   ) : isNotice ? (
                     <>

@@ -19,6 +19,11 @@ vi.mock('@/features/board/api', async (importOriginal) => {
   };
 });
 
+vi.mock('@/features/food-menu/api', () => ({
+  // An older server has no food menus yet; the board must work without them
+  fetchFoodMenus: vi.fn(() => Promise.reject(new Error('Not found'))),
+}));
+
 vi.mock('@/providers/auth-provider', () => ({
   useAuth: vi.fn(),
 }));
