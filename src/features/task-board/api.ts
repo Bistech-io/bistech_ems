@@ -29,6 +29,8 @@ const ticketSchema = z.object({
   phaseId: z.string().nullable(),
   department: named,
   assignees: z.array(z.object({ id: z.string(), employeeCode: z.string(), fullName: z.string() })),
+  /** May read the description, checklist and comments: the whole department can. */
+  canView: z.boolean().optional(),
   canEdit: z.boolean(),
 });
 export type Ticket = z.infer<typeof ticketSchema>;
@@ -79,7 +81,7 @@ const finishedSchema = z
   .nullable();
 export type FinishedProject = NonNullable<z.infer<typeof finishedSchema>>;
 
-/** What only people with the ticket in scope can read. */
+/** What only the ticket's department and the people with it in scope can read. */
 const ticketDetailSchema = z.object({
   id: z.string(),
   title: z.string(),
