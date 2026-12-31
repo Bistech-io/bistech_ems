@@ -1,144 +1,144 @@
-<div align="center">
+<p align="center"><a href="https://bistech-ems.vercel.app"><picture>
+  <source media="(max-width: 700px)" srcset=".github/readme/hero-tall.webp">
+  <img src=".github/readme/hero.webp" width="100%" alt="BisTech EMS. Kaj koto dur? The work, the people and the lunch menu. One place to look.">
+</picture></a></p>
 
-# BisTech EMS
+<p align="center"><b>Attendance, tickets, notices, desks and lunch. One login.</b><br>
+Works on your phone and your computer, in light and dark.</p>
 
-**Modern Employee Management System Web Application**
+<p align="center"><a href="https://bistech-ems.vercel.app"><b>Open the app</b></a> &nbsp;·&nbsp; <a href="#run-it-yourself">Run it yourself</a> &nbsp;·&nbsp; <a href="https://github.com/Bistech-io/bistech_ems_server">The server</a></p>
 
-Built with **Next.js 16 (App Router + Turbopack)**, **React 19**, **TypeScript**, **Tailwind CSS 4**, and **Zod** — delivering role-scoped dashboards, attendance tracking, task workflows, and workforce governance.
+## You know this office
 
-[![Next.js](https://img.shields.io/badge/Next.js-16.4-000000?style=for-the-badge&logo=nextdotjs&logoColor=white)](https://nextjs.org/)
-[![React](https://img.shields.io/badge/React-19.3-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
-[![TypeScript](https://img.shields.io/badge/TypeScript-5.x-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
-[![Tailwind CSS](https://img.shields.io/badge/Tailwind_CSS-4.x-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
-[![TanStack Query](https://img.shields.io/badge/TanStack_Query-5.x-FF4154?style=for-the-badge&logo=reactquery&logoColor=white)](https://tanstack.com/query)
-[![Vitest](https://img.shields.io/badge/Vitest-4.x-6E9F18?style=for-the-badge&logo=vitest&logoColor=white)](https://vitest.dev/)
-[![Playwright](https://img.shields.io/badge/Playwright-1.x-2EAD33?style=for-the-badge&logo=playwright&logoColor=white)](https://playwright.dev/)
+**10:00:** who's in today?<br>
+**12:30:** *aj ki ranna?*<br>
+**5:55:** *bhai, kaj koto dur?*
 
-</div>
+The answers are in a sheet, three chats and somebody's head. That somebody is on leave.
 
----
+BisTech EMS keeps all of it in one place, so you can look instead of ask.
 
-## Key Features
+## What you get
 
-- **Role-Scoped Workspaces**: Tailored dashboards and navigation for `super_admin`, `hr_manager`, `department_head`, and `employee` roles, hydrated strictly from server `/auth/me` and `/dashboard/summary`.
-- **Secure Cookie & CSRF Client**: Same-origin `/api/v1/*` proxy rewrites (`next.config.ts`), `X-CSRF-Token` header attachment, single-flight token refresh on `TOKEN_EXPIRED`, and strict runtime contract validation via `@ems/contracts`.
-- **Attendance & Live Shift Tracking**: One-click daily check-in, live shift stopwatch synced to organization shift settings, monthly attendance calendar, and HR/Admin employee attendance views.
-- **Task Boards & Review Workflow**: Manage deliverables across **My Tasks**, **My Team**, and **Department** boards with priority badges, status transitions, work submissions, review requests, and threaded comments.
-- **Employee Directory & Profile Management**: Employee onboarding & work-record updates, self-service database-backed **Personal Details** (`/account/profile`), password management, and Cloudinary avatar uploads.
-- **Organization & Leadership Governance**: Manage departments, department heads, designations, user roles, and organization-wide shift/weekend schedules.
+<p align="center">
+<picture>
+  <source media="(max-width: 700px)" srcset=".github/readme/tiles-1-tall.webp">
+  <img src=".github/readme/tiles-1.webp" width="100%" alt="Follow the line: every ticket shows what it waits for, and what waits for it. One Kanban: your whole department's tickets, not only your own.">
+</picture>
+<picture>
+  <source media="(max-width: 700px)" srcset=".github/readme/tiles-2-tall.webp">
+  <img src=".github/readme/tiles-2.webp" width="100%" alt="Aj ki ranna? Today's lunch, drawn, and tomorrow's too. Everybody's in, even the ones at home: grab a desk, pin a note, call for cha.">
+</picture>
+<picture>
+  <source media="(max-width: 700px)" srcset=".github/readme/tiles-3-tall.webp">
+  <img src=".github/readme/tiles-3.webp" width="100%" alt="In by ten: hold to check in, hold to check out, and your month fills itself in. Day desk, night desk: light and dark, on your phone and on your computer.">
+</picture>
+</p>
 
----
+<details>
+<summary><b>All of it, in words</b></summary>
+<br>
 
-## Tech Stack
+- **Task board.** Projects, phases and tickets on one big canvas. Lines show which ticket waits for which, and fill up as the work gets done.
+- **Kanban.** The same tickets in five columns. Tick **Only mine** when you just want your own list.
+- **Project JSON.** Copy the format, let your AI agent write the plan, paste it back. You see every change before it's saved.
+- **History.** A finished project can be handed over, then moved off the board into a read-only record.
+- **Attendance.** Hold to check in, hold to check out. Late minutes, weekends and your month are worked out for you.
+- **Public board.** Pinned notices, and sticky notes for opinions.
+- **Food menu.** The Food Announcer picks the dishes, and the board draws the plate, in Bangla.
+- **Remote Workspace.** A desk with your name on it. Pick a look, set a status like *Lunch*, *Prayer break* or *DND*, and leave a note.
+- **Notifications.** A bell, a full history, and your own choice of what reaches you.
+- **People.** Directory, departments, teams, roles and profiles.
+- **Guest accounts.** For someone who should look but not touch.
 
-| Layer | Technology |
-| :--- | :--- |
-| **Framework** | Next.js `16.4.6` (App Router, Turbopack, Cache Components, Partial Prefetching) |
-| **UI & Animation** | React `19.3`, Tailwind CSS `4.3`, Framer Motion `14`, Lucide Icons |
-| **State & Forms** | TanStack React Query `5`, React Hook Form `7`, `@hookform/resolvers` |
-| **Contracts & Validation** | Zod `4` & internal `@ems/contracts` package |
-| **API Mocking** | Mock Service Worker (`msw` `2.15`) |
-| **Testing & Quality** | Vitest `4`, Testing Library, Playwright + `@axe-core/playwright`, ESLint `9` |
+</details>
 
----
+## Who sees what
 
-## Project Structure
+| You are | Tickets you can read | Tickets you can change |
+|---|---|---|
+| **Employee** | Every ticket of your department, and any you're on | Yours, the ones you created, and every ticket in a project you created |
+| **Department head** | Every ticket of your department | All of them |
+| **Super Admin** | Everything | Everything |
+| **Guest** | The board, view only | None |
 
-```text
-bistech_ems/
-├── e2e/                        # Playwright E2E & accessibility test suite
-├── packages/
-│   └── contracts/              # Shared Zod request/response schemas (@ems/contracts)
-├── public/                     # Static assets, fonts & icons
-├── src/
-│   ├── app/
-│   │   ├── (auth)/login/       # Authentication route
-│   │   ├── (app)/              # Authenticated app shell routes
-│   │   └── page.tsx            # Root entry route
-│   ├── components/             # Shared layout & UI primitives
-│   ├── features/               # Domain modules (account, admin, attendance, auth,
-│   │                           # dashboard, employees, tasks, team, organization, etc.)
-│   ├── lib/                    # API client, CSRF helpers, RBAC permissions & utils
-│   ├── mocks/                  # MSW handlers for offline/mocked development
-│   └── providers/              # AuthProvider, QueryProvider & ThemeProvider
-├── next.config.ts              # /api/:path* proxy rewrites to bistech_ems_server
-└── package.json
-```
+Tickets of other departments still show on the board with their title, status, people and dates. Their description, checklist and comments stay private. The server decides all of this, not the page.
 
----
+## New in 2.0
 
-## App Routes
+- **A new task board.** It replaces the old task page.
+- **The food menu**, drawn on the public board.
+- **Remote Workspace**, notifications and guest accounts.
+- **Quicker on phones.** The bottom bar and the side menu open without the wait.
 
-| Route | Area | Description |
-| :--- | :--- | :--- |
-| `/login` | Auth | Sign in with organization credentials |
-| `/dashboard` | Overview | Role-scoped summary metrics & task overview |
-| `/attendance` | Attendance | Daily check-in, live stopwatch & personal calendar |
-| `/attendance/employees` | Attendance | Organization/department employee attendance board |
-| `/tasks` | Tasks | My Tasks, My Team & Department task boards + detail drawer |
-| `/team` | Team | Team roster & live availability status |
-| `/employees` | Employees | Employee directory, onboarding & profile editing |
-| `/account/profile` | Account | Professional details, Personal Details & password update |
-| `/admin/leadership` | Admin | Manage HR managers, department heads & departments |
-| `/admin/organization` | Admin | Configure shift hours, grace period & organization settings |
+## Run it yourself
 
----
-
-## Getting Started
-
-### Prerequisites
-
-- **Node.js** `>= 20`
-- Running instance of [`bistech_ems_server`](https://github.com/Bistech-io/bistech_ems_server) (locally on `http://localhost:4000` or deployed)
-
-### 1. Install Dependencies
+You need **Node.js 22** and a running [BisTech EMS server](https://github.com/Bistech-io/bistech_ems_server).
 
 ```bash
 git clone https://github.com/Bistech-io/bistech_ems.git
 cd bistech_ems
 npm install
-```
-
-### 2. Configure Environment
-
-Copy `.env.example` to `.env.local` and configure the backend server URL:
-
-```bash
 cp .env.example .env.local
+npm run dev
 ```
+
+In `.env.local`, point the app at your server before you start:
 
 ```env
 API_INTERNAL_URL="http://localhost:4000"
 NEXT_PUBLIC_SERVER_ORIGIN="http://localhost:4000"
-SESSION_COOKIE_NAME="ems_access"
-NEXT_PUBLIC_API_MOCKING="disabled"
-CLOUDINARY_URL="cloudinary://<api_key>:<api_secret>@<cloud_name>"
 ```
 
-### 3. Run the Development Server
+Then open [localhost:3000](http://localhost:3000).
 
-```bash
-npm run dev
+<details>
+<summary><b>Commands</b></summary>
+<br>
+
+| Command | What it does |
+|---|---|
+| `npm run dev` | Starts the app for development |
+| `npm run build` | Builds it for production |
+| `npm start` | Runs the production build |
+| `npm run lint` | Checks the code style |
+| `npm run typecheck` | Checks the types |
+| `npm test` | Runs the unit and component tests |
+| `npm run test:e2e` | Runs the browser tests |
+
+</details>
+
+<details>
+<summary><b>What it's made of</b></summary>
+<br>
+
+Next.js 16, React 19, TypeScript, Tailwind CSS 4, TanStack Query 5, Zod 4 and Framer Motion. Tested with Vitest and Playwright.
+
+The browser only ever talks to this app. It passes `/api/*` on to the server, so the login cookies stay on one site.
+
+</details>
+
+<details>
+<summary><b>Where things are</b></summary>
+<br>
+
+```text
+src/app/          pages and layouts
+src/features/     one folder per part: task-board, attendance, food-menu, remote-workspace…
+src/components/   shared interface pieces
+src/lib/          API client, permissions, helpers
+packages/         request and response shapes shared across the app
+tests/            unit and component tests
+e2e/              browser tests
+docs/             product and technical documents
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser. Next.js automatically rewrites `/api/:path*` requests to `API_INTERNAL_URL`.
+</details>
 
----
+## Working on it
 
-## Available Scripts
+Branch from `dev`, and start the name with your own: `saadferozee/feat/…`, `ashik/fix/…`. Open the pull request to `dev`. `main` is what everyone is using. The full rules are in [AGENTS.md](AGENTS.md).
 
-| Script | Description |
-| :--- | :--- |
-| `npm run dev` | Start Next.js development server |
-| `npm run build` | Build production bundle (`next build`) |
-| `npm run start` | Serve production build (`next start`) |
-| `npm run lint` | Run ESLint across the codebase |
-| `npm run typecheck` | Run TypeScript type checking (`tsc --noEmit`) |
-| `npm test` | Run Vitest unit & component tests |
-| `npm run test:e2e` | Run Playwright E2E tests (`e2e/playwright.config.ts`) |
+<sub>The screens are real. The people and tickets in them are made up.</sub>
 
----
-
-<div align="center">
-  <sub>Maintained by the BisTech Engineering Team</sub>
-</div>
+<p align="center">Built by the <b>BisTech</b> engineering team</p>
