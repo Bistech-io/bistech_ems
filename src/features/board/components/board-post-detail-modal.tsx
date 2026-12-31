@@ -176,7 +176,7 @@ export function BoardPostDetailModal({
             exit={{ opacity: 0 }}
             transition={BACKDROP_TRANSITION}
             onClick={onClose}
-            className="fixed inset-0 bg-black/55 backdrop-blur-sm"
+            className="fixed inset-0 touch-none overscroll-none bg-black/55 backdrop-blur-sm"
           />
 
           <motion.aside
@@ -186,7 +186,7 @@ export function BoardPostDetailModal({
             transition={SIDE_PANEL_TRANSITION}
             style={{ x: drawerDragX }}
             {...drawerSwipeHandlers}
-            className="relative z-10 flex h-full w-full max-w-xl touch-pan-y flex-col overflow-hidden border-l border-[#23302B] bg-[#131A17] shadow-2xl"
+            className="relative z-10 flex h-full w-full max-w-xl touch-pan-y flex-col overflow-hidden overscroll-contain border-l border-[#23302B] bg-[#131A17] shadow-2xl"
           >
             <span
               aria-hidden="true"
@@ -240,7 +240,9 @@ export function BoardPostDetailModal({
 
               {/* Mother Notice Paper or Opinion Sticky Note */}
               {post.isNotice ? (
-                <div className="board-notice-paper relative overflow-hidden rounded-[8px] border border-[#E5DEC9] px-4 pb-5 pt-8 sm:rounded-md sm:px-6 sm:pb-6 sm:pt-9">
+                <div
+                  className="board-notice-paper relative overflow-hidden rounded-[8px] border border-[#E5DEC9] px-4 pb-5 pt-8 sm:rounded-md sm:px-6 sm:pb-6 sm:pt-9"
+                >
                   <span
                     aria-hidden="true"
                     className="absolute left-1/2 top-2.5 h-4 w-4 -translate-x-1/2 rounded-full shadow-md"
@@ -268,7 +270,8 @@ export function BoardPostDetailModal({
                   </p>
                   <div className="paper-ink-muted mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-[#D6CEB8] pt-3 text-xs">
                     <span className="truncate">
-                      Pinned by <strong className="paper-ink">{post.submitter.displayName}</strong>
+                      Pinned by{' '}
+                      <strong className="paper-ink">{post.submitter.displayName}</strong>
                     </span>
                     <div className="flex flex-wrap items-center gap-2">
                       {post.pinExpiresAt && (

@@ -10,6 +10,7 @@ import {
 } from 'react';
 import { animate, useMotionValue, type MotionValue } from 'framer-motion';
 import { SMOOTH_EASE_IN_OUT } from './motion';
+import { useBodyScrollLock } from './scroll-lock';
 
 const activeDrawers = new Map<string, number>();
 const listeners = new Set<() => void>();
@@ -47,6 +48,7 @@ function getServerSnapshot(): number {
  */
 export function useRegisterRightDrawer(isOpen: boolean, widthPx: number): void {
   const id = useId();
+  useBodyScrollLock(isOpen);
 
   useEffect(() => {
     if (!isOpen) {

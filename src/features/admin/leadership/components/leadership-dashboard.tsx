@@ -1,5 +1,6 @@
 'use client';
 
+import dynamic from 'next/dynamic';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { AnimatePresence, motion } from 'framer-motion';
@@ -33,10 +34,7 @@ import {
   fetchTodayOrgAttendance,
   type OrgAttendanceItem,
 } from '@/features/employees/api';
-import {
-  EmployeeProfileModal,
-  type TeamRoleAssignment,
-} from '@/features/employees/components/employee-profile-modal';
+import type { TeamRoleAssignment } from '@/features/employees/components/employee-profile-modal';
 import {
   deriveEmployeeLiveStatus,
   LIVE_STATUS_STYLES,
@@ -55,6 +53,7 @@ import {
   MODAL_INITIAL,
   MODAL_TRANSITION,
 } from '@/lib/ui/motion';
+import { useDeferredMount } from '@/lib/ui/use-deferred-mount';
 import { cn } from '@/lib/utils';
 import { useAuth } from '@/providers/auth-provider';
 import {
@@ -68,6 +67,11 @@ import {
   type OrgRoleItem,
   type OrgUserItem,
 } from '../api';
+
+const EmployeeProfileModal = dynamic(
+  () => import('@/features/employees/components/employee-profile-modal').then((mod) => mod.EmployeeProfileModal),
+  { ssr: false },
+);
 
 type LeadershipTab = 'all' | 'hr' | 'heads';
 
@@ -169,6 +173,7 @@ export function LeadershipDashboard() {
   const [selectedProfileEmployee, setSelectedProfileEmployee] = useState<EmployeeItem | null>(
     null,
   );
+  const mountProfile = useDeferredMount(selectedProfileEmployee !== null);
 
   useEffect(() => {
     const initTimer = setTimeout(() => setNow(new Date()), 0);
@@ -1169,11 +1174,14 @@ export function LeadershipDashboard() {
       <AnimatePresence>
         {deptManagerModalOpen && (
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Create Departments"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={BACKDROP_TRANSITION}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm"
+            className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-black/65 p-4 backdrop-blur-sm"
           >
             <motion.div
               initial={MODAL_INITIAL}
@@ -1341,11 +1349,14 @@ export function LeadershipDashboard() {
       <AnimatePresence>
         {activeSlideDept && (
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={activeSlideDept.name}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={BACKDROP_TRANSITION}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-black/65 p-4 backdrop-blur-xs"
           >
             <motion.div
               initial={MODAL_INITIAL}
@@ -1450,11 +1461,14 @@ export function LeadershipDashboard() {
       <AnimatePresence>
         {assignHrOpen && (
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Assign HR Manager Role"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={BACKDROP_TRANSITION}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-black/65 p-4 backdrop-blur-xs"
           >
             <motion.div
               initial={MODAL_INITIAL}
@@ -1531,11 +1545,14 @@ export function LeadershipDashboard() {
       <AnimatePresence>
         {revokeHrTarget && (
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Revoke HR Manager Role"
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={BACKDROP_TRANSITION}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/65 p-4 backdrop-blur-xs"
+            className="fixed inset-0 z-50 flex items-center justify-center overscroll-contain bg-black/65 p-4 backdrop-blur-xs"
           >
             <motion.div
               initial={MODAL_INITIAL}
@@ -1576,25 +1593,27 @@ export function LeadershipDashboard() {
       </AnimatePresence>
 
       {/* Right-Side Slide Employee Profile Drawer */}
-      <EmployeeProfileModal
-        employee={selectedProfileEmployee}
-        liveStatus={
-          selectedProfileEmployee
-            ? deriveLiveStatus(
-                selectedProfileEmployee.id,
-                selectedProfileEmployee.employmentStatus,
-              )
-            : 'available'
-        }
-        designations={designations}
-        departments={departments}
-        canEditDesignation={true}
-        onClose={() => setSelectedProfileEmployee(null)}
-        onDesignationUpdated={handleDesignationUpdated}
-        onDepartmentUpdated={handleDepartmentUpdated}
-        onRoleUpdated={handleRoleUpdated}
-        onLiveStatusChange={handleLiveStatusChange}
-      />
+      {mountProfile && (
+        <EmployeeProfileModal
+          employee={selectedProfileEmployee}
+          liveStatus={
+            selectedProfileEmployee
+              ? deriveLiveStatus(
+                  selectedProfileEmployee.id,
+                  selectedProfileEmployee.employmentStatus,
+                )
+              : 'available'
+          }
+          designations={designations}
+          departments={departments}
+          canEditDesignation={true}
+          onClose={() => setSelectedProfileEmployee(null)}
+          onDesignationUpdated={handleDesignationUpdated}
+          onDepartmentUpdated={handleDepartmentUpdated}
+          onRoleUpdated={handleRoleUpdated}
+          onLiveStatusChange={handleLiveStatusChange}
+        />
+      )}
     </motion.div>
   );
 }

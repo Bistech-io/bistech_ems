@@ -74,6 +74,8 @@ interface AuthContextValue {
   isLoading: boolean;
   activeRole: RoleName | null;
   setSession: (authMe: AuthMeData | null) => void;
+  /** Loads the session in the browser when the server could not provide it. */
+  requestHydration: () => void;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -96,6 +98,11 @@ function isPublicAuthPath(pathname: string | null): boolean {
 interface AuthProviderProps {
   children: ReactNode;
   initialSession?: AuthMeData | null;
+  /**
+   * Skip the browser `/auth/me` call until `requestHydration` runs. Used by the root provider,
+   * because authenticated pages normally receive their session from the server.
+   */
+  deferHydration?: boolean;
   /** Optional static role fixture used by unit tests only */
   defaultRole?: RoleName;
 }
@@ -107,6 +114,7 @@ interface AuthProviderProps {
 export function AuthProvider({
   children,
   initialSession = null,
+  deferHydration = false,
   defaultRole,
 }: AuthProviderProps) {
   const router = useRouter();
@@ -116,6 +124,9 @@ export function AuthProvider({
   const [hydrated, setHydrated] = useState<boolean>(
     Boolean(initialSession) || Boolean(defaultRole),
   );
+
+  const [shouldHydrate, setShouldHydrate] = useState(!deferHydration);
+  const requestHydration = useCallback(() => setShouldHydrate(true), []);
 
   const setSession = useCallback((nextSession: AuthMeData | null) => {
     setSessionState(nextSession);
@@ -135,7 +146,7 @@ export function AuthProvider({
 
   // Hydrate client session from /api/v1/auth/me if not provided by SSR
   useEffect(() => {
-    if (session || hydrated || onPublicAuthRoute) {
+    if (!shouldHydrate || session || hydrated || onPublicAuthRoute) {
       return;
     }
 
@@ -162,7 +173,7 @@ export function AuthProvider({
     return () => {
       cancelled = true;
     };
-  }, [session, hydrated, onPublicAuthRoute]);
+  }, [shouldHydrate, session, hydrated, onPublicAuthRoute]);
 
   useEffect(() => {
     setOnUnauthenticated(() => {
@@ -206,11 +217,21 @@ export function AuthProvider({
       isLoading,
       activeRole: resolvePrimaryRole(session?.roles) ?? defaultRole ?? null,
       setSession,
+      requestHydration,
     }),
-    [user, session, isLoading, defaultRole, setSession],
+    [user, session, isLoading, defaultRole, setSession, requestHydration],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
+}
+
+/** Rendered when the server had no session to pass down, so the browser loads it instead. */
+export function SessionHydrationFallback() {
+  const { requestHydration } = useAuth();
+  useEffect(() => {
+    requestHydration();
+  }, [requestHydration]);
+  return null;
 }
 
 export function useOptionalAuth(): AuthContextValue | null {

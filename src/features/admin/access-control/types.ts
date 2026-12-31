@@ -229,6 +229,20 @@ export const PERMISSION_CATALOG: PermissionCatalogItem[] = [
     defaultScope: 'department',
   },
   {
+    key: 'task.board.org',
+    label: 'Organization Task Board',
+    description: 'View the organization task board',
+    category: 'Tasks & Teams',
+    defaultScope: 'org',
+  },
+  {
+    key: 'project.create',
+    label: 'Create Projects',
+    description: 'Create projects in allowed departments',
+    category: 'Tasks & Teams',
+    defaultScope: 'department',
+  },
+  {
     key: 'task.work',
     label: 'Work on Tasks',
     description: 'Work on, submit, and transition assigned tasks',

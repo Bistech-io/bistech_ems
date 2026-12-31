@@ -4,6 +4,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { BoardDashboard } from '@/features/board/components/board-dashboard';
 import * as boardApi from '@/features/board/api';
 import * as authProvider from '@/providers/auth-provider';
+// The page loads these on demand. Loading them here keeps the tests independent of machine speed.
+import '@/features/board/components/board-post-detail-modal';
+import '@/features/board/components/create-board-post-modal';
 
 vi.mock('@/features/board/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/features/board/api')>();
@@ -15,6 +18,11 @@ vi.mock('@/features/board/api', async (importOriginal) => {
     createBoardComment: vi.fn(),
   };
 });
+
+vi.mock('@/features/food-menu/api', () => ({
+  // An older server has no food menus yet; the board must work without them
+  fetchFoodMenus: vi.fn(() => Promise.reject(new Error('Not found'))),
+}));
 
 vi.mock('@/providers/auth-provider', () => ({
   useAuth: vi.fn(),
@@ -102,6 +110,37 @@ describe('BoardDashboard', () => {
     expect(screen.getByText('Will remote teammates get a Meet link?')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Stick an Opinion/i })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Pin a Notice/i })).not.toBeInTheDocument();
+  });
+
+  it('uses comments that arrive with the posts instead of requesting them per post', async () => {
+    vi.mocked(boardApi.fetchBoardPosts).mockResolvedValue(
+      MOCK_POSTS.map((post) => ({
+        ...post,
+        comments:
+          post.id === 'post-notice-1'
+            ? [
+                {
+                  id: 'c-9',
+                  feedbackId: 'post-notice-1',
+                  body: 'Embedded comment',
+                  author: { id: 'u-emp', displayName: 'Saad Ferozee', email: 'saad@bistech.io' },
+                  createdAt: '2026-11-25T08:30:00Z',
+                  updatedAt: '2026-11-25T08:30:00Z',
+                },
+              ]
+            : [],
+      })),
+    );
+    vi.mocked(authProvider.useAuth).mockReturnValue({
+      user: { userId: 'u-emp', roles: ['employee'], permissions: { 'feedback.read': 'own' } },
+      activeRole: 'employee',
+    } as unknown as ReturnType<typeof authProvider.useAuth>);
+
+    render(<BoardDashboard />);
+
+    expect(await screen.findByText('Embedded comment')).toBeInTheDocument();
+    expect(boardApi.fetchBoardPosts).toHaveBeenCalledWith({ limit: 50, commentsLimit: 20 });
+    expect(boardApi.fetchBoardComments).not.toHaveBeenCalled();
   });
 
   it('allows Department Head / HR / Super Admin to pin a new Notice and stick comments', async () => {

@@ -8,6 +8,7 @@ import { LogOut, Moon, Sun } from 'lucide-react';
 import { LogoutConfirmModal } from '@/components/layout/logout-confirm-modal';
 import { fetchMyProfile } from '@/features/account/api';
 import { useSignOut } from '@/features/auth/hooks';
+import { NotificationBellMenu } from '@/features/notifications/components/notification-bell-menu';
 import { getRoleLabel } from '@/lib/auth/permissions';
 import { useAuth } from '@/providers/auth-provider';
 import { useTheme } from '@/providers/theme-provider';
@@ -109,8 +110,10 @@ export function MobileAppHeader() {
             )}
           </Link>
 
-          {/* Right: Theme + Sign Out icons on both mobile & desktop */}
+          {/* Right: Notifications + Theme + Sign Out icons on both mobile & desktop */}
           <div className="relative z-10 flex shrink-0 items-center gap-1 md:gap-1.5">
+            <NotificationBellMenu />
+
             <motion.button
               type="button"
               whileTap={{ scale: 0.88 }}

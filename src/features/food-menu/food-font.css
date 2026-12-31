@@ -1,0 +1,12 @@
+/* Bengali font of the food menu. Browsers fetch it only when a menu text is on the page. */
+@font-face {
+  font-family: 'Anek Bangla';
+  src: url('./art/AnekBangla.woff2') format('woff2');
+  font-weight: 400 800;
+  font-display: swap;
+  unicode-range: U+0951-0952, U+0964-0965, U+0980-09FE, U+200C-200D, U+20B9, U+25CC;
+}
+
+.food-font {
+  font-family: 'Anek Bangla', 'Noto Sans Bengali', 'Nirmala UI', sans-serif;
+}

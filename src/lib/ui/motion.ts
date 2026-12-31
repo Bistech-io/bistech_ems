@@ -43,6 +43,5 @@ export const DRAWER_RIGHT_INITIAL = { x: '100%', opacity: 0.88 } as const;
 export const DRAWER_RIGHT_ANIMATE = { x: 0, opacity: 1 } as const;
 export const DRAWER_RIGHT_EXIT = { x: '100%', opacity: 0.88 } as const;
 
-export const DRAWER_LEFT_INITIAL = { x: '-100%', opacity: 0.9 } as const;
 export const DRAWER_LEFT_ANIMATE = { x: 0, opacity: 1 } as const;
 export const DRAWER_LEFT_EXIT = { x: '-100%', opacity: 0.9 } as const;

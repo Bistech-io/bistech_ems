@@ -146,11 +146,23 @@ export function EmployeeAttendanceDashboard() {
 
   // Slide-over employee monthly calendar state (2/3 screen wide drawer)
   const [selectedEmployee, setSelectedEmployee] = useState<EmployeeItem | null>(null);
+  const lastDeepLinkedEmployeeRef = useRef<string | null>(null);
   const drawerAsideRef = useRef<HTMLElement | null>(null);
   const [drawerWidthPx, setDrawerWidthPx] = useState<number>(960);
   useRegisterRightDrawer(Boolean(selectedEmployee), drawerWidthPx);
   const handleCloseEmployeeDrawer = useCallback(() => {
     setSelectedEmployee(null);
+    lastDeepLinkedEmployeeRef.current = null;
+    if (
+      typeof window !== 'undefined' &&
+      (window.location.search.includes('employeeId=') ||
+        window.location.search.includes('workDate='))
+    ) {
+      const url = new URL(window.location.href);
+      url.searchParams.delete('employeeId');
+      url.searchParams.delete('workDate');
+      window.history.replaceState(null, '', url.pathname + url.search);
+    }
   }, []);
   const { x: drawerDragX, ...drawerSwipeHandlers } = useSwipeRightToClose(
     Boolean(selectedEmployee),
@@ -183,6 +195,26 @@ export function EmployeeAttendanceDashboard() {
   const [drawerMonthRecords, setDrawerMonthRecords] = useState<OrgAttendanceListItem[]>([]);
   const [drawerFirstCheckInDate, setDrawerFirstCheckInDate] = useState<string | null>(null);
   const [isLoadingDrawer, setIsLoadingDrawer] = useState(false);
+
+  const openEmployeeCalendarById = useCallback(
+    (empList: EmployeeItem[], employeeId: string, workDate?: string | null) => {
+      const target = empList.find((item) => item.id === employeeId);
+      if (!target) return false;
+      setSelectedEmployee(target);
+      if (workDate && /^\d{4}-\d{2}-\d{2}$/.test(workDate)) {
+        const [yStr, mStr] = workDate.split('-');
+        const y = Number(yStr);
+        const m = Number(mStr);
+        if (!Number.isNaN(y) && !Number.isNaN(m) && m >= 1 && m <= 12) {
+          setDrawerYear(y);
+          setDrawerMonth(m - 1);
+          setDrawerSelectedDate(workDate);
+        }
+      }
+      return true;
+    },
+    [],
+  );
 
   useEffect(() => {
     let cancelled = false;
@@ -234,7 +266,7 @@ export function EmployeeAttendanceDashboard() {
       fetchOrgAttendanceRange({ from, to, limit: 100 }).catch(
         () => [] as OrgAttendanceListItem[],
       ),
-      fetchOrgFirstCheckInDates(to).catch(() => ({}) as Record<string, string>),
+      fetchOrgFirstCheckInDates().catch(() => ({}) as Record<string, string>),
     ])
       .then(([empList, deptList, attList, firstDates]) => {
         if (cancelled) return;
@@ -242,6 +274,17 @@ export function EmployeeAttendanceDashboard() {
         setDepartments(deptList);
         setFiveDayRecords(attList);
         setOrgFirstCheckInDates(firstDates);
+        if (typeof window !== 'undefined') {
+          const params = new URLSearchParams(window.location.search);
+          const deepEmployeeId = params.get('employeeId');
+          const deepWorkDate = params.get('workDate');
+          const deepKey = `${deepEmployeeId ?? ''}:${deepWorkDate ?? ''}`;
+          if (deepEmployeeId && lastDeepLinkedEmployeeRef.current !== deepKey) {
+            if (openEmployeeCalendarById(empList, deepEmployeeId, deepWorkDate)) {
+              lastDeepLinkedEmployeeRef.current = deepKey;
+            }
+          }
+        }
       })
       .finally(() => {
         if (!cancelled) setIsLoading(false);
@@ -250,7 +293,7 @@ export function EmployeeAttendanceDashboard() {
     return () => {
       cancelled = true;
     };
-  }, [today]);
+  }, [today, openEmployeeCalendarById]);
 
   // Fetch selected employee's monthly attendance records & earliest check-in date together
   useEffect(() => {
@@ -268,7 +311,7 @@ export function EmployeeAttendanceDashboard() {
         to: bounds.to,
         limit: 100,
       }).catch(() => [] as OrgAttendanceListItem[]),
-      fetchEmployeeFirstCheckInDate(selectedEmployee.id, todayKey).catch(() => null),
+      fetchEmployeeFirstCheckInDate(selectedEmployee.id).catch(() => null),
     ])
       .then(([list, earliestDate]) => {
         if (!cancelled) {
@@ -290,11 +333,11 @@ export function EmployeeAttendanceDashboard() {
   useEffect(() => {
     if (!selectedEmployee) return;
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setSelectedEmployee(null);
+      if (e.key === 'Escape') handleCloseEmployeeDrawer();
     };
     window.addEventListener('keydown', handleKey);
     return () => window.removeEventListener('keydown', handleKey);
-  }, [selectedEmployee]);
+  }, [selectedEmployee, handleCloseEmployeeDrawer]);
 
   // Lookup map: `${employeeId}:${workDate}` -> OrgAttendanceListItem
   const fiveDayLookup = useMemo(() => {
@@ -649,7 +692,7 @@ export function EmployeeAttendanceDashboard() {
               animate={{ opacity: 1 }}
               exit={{ opacity: 0 }}
               transition={BACKDROP_TRANSITION}
-              onClick={() => setSelectedEmployee(null)}
+              onClick={handleCloseEmployeeDrawer}
               className="fixed inset-0 bg-black/55 backdrop-blur-sm"
             />
 
@@ -696,7 +739,7 @@ export function EmployeeAttendanceDashboard() {
 
                 <button
                   type="button"
-                  onClick={() => setSelectedEmployee(null)}
+                  onClick={handleCloseEmployeeDrawer}
                   aria-label="Close attendance drawer"
                   className="shrink-0 rounded-xl p-2 text-[#A3B3AC] hover:bg-[#1A2420] hover:text-[#F0F5F2]"
                 >

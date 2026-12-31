@@ -12,17 +12,17 @@ const lexend = localFont({
   display: 'swap',
   src: [
     {
-      path: '../../public/fonts/Lexend/static/Lexend-Light.ttf',
+      path: './fonts/Lexend-Light.woff2',
       weight: '300',
       style: 'normal',
     },
     {
-      path: '../../public/fonts/Lexend/static/Lexend-Regular.ttf',
+      path: './fonts/Lexend-Regular.woff2',
       weight: '400',
       style: 'normal',
     },
     {
-      path: '../../public/fonts/Lexend/static/Lexend-SemiBold.ttf',
+      path: './fonts/Lexend-SemiBold.woff2',
       weight: '600',
       style: 'normal',
     },
@@ -59,7 +59,8 @@ export const metadata: Metadata = {
   },
 };
 
-const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem('bistech_ems_theme');if(t==='light'){var r=document.documentElement;r.classList.remove('dark');r.classList.add('light');r.dataset.theme='light';r.style.colorScheme='light';var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#F5F2EB');}}catch(e){}})();`;
+/** Runs before the first paint: applies the saved theme and keeps room for the dock's menu button. */
+const THEME_INIT_SCRIPT = `(function(){try{if(localStorage.getItem('bistech_ems_dock_menu')==='1')document.documentElement.dataset.dockMenu='1';var t=localStorage.getItem('bistech_ems_theme');if(t==='light'){var r=document.documentElement;r.classList.remove('dark');r.classList.add('light');r.dataset.theme='light';r.style.colorScheme='light';var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content','#F5F2EB');}}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -79,7 +80,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <MockProvider>
             <QueryProvider>
               <MotionProvider>
-                <AuthProvider>{children}</AuthProvider>
+                <AuthProvider deferHydration>{children}</AuthProvider>
               </MotionProvider>
             </QueryProvider>
           </MockProvider>

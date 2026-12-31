@@ -6,6 +6,7 @@ export type BoardCategory =
   | 'tasks'
   | 'system'
   | 'workplace'
+  | 'food'
   | 'other';
 
 export type BoardStatus = 'open' | 'in_review' | 'resolved' | 'closed';
@@ -33,6 +34,8 @@ export interface BoardPostItem {
   handledAt: string | null;
   createdAt: string;
   updatedAt: string;
+  /** First comments, oldest first, when requested with `commentsLimit`. */
+  comments?: BoardCommentItem[];
 }
 
 export interface BoardCommentItem {
@@ -103,6 +106,7 @@ export function formatNoticeTimeRemaining(iso: string, nowMs = Date.now()): stri
 export const BOARD_CATEGORY_LABELS: Record<BoardCategory, string> = {
   general: 'General',
   workplace: 'Workplace',
+  food: 'Food',
   tasks: 'Tasks',
   attendance: 'Attendance',
   system: 'System',

@@ -6,6 +6,7 @@ import {
   type UpdateMyProfilePayload,
 } from '@/features/account/api';
 import { apiRequest } from '@/lib/api/client';
+import { LIST_STALE_MS, REFERENCE_STALE_MS } from '@/lib/api/stale-times';
 import type {
   CreateEmployeePayload,
   DepartmentOption,
@@ -107,6 +108,7 @@ export async function fetchEmployees(params?: {
   const qs = searchParams.toString();
   const res = await apiRequest(`/employees${qs ? `?${qs}` : ''}`, {
     method: 'GET',
+    staleTimeMs: LIST_STALE_MS,
     schema: employeesListResponseSchema,
   });
   return res.data;
@@ -115,6 +117,7 @@ export async function fetchEmployees(params?: {
 export async function fetchDepartments(): Promise<DepartmentOption[]> {
   const res = await apiRequest('/departments', {
     method: 'GET',
+    staleTimeMs: REFERENCE_STALE_MS,
     schema: departmentsResponseSchema,
   });
   return res.data;
@@ -123,6 +126,7 @@ export async function fetchDepartments(): Promise<DepartmentOption[]> {
 export async function fetchDesignations(): Promise<DesignationOption[]> {
   const res = await apiRequest('/designations', {
     method: 'GET',
+    staleTimeMs: REFERENCE_STALE_MS,
     schema: designationsResponseSchema,
   });
   return res.data;

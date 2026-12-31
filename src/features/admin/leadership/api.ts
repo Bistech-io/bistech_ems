@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { successEnvelopeSchema } from '@ems/contracts';
 import { apiRequest } from '@/lib/api/client';
+import { LIST_STALE_MS, REFERENCE_STALE_MS } from '@/lib/api/stale-times';
 
 export const orgUserItemSchema = z.object({
   id: z.string(),
@@ -102,6 +103,7 @@ export async function fetchOrgUsers(params?: {
   const qs = searchParams.toString();
   const res = await apiRequest(`/users${qs ? `?${qs}` : ''}`, {
     method: 'GET',
+    staleTimeMs: LIST_STALE_MS,
     schema: usersListResponseSchema,
   });
   return res.data;
@@ -110,6 +112,7 @@ export async function fetchOrgUsers(params?: {
 export async function fetchOrgRoles(): Promise<OrgRoleItem[]> {
   const res = await apiRequest('/roles', {
     method: 'GET',
+    staleTimeMs: REFERENCE_STALE_MS,
     schema: rolesListResponseSchema,
   });
   return res.data;
@@ -131,6 +134,7 @@ export async function putUserRoles(
 export async function fetchLeadershipDepartments(): Promise<LeadershipDepartmentItem[]> {
   const res = await apiRequest('/departments', {
     method: 'GET',
+    staleTimeMs: REFERENCE_STALE_MS,
     schema: departmentsListResponseSchema,
   });
   return res.data;

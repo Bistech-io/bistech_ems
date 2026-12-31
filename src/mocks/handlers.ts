@@ -50,12 +50,181 @@ function setMockSessionCookie(active: boolean) {
   }
 }
 
+interface MockNotificationRow {
+  id: string;
+  type: string;
+  title: string;
+  body: string | null;
+  payload: Record<string, unknown>;
+  readAt: string | null;
+  createdAt: string;
+}
+
+const INITIAL_MOCK_NOTIFICATIONS: MockNotificationRow[] = [
+  {
+    id: 'notif-mock-1',
+    type: 'task.assigned',
+    title: 'New task assigned: Q4 Release Checklist',
+    body: 'Priority: high',
+    payload: {
+      taskId: 'task-mock-1',
+      href: '/tasks?taskId=task-mock-1',
+    },
+    readAt: null,
+    createdAt: '2026-12-10T09:30:00.000Z',
+  },
+  {
+    id: 'notif-mock-2',
+    type: 'team.member.added',
+    title: 'Added to team: Core Platform Squad',
+    body: 'Department: Engineering',
+    payload: {
+      teamId: 'team-mock-1',
+      href: '/team',
+    },
+    readAt: '2026-12-10T08:00:00.000Z',
+    createdAt: '2026-12-10T07:55:00.000Z',
+  },
+];
+
+let mockNotifications: MockNotificationRow[] = INITIAL_MOCK_NOTIFICATIONS.map((item) => ({
+  ...item,
+  payload: { ...item.payload },
+}));
+
+interface MockNotificationPreferences {
+  mutedCategories: string[];
+  emailEnabled: boolean;
+  digestMode: 'immediate' | 'daily' | 'off';
+  availableCategories: string[];
+}
+
+const DEFAULT_MOCK_NOTIFICATION_PREFERENCES: MockNotificationPreferences = {
+  mutedCategories: [],
+  emailEnabled: true,
+  digestMode: 'immediate',
+  availableCategories: ['tasks', 'subtasks', 'teams', 'board', 'attendance', 'organization'],
+};
+
+let mockNotificationPreferences: MockNotificationPreferences = {
+  ...DEFAULT_MOCK_NOTIFICATION_PREFERENCES,
+  mutedCategories: [],
+  availableCategories: [...DEFAULT_MOCK_NOTIFICATION_PREFERENCES.availableCategories],
+};
+
+interface MockRemoteDesk {
+  employeeId: string;
+  displayName: string;
+  designation: string;
+  fullName: string;
+  orgUnitId: string | null;
+  status: 'active' | 'brb' | 'in_call' | 'prayer' | 'lunch' | 'meeting' | 'dnd';
+  statusUpdatedAt: string;
+  brbUntil: string | null;
+  talkText: string | null;
+  talkUntil: string | null;
+  note: string | null;
+  noteExpiresAt: string | null;
+  reservedAt: string;
+  avatar: {
+    genderSet: 'male' | 'female';
+    hairStyle: 'small' | 'medium' | 'big' | 'female_long' | 'female_bun';
+    hairColor: 'black' | 'dark_brown' | 'brown' | 'grey';
+    headCovering: 'none' | 'tupi' | 'cap' | 'hijab' | 'orna';
+    dressStyle: 'shirt' | 'tshirt' | 'panjabi' | 'kameez' | 'kurti' | 'abaya';
+    dressColor: 'white' | 'sky' | 'navy' | 'maroon' | 'green' | 'mustard' | 'grey' | 'black';
+    deskItems: Array<
+      | 'plant'
+      | 'coffee_mug'
+      | 'table_lamp'
+      | 'pen_pot'
+      | 'clock'
+      | 'calendar'
+      | 'notebook_stack'
+      | 'water_bottle'
+      | 'rubiks_cube'
+      | 'toy_car'
+    >;
+  };
+}
+
+let mockWorkspaceVersion = 1;
+let mockWorkspaceDesks: MockRemoteDesk[] = [];
+let mockWorkspaceAvatar: MockRemoteDesk['avatar'] = {
+  genderSet: 'male',
+  hairStyle: 'medium',
+  hairColor: 'black',
+  headCovering: 'none',
+  dressStyle: 'shirt',
+  dressColor: 'navy',
+  deskItems: [],
+};
+
+function buildMockWorkspaceSnapshot() {
+  return {
+    version: mockWorkspaceVersion,
+    serverNow: new Date().toISOString(),
+    shift: { start: '10:00', end: '18:30', timezone: 'Asia/Dhaka' },
+    zones:
+      mockWorkspaceDesks.length > 0
+        ? [
+            { id: 'dept-eng', name: 'Engineering', parentId: null, sortOrder: 0 },
+            { id: 'team-be', name: 'Backend', parentId: 'dept-eng', sortOrder: 0 },
+          ]
+        : [],
+    desks: mockWorkspaceDesks,
+  };
+}
+
+function matchesMockNotificationCategory(type: string, category: string): boolean {
+  switch (category) {
+    case 'tasks':
+      return type.startsWith('task.') && !type.startsWith('task.sub_task');
+    case 'subtasks':
+      return type.startsWith('task.sub_task');
+    case 'teams':
+      return type.startsWith('team.');
+    case 'board':
+      return type.startsWith('board.') || type.startsWith('feedback.');
+    case 'attendance':
+      return type.startsWith('attendance.');
+    case 'organization':
+      return type.startsWith('organization.');
+    case 'governance':
+      return type.startsWith('rbac.') || type.startsWith('department.') || type.startsWith('employee.');
+    case 'security':
+      return type.startsWith('auth.') || type === 'user.account_status_changed';
+    default:
+      return true;
+  }
+}
+
 export function resetMockSessionState() {
   state.authenticated = false;
   state.sessionData = null;
   state.csrfToken = 'mock-csrf-initial';
   state.shouldExpireNextMe = false;
   state.shouldFailRefresh = false;
+  mockNotifications = INITIAL_MOCK_NOTIFICATIONS.map((item) => ({
+    ...item,
+    payload: { ...item.payload },
+  }));
+  mockNotificationPreferences = {
+    ...DEFAULT_MOCK_NOTIFICATION_PREFERENCES,
+    mutedCategories: [],
+    availableCategories: [...DEFAULT_MOCK_NOTIFICATION_PREFERENCES.availableCategories],
+  };
+  mockWorkspaceVersion = 1;
+  mockWorkspaceDesks = [];
+  mockWorkspaceAvatar = {
+    genderSet: 'male',
+    hairStyle: 'medium',
+    hairColor: 'black',
+    headCovering: 'none',
+    dressStyle: 'shirt',
+    dressColor: 'navy',
+    deskItems: [],
+  };
   setMockSessionCookie(false);
 }
 
@@ -368,6 +537,327 @@ export const authHandlers = [
         weekendDays: [5, 6],
         name: 'BisTech',
         slug: 'bistech',
+      },
+      meta: null,
+    });
+  }),
+
+  http.get('/api/v1/notifications/unread-count', ({ request }) => {
+    const url = new URL(request.url);
+    const versionParam = url.searchParams.get('workspaceVersion');
+    const unreadCount = mockNotifications.filter((n) => !n.readAt).length;
+    const data: Record<string, unknown> = { unreadCount };
+    if (versionParam !== null && Number(versionParam) !== mockWorkspaceVersion) {
+      data.workspace = buildMockWorkspaceSnapshot();
+    }
+    return HttpResponse.json({
+      success: true,
+      message: 'Unread notification count retrieved',
+      data,
+      meta: null,
+    });
+  }),
+
+  http.get('/api/v1/notifications', ({ request }) => {
+    const url = new URL(request.url);
+    const unreadOnly = url.searchParams.get('unreadOnly') === 'true';
+    const type = url.searchParams.get('type');
+    const category = url.searchParams.get('category');
+    const page = Math.max(1, Number(url.searchParams.get('page') ?? 1) || 1);
+    const limit = Math.min(50, Math.max(1, Number(url.searchParams.get('limit') ?? 20) || 20));
+
+    const filtered = mockNotifications.filter((item) => {
+      if (unreadOnly && item.readAt) return false;
+      if (type && item.type !== type) return false;
+      if (category && !matchesMockNotificationCategory(item.type, category)) return false;
+      return true;
+    });
+
+    const total = filtered.length;
+    const unreadCount = mockNotifications.filter((n) => !n.readAt).length;
+    const items = filtered.slice((page - 1) * limit, page * limit);
+
+    return HttpResponse.json({
+      success: true,
+      message: 'Notifications retrieved',
+      data: items,
+      meta: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
+        unreadCount,
+      },
+    });
+  }),
+
+  http.patch('/api/v1/notifications/:id/read', ({ params }) => {
+    const id = String(params.id);
+    const target = mockNotifications.find((item) => item.id === id);
+    if (!target) {
+      return HttpResponse.json(buildErrorEnvelope('NOT_FOUND', 'Notification not found'), {
+        status: ERROR_CODE_HTTP_STATUS.NOT_FOUND,
+      });
+    }
+    const readAt = target.readAt ?? new Date().toISOString();
+    target.readAt = readAt;
+    return HttpResponse.json({
+      success: true,
+      message: 'Notification marked as read',
+      data: { id: target.id, readAt },
+      meta: null,
+    });
+  }),
+
+  http.post('/api/v1/notifications/read-all', () => {
+    const nowIso = new Date().toISOString();
+    let updatedCount = 0;
+    for (const item of mockNotifications) {
+      if (!item.readAt) {
+        item.readAt = nowIso;
+        updatedCount += 1;
+      }
+    }
+    return HttpResponse.json({
+      success: true,
+      message: 'All notifications marked as read',
+      data: { updatedCount },
+      meta: null,
+    });
+  }),
+
+  http.get('/api/v1/notifications/preferences', () => {
+    return HttpResponse.json({
+      success: true,
+      message: 'Notification preferences retrieved',
+      data: mockNotificationPreferences,
+      meta: null,
+    });
+  }),
+
+  http.patch('/api/v1/notifications/preferences', async ({ request }) => {
+    const body = (await request.json().catch(() => ({}))) as Partial<MockNotificationPreferences>;
+    mockNotificationPreferences = {
+      ...mockNotificationPreferences,
+      ...(Array.isArray(body.mutedCategories) ? { mutedCategories: body.mutedCategories } : {}),
+      ...(typeof body.emailEnabled === 'boolean' ? { emailEnabled: body.emailEnabled } : {}),
+      ...(body.digestMode ? { digestMode: body.digestMode } : {}),
+    };
+    return HttpResponse.json({
+      success: true,
+      message: 'Notification preferences updated',
+      data: mockNotificationPreferences,
+      meta: null,
+    });
+  }),
+
+  http.get('/api/v1/remote-workspace/board', () => {
+    return HttpResponse.json({
+      success: true,
+      message: 'Remote workspace board retrieved',
+      data: buildMockWorkspaceSnapshot(),
+      meta: null,
+    });
+  }),
+
+  http.post('/api/v1/remote-workspace/desk', () => {
+    const employeeId = state.sessionData?.employeeId ?? '550e8400-e29b-41d4-a716-446655440099';
+    const existing = mockWorkspaceDesks.find((d) => d.employeeId === employeeId);
+    if (existing) {
+      return HttpResponse.json({
+        success: true,
+        message: 'Remote desk reserved',
+        data: { desk: existing, version: mockWorkspaceVersion },
+        meta: null,
+      });
+    }
+    const nowIso = new Date().toISOString();
+    const created: MockRemoteDesk = {
+      employeeId,
+      displayName: state.sessionData?.user.name ?? 'Mehedi Alam',
+      designation: 'Software Engineer',
+      fullName: state.sessionData?.user.name ?? 'Mehedi Alam',
+      orgUnitId: 'team-be',
+      status: 'active',
+      statusUpdatedAt: nowIso,
+      brbUntil: null,
+      talkText: null,
+      talkUntil: null,
+      note: null,
+      noteExpiresAt: null,
+      reservedAt: nowIso,
+      avatar: { ...mockWorkspaceAvatar },
+    };
+    mockWorkspaceDesks = [...mockWorkspaceDesks, created];
+    mockWorkspaceVersion += 1;
+    return HttpResponse.json({
+      success: true,
+      message: 'Remote desk reserved',
+      data: { desk: created, version: mockWorkspaceVersion },
+      meta: null,
+    });
+  }),
+
+  http.delete('/api/v1/remote-workspace/desk', () => {
+    const employeeId = state.sessionData?.employeeId ?? '550e8400-e29b-41d4-a716-446655440099';
+    const before = mockWorkspaceDesks.length;
+    mockWorkspaceDesks = mockWorkspaceDesks.filter((d) => d.employeeId !== employeeId);
+    if (mockWorkspaceDesks.length !== before) {
+      mockWorkspaceVersion += 1;
+    }
+    return HttpResponse.json({
+      success: true,
+      message: 'Remote desk released',
+      data: { desk: null, version: mockWorkspaceVersion },
+      meta: null,
+    });
+  }),
+
+  http.patch('/api/v1/remote-workspace/status', async ({ request }) => {
+    const employeeId = state.sessionData?.employeeId ?? '550e8400-e29b-41d4-a716-446655440099';
+    const body = (await request.json().catch(() => ({}))) as {
+      status?: MockRemoteDesk['status'];
+      brbMinutes?: number;
+    };
+    const now = Date.now();
+    const nowIso = new Date(now).toISOString();
+    const desk = mockWorkspaceDesks.find((d) => d.employeeId === employeeId);
+    if (!desk || !body.status) {
+      return HttpResponse.json(
+        buildErrorEnvelope('DESK_NOT_RESERVED', 'Reserve a remote desk first'),
+        { status: 409 },
+      );
+    }
+    desk.status = body.status;
+    desk.statusUpdatedAt = nowIso;
+    desk.brbUntil =
+      body.status === 'brb' && body.brbMinutes
+        ? new Date(now + body.brbMinutes * 60_000).toISOString()
+        : null;
+    mockWorkspaceVersion += 1;
+    return HttpResponse.json({
+      success: true,
+      message: 'Remote desk status updated',
+      data: { desk: { ...desk }, version: mockWorkspaceVersion },
+      meta: null,
+    });
+  }),
+
+  http.put('/api/v1/remote-workspace/talk', async ({ request }) => {
+    const employeeId = state.sessionData?.employeeId ?? '550e8400-e29b-41d4-a716-446655440099';
+    const body = (await request.json().catch(() => ({}))) as { text?: string; minutes?: number };
+    const desk = mockWorkspaceDesks.find((d) => d.employeeId === employeeId);
+    if (!desk || !body.text || !body.minutes) {
+      return HttpResponse.json(
+        buildErrorEnvelope('DESK_NOT_RESERVED', 'Reserve a remote desk first'),
+        { status: 409 },
+      );
+    }
+    desk.talkText = body.text.replace(/[\r\n]+/g, ' ').trim();
+    desk.talkUntil = new Date(Date.now() + body.minutes * 60_000).toISOString();
+    mockWorkspaceVersion += 1;
+    return HttpResponse.json({
+      success: true,
+      message: 'Talk bubble updated',
+      data: { desk: { ...desk }, version: mockWorkspaceVersion },
+      meta: null,
+    });
+  }),
+
+  http.delete('/api/v1/remote-workspace/talk', () => {
+    const employeeId = state.sessionData?.employeeId ?? '550e8400-e29b-41d4-a716-446655440099';
+    const desk = mockWorkspaceDesks.find((d) => d.employeeId === employeeId);
+    if (!desk) {
+      return HttpResponse.json(
+        buildErrorEnvelope('DESK_NOT_RESERVED', 'Reserve a remote desk first'),
+        { status: 409 },
+      );
+    }
+    desk.talkText = null;
+    desk.talkUntil = null;
+    mockWorkspaceVersion += 1;
+    return HttpResponse.json({
+      success: true,
+      message: 'Talk bubble cleared',
+      data: { desk: { ...desk }, version: mockWorkspaceVersion },
+      meta: null,
+    });
+  }),
+
+  http.put('/api/v1/remote-workspace/note', async ({ request }) => {
+    const employeeId = state.sessionData?.employeeId ?? '550e8400-e29b-41d4-a716-446655440099';
+    const body = (await request.json().catch(() => ({}))) as {
+      text?: string;
+      expiresIn?: '1h' | '4h' | 'shift_end' | 'never';
+    };
+    const desk = mockWorkspaceDesks.find((d) => d.employeeId === employeeId);
+    if (!desk || !body.text) {
+      return HttpResponse.json(
+        buildErrorEnvelope('DESK_NOT_RESERVED', 'Reserve a remote desk first'),
+        { status: 409 },
+      );
+    }
+    desk.note = body.text.replace(/[\r\n]+/g, ' ').trim();
+    desk.noteExpiresAt =
+      body.expiresIn === 'never'
+        ? null
+        : new Date(Date.now() + (body.expiresIn === '4h' ? 4 : 1) * 3_600_000).toISOString();
+    mockWorkspaceVersion += 1;
+    return HttpResponse.json({
+      success: true,
+      message: 'Desk note saved',
+      data: { desk: { ...desk }, version: mockWorkspaceVersion },
+      meta: null,
+    });
+  }),
+
+  http.delete('/api/v1/remote-workspace/note', () => {
+    const employeeId = state.sessionData?.employeeId ?? '550e8400-e29b-41d4-a716-446655440099';
+    const desk = mockWorkspaceDesks.find((d) => d.employeeId === employeeId);
+    if (!desk) {
+      return HttpResponse.json(
+        buildErrorEnvelope('DESK_NOT_RESERVED', 'Reserve a remote desk first'),
+        { status: 409 },
+      );
+    }
+    desk.note = null;
+    desk.noteExpiresAt = null;
+    mockWorkspaceVersion += 1;
+    return HttpResponse.json({
+      success: true,
+      message: 'Desk note cleared',
+      data: { desk: { ...desk }, version: mockWorkspaceVersion },
+      meta: null,
+    });
+  }),
+
+  http.get('/api/v1/remote-workspace/avatar', () => {
+    return HttpResponse.json({
+      success: true,
+      message: 'Avatar preference retrieved',
+      data: mockWorkspaceAvatar,
+      meta: null,
+    });
+  }),
+
+  http.put('/api/v1/remote-workspace/avatar', async ({ request }) => {
+    const employeeId = state.sessionData?.employeeId ?? '550e8400-e29b-41d4-a716-446655440099';
+    const body = (await request.json().catch(() => null)) as MockRemoteDesk['avatar'] | null;
+    if (body) {
+      mockWorkspaceAvatar = { ...body };
+    }
+    const desk = mockWorkspaceDesks.find((d) => d.employeeId === employeeId) ?? null;
+    if (desk) {
+      desk.avatar = { ...mockWorkspaceAvatar };
+      mockWorkspaceVersion += 1;
+    }
+    return HttpResponse.json({
+      success: true,
+      message: 'Avatar preference saved',
+      data: {
+        avatar: mockWorkspaceAvatar,
+        desk: desk ? { ...desk } : null,
+        version: mockWorkspaceVersion,
       },
       meta: null,
     });

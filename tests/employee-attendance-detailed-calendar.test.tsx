@@ -161,4 +161,22 @@ describe('EmployeeAttendanceDashboard 2/3-Screen Detailed Calendar', () => {
     expect(within(dialog).getByText(/Check Out:/i)).toBeInTheDocument();
     expect(within(dialog).getByText(/Working Time:/i)).toBeInTheDocument();
   });
+
+  it('auto-opens the employee monthly calendar drawer when navigated with ?employeeId and ?workDate query params', async () => {
+    window.history.replaceState(
+      null,
+      '',
+      `/attendance/employees?employeeId=emp-1&workDate=${presentDay}`,
+    );
+
+    render(<EmployeeAttendanceDashboard />);
+
+    const dialog = await screen.findByRole('dialog', {
+      name: /Nadia Rahman monthly attendance/i,
+    });
+    expect(dialog).toBeInTheDocument();
+
+    fireEvent.click(within(dialog).getByRole('button', { name: /close attendance drawer/i }));
+    expect(window.location.search).toBe('');
+  });
 });

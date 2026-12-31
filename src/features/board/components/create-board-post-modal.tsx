@@ -167,7 +167,7 @@ export function CreateBoardPostModal({
         category,
         subject: trimmedSubject,
         body: trimmedBody,
-        ...(isNotice && resolvedExpiry.iso ? { pinExpiresAt: resolvedExpiry.iso } : {}),
+        ...(resolvedExpiry.iso ? { pinExpiresAt: resolvedExpiry.iso } : {}),
       });
       onPostCreated(created);
       resetAndClose();
@@ -200,7 +200,9 @@ export function CreateBoardPostModal({
           className="fixed inset-0 z-50 flex items-center justify-center p-4"
           role="dialog"
           aria-modal="true"
-          aria-label={isNotice ? 'Pin a notice to the board' : 'Stick an opinion on the board'}
+          aria-label={
+            isNotice ? 'Pin a notice to the board' : 'Stick an opinion on the board'
+          }
         >
           <motion.div
             initial={{ opacity: 0 }}
@@ -229,7 +231,11 @@ export function CreateBoardPostModal({
                       : 'border-[#F59E0B]/40 bg-[#F59E0B]/15 text-[#FBBF24]',
                   )}
                 >
-                  {isNotice ? <Pin className="h-5 w-5" /> : <StickyNote className="h-5 w-5" />}
+                  {isNotice ? (
+                    <Pin className="h-5 w-5" />
+                  ) : (
+                    <StickyNote className="h-5 w-5" />
+                  )}
                 </span>
                 <div>
                   <h2 className="font-heading text-lg font-bold text-[#F0F5F2]">

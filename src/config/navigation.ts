@@ -1,4 +1,4 @@
-import type { LucideIcon } from 'lucide-react';
+import type { ComponentType } from 'react';
 import {
   Building2,
   CalendarCheck,
@@ -19,12 +19,16 @@ import {
   type ScopeLevel,
   type UserAuthContext,
 } from '@/lib/auth/permissions';
+import { RemoteWorkIcon } from '@/components/ui/remote-work-icon';
+
+/** A Lucide icon, or one of our own drawn on the same grid. */
+export type NavIcon = ComponentType<{ className?: string; strokeWidth?: number }>;
 
 export interface NavSubItem {
   id: string;
   label: string;
   href: string;
-  icon: LucideIcon;
+  icon: NavIcon;
   permission?: PermissionKey;
   minScope?: ScopeLevel;
   allowedRoles?: RoleName[];
@@ -34,7 +38,7 @@ export interface NavItem {
   id: string;
   label: string;
   href: string;
-  icon: LucideIcon;
+  icon: NavIcon;
   badge?: string | number;
   hasDot?: boolean;
   permission?: PermissionKey;
@@ -74,6 +78,14 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
         permission: 'feedback.read',
         minScope: 'own',
       },
+      {
+        id: 'remote-workspace',
+        label: 'Remote Workspace',
+        href: '/remote-workspace',
+        icon: RemoteWorkIcon,
+        permission: 'dashboard.read',
+        minScope: 'own',
+      },
     ],
   },
   {
@@ -106,9 +118,11 @@ export const NAVIGATION_GROUPS: NavGroup[] = [
     items: [
       {
         id: 'tasks',
-        label: 'Tasks',
+        label: 'Task Board',
         href: '/tasks',
         icon: CheckSquare,
+        permission: 'task.board.org',
+        minScope: 'org',
       },
       {
         id: 'my-team',

@@ -11,6 +11,7 @@ import {
   MODAL_INITIAL,
   MODAL_TRANSITION,
 } from '@/lib/ui/motion';
+import { useBodyScrollLock } from '@/lib/ui/scroll-lock';
 
 interface LogoutConfirmModalProps {
   open: boolean;
@@ -34,6 +35,8 @@ export function LogoutConfirmModal({
     () => true,
     () => false,
   );
+
+  useBodyScrollLock(open);
 
   useEffect(() => {
     if (!open) return;
@@ -71,7 +74,7 @@ export function LogoutConfirmModal({
             onClick={() => {
               if (!isPending) onCancel();
             }}
-            className="fixed inset-0 bg-black/60 backdrop-blur-sm"
+            className="fixed inset-0 touch-none overscroll-none bg-black/60 backdrop-blur-sm"
           />
 
           {/* Modal panel */}
@@ -80,7 +83,7 @@ export function LogoutConfirmModal({
             animate={MODAL_ANIMATE}
             exit={MODAL_EXIT}
             transition={MODAL_TRANSITION}
-            className="relative z-10 w-full max-w-[360px] rounded-3xl border border-[#23302B] bg-[#131A17] p-6 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.75)]"
+            className="relative z-10 w-full max-w-[360px] overscroll-contain rounded-3xl border border-[#23302B] bg-[#131A17] p-6 shadow-[0_24px_60px_-14px_rgba(0,0,0,0.75)]"
           >
             <button
               type="button"

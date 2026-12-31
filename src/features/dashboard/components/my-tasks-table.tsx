@@ -2,13 +2,9 @@
 
 import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { Building2, Calendar, CheckSquare, Plus } from 'lucide-react';
-import { useMemo, useState } from 'react';
-import { CreateTaskModal } from '@/features/tasks/components/create-task-modal';
-import { TaskDetailDrawer } from '@/features/tasks/components/task-detail-drawer';
-import type { TaskCommentItem, TaskItem } from '@/features/tasks/types';
+import { Building2, Calendar, CheckSquare } from 'lucide-react';
+import { useState } from 'react';
 import { cn } from '@/lib/utils';
-import { useAuth } from '@/providers/auth-provider';
 import type { EmployeeTaskItem, TaskAssignmentStatus, TaskPriority } from '../types';
 
 interface MyTasksTableProps {
@@ -84,32 +80,9 @@ const PRIORITY_META: Record<
 };
 
 export function MyTasksTable({ tasks }: MyTasksTableProps) {
-  const { user, session, activeRole } = useAuth();
-  const currentUserName = session?.user.name ?? user?.name ?? 'Team Member';
-  const canManage = activeRole === 'super_admin' || activeRole === 'dept_head';
-
   const [filter, setFilter] = useState<FilterTab>('all');
-  const [addedTasks, setAddedTasks] = useState<EmployeeTaskItem[]>([]);
-  const [statusOverrides, setStatusOverrides] = useState<Record<string, TaskAssignmentStatus>>({});
-  const [taskUpdates, setTaskUpdates] = useState<Record<string, Partial<EmployeeTaskItem>>>({});
-  const [cancelledIds, setCancelledIds] = useState<Record<string, boolean>>({});
-  const [selectedTaskItem, setSelectedTaskItem] = useState<TaskItem | null>(null);
-  const [selectedTaskStatus, setSelectedTaskStatus] = useState<TaskAssignmentStatus>('todo');
-  const [commentsMap, setCommentsMap] = useState<Record<string, TaskCommentItem[]>>({});
-  const [createOpen, setCreateOpen] = useState(false);
 
-  const localTasks = useMemo(() => {
-    const combined = [...addedTasks, ...tasks];
-    return combined
-      .filter((t) => !cancelledIds[t.id])
-      .map((t) => ({
-        ...t,
-        ...(taskUpdates[t.id] ?? {}),
-        status: statusOverrides[t.id] ?? t.status,
-      }));
-  }, [addedTasks, tasks, cancelledIds, taskUpdates, statusOverrides]);
-
-  const filteredTasks = localTasks.filter((task) => {
+  const filteredTasks = tasks.filter((task) => {
     if (filter === 'open') return task.status !== 'done';
     if (filter === 'in_review') {
       return task.status === 'in_review' || task.status === 'changes_requested';
@@ -117,24 +90,6 @@ export function MyTasksTable({ tasks }: MyTasksTableProps) {
     if (filter === 'done') return task.status === 'done';
     return true;
   });
-
-  function openTaskInDrawer(item: EmployeeTaskItem) {
-    setSelectedTaskStatus(item.status);
-    setSelectedTaskItem({
-      id: item.id,
-      title: item.title,
-      description: `Deliverable under ${item.projectOrTeam}.`,
-      priority: item.priority,
-      dueDate: item.dueDate,
-      assignmentType: item.assignmentType,
-      requiresReview: item.assignmentType !== 'self',
-      status: 'active',
-      department: { id: 'dept', name: item.projectOrTeam },
-      creator: { id: 'lead', displayName: 'Department Leadership' },
-      progress: { done: item.status === 'done' ? 1 : 0, total: 1 },
-      createdAt: item.dueDate,
-    });
-  }
 
   return (
     <section className="flex flex-col gap-5 rounded-[2rem] border border-[#23302B] bg-[#131A17] p-4 sm:p-6 md:p-7">
@@ -178,15 +133,6 @@ export function MyTasksTable({ tasks }: MyTasksTableProps) {
             ))}
           </div>
 
-          <button
-            type="button"
-            onClick={() => setCreateOpen(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-full bg-[#2E8B57] px-3 text-xs font-semibold text-[#F0F5F2] transition-colors hover:bg-[#4CAF7D] hover:text-[#0B0F0E]"
-          >
-            <Plus className="h-3.5 w-3.5" />
-            <span>New Task</span>
-          </button>
-
           <Link
             href="/tasks"
             className="inline-flex h-8 items-center rounded-full border border-[#23302B] bg-[#0B0F0E] px-3 text-xs font-medium text-[#4CAF7D] transition-colors hover:border-[#2E8B57]"
@@ -208,9 +154,9 @@ export function MyTasksTable({ tasks }: MyTasksTableProps) {
             const priorityInfo = PRIORITY_META[task.priority];
 
             return (
-              <article
+              <Link
                 key={task.id}
-                onClick={() => openTaskInDrawer(task)}
+                href={`/tasks?taskId=${encodeURIComponent(task.id)}`}
                 className="group relative flex cursor-pointer flex-col justify-between overflow-hidden rounded-2xl border border-[#23302B] bg-[#0B0F0E]/60 p-4 transition-all duration-200 hover:-translate-y-0.5 hover:border-[#2E8B57]/60"
               >
                 <div className="space-y-3">
@@ -298,73 +244,11 @@ export function MyTasksTable({ tasks }: MyTasksTableProps) {
                     )}
                   </div>
                 </div>
-              </article>
+              </Link>
             );
           })}
         </div>
       )}
-
-      <CreateTaskModal
-        open={createOpen}
-        canAssignOthers={canManage}
-        employees={[]}
-        onClose={() => setCreateOpen(false)}
-        onCreated={(created) => {
-          setAddedTasks((prev) => [
-            {
-              id: created.id,
-              title: created.title,
-              projectOrTeam: created.department?.name ?? 'My Workspace',
-              assignmentType: created.assignmentType,
-              status: 'todo',
-              priority: created.priority,
-              dueDate: created.dueDate ?? '2026-11-30',
-              dueLabel: created.dueDate ?? 'Upcoming',
-              isOverdue: false,
-              isDueSoon: false,
-            },
-            ...prev,
-          ]);
-        }}
-      />
-
-      <TaskDetailDrawer
-        task={selectedTaskItem}
-        currentStatus={selectedTaskStatus}
-        canManageTask={canManage}
-        canAssignEmployees={canManage}
-        currentUserName={currentUserName}
-        currentEmployeeId={session?.employeeId ?? null}
-        employees={[]}
-        comments={selectedTaskItem ? (commentsMap[selectedTaskItem.id] ?? []) : []}
-        onClose={() => setSelectedTaskItem(null)}
-        onStatusChanged={(taskId, nextStatus) => {
-          if (nextStatus === 'cancelled') return;
-          setSelectedTaskStatus(nextStatus);
-          setStatusOverrides((prev) => ({ ...prev, [taskId]: nextStatus }));
-        }}
-        onTaskUpdated={(updated) => {
-          setTaskUpdates((prev) => ({
-            ...prev,
-            [updated.id]: {
-              title: updated.title,
-              priority: updated.priority,
-              ...(updated.dueDate ? { dueDate: updated.dueDate } : {}),
-            },
-          }));
-        }}
-        onTaskCancelled={(taskId) => {
-          setCancelledIds((prev) => ({ ...prev, [taskId]: true }));
-          setSelectedTaskItem(null);
-        }}
-        onTaskAssignedToEmployee={() => {}}
-        onCommentAdded={(taskId, item) => {
-          setCommentsMap((prev) => ({
-            ...prev,
-            [taskId]: [...(prev[taskId] ?? []), item],
-          }));
-        }}
-      />
     </section>
   );
 }

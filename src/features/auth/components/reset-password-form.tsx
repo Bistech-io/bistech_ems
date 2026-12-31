@@ -182,6 +182,8 @@ export function ResetPasswordForm({ token }: ResetPasswordFormProps) {
 
   return (
     <motion.form
+      // Before hydration the browser submits natively; GET would put these fields in the URL
+      method="post"
       onSubmit={handleSubmit(onSubmit)}
       noValidate
       initial={false}

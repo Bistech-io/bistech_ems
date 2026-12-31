@@ -35,12 +35,20 @@ const SCOPE_ORDER: Record<ScopeLevel, number> = {
   org: 5,
 };
 
+/** View-only account: sees the Super Admin screens, while the API rejects every change. */
+export const GUEST_ROLE_NAME = 'guest';
+
+/** Add-on role held next to normal roles. It only allows announcing food on the public board. */
+export const FOOD_ANNOUNCER_ROLE_NAME = 'food_announcer';
+
 export const ROLE_LABELS: Record<string, string> = {
   super_admin: 'Super Admin',
   admin: 'Admin',
   hr_manager: 'HR Manager',
   dept_head: 'Dept Head',
   employee: 'Employee',
+  guest: 'Guest',
+  food_announcer: 'Food Announcer',
 };
 
 const ROLE_PRIORITY: Record<string, number> = {
@@ -49,6 +57,8 @@ const ROLE_PRIORITY: Record<string, number> = {
   hr_manager: 3,
   dept_head: 2,
   employee: 1,
+  // Never the primary role, so holders keep their usual dashboard.
+  food_announcer: 0,
 };
 
 const SYSTEM_ROLE_SET = new Set([
@@ -57,6 +67,8 @@ const SYSTEM_ROLE_SET = new Set([
   'dept_head',
   'department_head',
   'employee',
+  GUEST_ROLE_NAME,
+  FOOD_ANNOUNCER_ROLE_NAME,
 ]);
 
 export function isCustomRoleName(role: string): boolean {
@@ -136,6 +148,8 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<RoleName, PermissionGrantMap> = {
     'task.read': 'org',
     'task.board.team': 'org',
     'task.board.department': 'org',
+    'task.board.org': 'org',
+    'project.create': 'org',
     'task.work': 'own',
     'task.comment': 'org',
     'task.review': 'org',
@@ -165,6 +179,8 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<RoleName, PermissionGrantMap> = {
     'task.read': 'own',
     'task.board.team': 'team',
     'task.board.department': 'department',
+    'task.board.org': 'org',
+    'project.create': 'department',
     'task.work': 'own',
     'task.comment': 'own',
     'team.read': 'team',
@@ -182,6 +198,8 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<RoleName, PermissionGrantMap> = {
     'task.read': 'managed',
     'task.board.team': 'managed',
     'task.board.department': 'managed',
+    'task.board.org': 'org',
+    'project.create': 'department',
     'task.work': 'own',
     'task.comment': 'managed',
     'task.review': 'managed',
@@ -203,6 +221,8 @@ export const ROLE_DEFAULT_PERMISSIONS: Record<RoleName, PermissionGrantMap> = {
     'task.read': 'own',
     'task.board.team': 'team',
     'task.board.department': 'department',
+    'task.board.org': 'org',
+    'project.create': 'department',
     'task.work': 'own',
     'task.comment': 'own',
     'team.read': 'team',
@@ -221,6 +241,9 @@ export function authMeToUserContext(authMe: AuthMeData): UserAuthContext {
     ),
   );
   const primaryRole = resolvePrimaryRole(normalizedRoles) ?? 'employee';
+  // Guests get the Super Admin screens. This is display only: the API still treats them as guests.
+  const isGuest = normalizedRoles.includes(GUEST_ROLE_NAME);
+  const visibleRoles = normalizedRoles.length > 0 ? normalizedRoles : authMe.roles;
 
   return {
     userId: authMe.user.id,
@@ -229,8 +252,8 @@ export function authMeToUserContext(authMe: AuthMeData): UserAuthContext {
     name: authMe.user.name,
     email: authMe.user.email ?? authMe.user.username,
     roleTitle: getRoleLabel(primaryRole),
-    roles: normalizedRoles.length > 0 ? normalizedRoles : authMe.roles,
-    permissions: authMe.permissions,
+    roles: isGuest ? ['super_admin'] : visibleRoles,
+    permissions: isGuest ? ROLE_DEFAULT_PERMISSIONS.super_admin : authMe.permissions,
   };
 }
 

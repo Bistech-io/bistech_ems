@@ -55,6 +55,15 @@ afterEach(() => {
 afterAll(() => server.close());
 
 describe('Forgot, Verify OTP & Reset Password Forms', () => {
+  it.each([
+    ['ForgotPasswordForm', <ForgotPasswordForm key="forgot" />],
+    ['ResetPasswordForm', <ResetPasswordForm key="reset" token="reset-token" />],
+  ])('%s posts so a submit before hydration keeps values out of the URL', (_name, form) => {
+    const { container } = render(<QueryProvider>{form}</QueryProvider>);
+
+    expect(container.querySelector('form')).toHaveAttribute('method', 'post');
+  });
+
   it('auto-fills username from initialUsername, validates mismatch, requests 6-digit OTP, and redirects to /verify-otp', async () => {
     const user = userEvent.setup();
     let submittedPayload: { username: string; email: string } | null = null;

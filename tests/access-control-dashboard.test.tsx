@@ -5,6 +5,9 @@ import { AccessControlDashboard } from '@/features/admin/access-control/componen
 import * as accessControlApi from '@/features/admin/access-control/api';
 import * as leadershipApi from '@/features/admin/leadership/api';
 import { PERMISSION_CATALOG } from '@/features/admin/access-control/types';
+// The page loads these on demand. Loading them here keeps the tests independent of machine speed.
+import '@/features/admin/access-control/components/create-role-modal';
+import '@/features/admin/access-control/components/role-members-drawer';
 
 vi.mock('@/features/admin/access-control/api', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/features/admin/access-control/api')>();

@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { successEnvelopeSchema } from '@ems/contracts';
 import { apiRequest } from '@/lib/api/client';
+import { REFERENCE_STALE_MS } from '@/lib/api/stale-times';
 import type { OrganizationShiftSettings } from './types';
 export type { OrganizationShiftSettings };
 
@@ -110,38 +111,16 @@ export async function fetchMyAttendanceBoard(params?: {
   return res.data;
 }
 
+const myFirstCheckInResponseSchema = successEnvelopeSchema(
+  z.object({ firstCheckInDate: z.string().nullable() }),
+);
+
 export async function fetchMyFirstCheckInDate(): Promise<string | null> {
-  const board = await fetchMyAttendanceBoard({
-    from: '2020-01-01',
+  const res = await apiRequest('/attendance/me/first-check-in', {
+    method: 'GET',
+    schema: myFirstCheckInResponseSchema,
   });
-
-  let earliest: string | null = null;
-  for (const record of board.records) {
-    if (
-      !record.isDerived &&
-      (record.status === 'present' ||
-        record.status === 'late' ||
-        record.status === 'first_day' ||
-        Boolean(record.checkInAt))
-    ) {
-      if (!earliest || record.workDate < earliest) {
-        earliest = record.workDate;
-      }
-    }
-  }
-
-  if (
-    board.today.status === 'present' ||
-    board.today.status === 'late' ||
-    board.today.status === 'first_day' ||
-    Boolean(board.today.checkInAt)
-  ) {
-    if (!earliest || board.today.workDate < earliest) {
-      earliest = board.today.workDate;
-    }
-  }
-
-  return earliest;
+  return res.data.firstCheckInDate;
 }
 
 export async function queryHasUserEverCheckedIn(): Promise<boolean> {
@@ -218,73 +197,31 @@ export async function fetchOrgAttendanceRange(params: {
   return res.data;
 }
 
-export async function fetchEmployeeFirstCheckInDate(
-  employeeId: string,
-  to: string,
-): Promise<string | null> {
-  const [presentList, lateList] = await Promise.all([
-    fetchOrgAttendanceRange({
-      employeeId,
-      from: '2020-01-01',
-      to,
-      status: 'present',
-      limit: 100,
-    }).catch(() => [] as OrgAttendanceListItem[]),
-    fetchOrgAttendanceRange({
-      employeeId,
-      from: '2020-01-01',
-      to,
-      status: 'late',
-      limit: 100,
-    }).catch(() => [] as OrgAttendanceListItem[]),
-  ]);
+const firstCheckInsResponseSchema = successEnvelopeSchema(
+  z.array(z.object({ employeeId: z.string(), firstCheckInDate: z.string() })),
+);
 
-  let earliest: string | null = null;
-  for (const rec of [...presentList, ...lateList]) {
-    if (!rec.isDerived && (rec.status === 'present' || rec.status === 'late' || Boolean(rec.checkInAt))) {
-      if (!earliest || rec.workDate < earliest) {
-        earliest = rec.workDate;
-      }
-    }
-  }
-  return earliest;
+export async function fetchEmployeeFirstCheckInDate(employeeId: string): Promise<string | null> {
+  const res = await apiRequest(
+    `/attendance/first-check-ins?employeeId=${encodeURIComponent(employeeId)}`,
+    { method: 'GET', schema: firstCheckInsResponseSchema },
+  );
+  return res.data[0]?.firstCheckInDate ?? null;
 }
 
-export async function fetchOrgFirstCheckInDates(
-  to: string,
-): Promise<Record<string, string>> {
-  const [presentList, lateList] = await Promise.all([
-    fetchOrgAttendanceRange({
-      from: '2020-01-01',
-      to,
-      status: 'present',
-      limit: 100,
-    }).catch(() => [] as OrgAttendanceListItem[]),
-    fetchOrgAttendanceRange({
-      from: '2020-01-01',
-      to,
-      status: 'late',
-      limit: 100,
-    }).catch(() => [] as OrgAttendanceListItem[]),
-  ]);
-
-  const earliestByEmployee: Record<string, string> = {};
-  for (const rec of [...presentList, ...lateList]) {
-    const empId = rec.employee?.id ?? rec.employeeId;
-    if (!empId) continue;
-    if (!rec.isDerived && (rec.status === 'present' || rec.status === 'late' || Boolean(rec.checkInAt))) {
-      const current = earliestByEmployee[empId];
-      if (!current || rec.workDate < current) {
-        earliestByEmployee[empId] = rec.workDate;
-      }
-    }
-  }
-  return earliestByEmployee;
+/** First ever check-in date by employee id, for every employee the user may see. */
+export async function fetchOrgFirstCheckInDates(): Promise<Record<string, string>> {
+  const res = await apiRequest('/attendance/first-check-ins', {
+    method: 'GET',
+    schema: firstCheckInsResponseSchema,
+  });
+  return Object.fromEntries(res.data.map((row) => [row.employeeId, row.firstCheckInDate]));
 }
 
 export async function fetchOrganizationSettings(): Promise<OrganizationShiftSettings> {
   const res = await apiRequest('/organization/settings', {
     method: 'GET',
+    staleTimeMs: REFERENCE_STALE_MS,
     schema: organizationSettingsResponseSchema,
   });
   return res.data;

@@ -5,29 +5,61 @@ import {
   listCloudinaryAssets,
   uploadToCloudinary,
 } from '@/lib/cloudinary';
+import { GUEST_ROLE_NAME } from '@/lib/auth/permissions';
+import { getSession } from '@/lib/auth/session';
 
 const MAX_FILE_BYTES = 2 * 1024 * 1024; // 2 MB
 const ALLOWED_MIME_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp']);
 const AVATAR_PREFIX = 'bistech_ems/avatars/avatar_';
+const ALL_AVATARS_TTL_MS = 2 * 60_000;
+
+/** Listing every avatar is a slow Cloudinary Admin API call, so all users share one recent result. */
+let allAvatarsCache: { avatars: Record<string, string>; expiresAt: number } | null = null;
+
+function toAvatarName(userId: string): string {
+  return `avatar_${userId.replace(/[^a-zA-Z0-9_-]/g, '_')}`;
+}
+
+function unauthenticated() {
+  return NextResponse.json({ error: 'Please sign in to continue' }, { status: 401 });
+}
+
+function guestReadOnly() {
+  return NextResponse.json(
+    { error: 'Guest accounts are view-only and cannot make changes' },
+    { status: 403 },
+  );
+}
+
+async function loadAllAvatars(): Promise<Record<string, string>> {
+  if (allAvatarsCache && allAvatarsCache.expiresAt > Date.now()) {
+    return allAvatarsCache.avatars;
+  }
+  const assets = await listCloudinaryAssets('bistech_ems/avatars', 500);
+  const avatars: Record<string, string> = {};
+  for (const asset of assets) {
+    if (!asset.publicId || !asset.url) continue;
+    if (asset.publicId.startsWith(AVATAR_PREFIX)) {
+      const cleanId = asset.publicId.slice(AVATAR_PREFIX.length);
+      if (cleanId) {
+        avatars[cleanId] = asset.url;
+      }
+    }
+  }
+  allAvatarsCache = { avatars, expiresAt: Date.now() + ALL_AVATARS_TTL_MS };
+  return avatars;
+}
 
 export async function GET(request: NextRequest) {
   try {
+    if (!(await getSession())) return unauthenticated();
+
     const { searchParams } = new URL(request.url);
     const scope = searchParams.get('scope')?.trim();
 
     if (scope === 'all') {
       try {
-        const assets = await listCloudinaryAssets('bistech_ems/avatars', 500);
-        const avatars: Record<string, string> = {};
-        for (const asset of assets) {
-          if (!asset.publicId || !asset.url) continue;
-          if (asset.publicId.startsWith(AVATAR_PREFIX)) {
-            const cleanId = asset.publicId.slice(AVATAR_PREFIX.length);
-            if (cleanId) {
-              avatars[cleanId] = asset.url;
-            }
-          }
-        }
+        const avatars = await loadAllAvatars();
         return NextResponse.json(
           {
             success: true,
@@ -57,10 +89,8 @@ export async function GET(request: NextRequest) {
       });
     }
 
-    const cleanId = userId.replace(/[^a-zA-Z0-9_-]/g, '_');
-    const targetPublicId = `bistech_ems/avatars/avatar_${cleanId}`;
+    const targetPublicId = `bistech_ems/avatars/${toAvatarName(userId)}`;
 
-    // Strictly fetch only the authenticated user's specific avatar asset
     const directAsset = await getCloudinaryAsset(targetPublicId);
     if (directAsset) {
       return NextResponse.json({
@@ -85,9 +115,20 @@ export async function GET(request: NextRequest) {
 
 export async function POST(request: NextRequest) {
   try {
+    const session = await getSession();
+    if (!session) return unauthenticated();
+    if (session.roles.includes(GUEST_ROLE_NAME)) return guestReadOnly();
+
     const formData = await request.formData();
     const file = formData.get('file');
-    const rawUserId = formData.get('userId');
+    const requestedUserId = formData.get('userId');
+
+    if (requestedUserId && requestedUserId !== session.user.id) {
+      return NextResponse.json(
+        { error: 'You can only change your own photo' },
+        { status: 403 },
+      );
+    }
 
     if (!file || !(file instanceof File)) {
       return NextResponse.json(
@@ -113,18 +154,13 @@ export async function POST(request: NextRequest) {
     const arrayBuffer = await file.arrayBuffer();
     const buffer = Buffer.from(arrayBuffer);
 
-    let publicId: string | undefined;
-    if (typeof rawUserId === 'string' && rawUserId.trim()) {
-      const cleanId = rawUserId.trim().replace(/[^a-zA-Z0-9_-]/g, '_');
-      publicId = `avatar_${cleanId}`;
-    }
-
     const result = await uploadToCloudinary(buffer, file.type, {
       folder: 'bistech_ems/avatars',
-      publicId,
+      publicId: toAvatarName(session.user.id),
       overwrite: true,
       invalidate: true,
     });
+    allAvatarsCache = null;
 
     return NextResponse.json({
       success: true,
@@ -140,6 +176,10 @@ export async function POST(request: NextRequest) {
 
 export async function DELETE(request: NextRequest) {
   try {
+    const session = await getSession();
+    if (!session) return unauthenticated();
+    if (session.roles.includes(GUEST_ROLE_NAME)) return guestReadOnly();
+
     const body = await request.json().catch(() => null);
     const publicId = body?.publicId;
 
@@ -158,7 +198,15 @@ export async function DELETE(request: NextRequest) {
       );
     }
 
+    if (publicId !== `bistech_ems/avatars/${toAvatarName(session.user.id)}`) {
+      return NextResponse.json(
+        { error: 'You can only remove your own photo' },
+        { status: 403 },
+      );
+    }
+
     await deleteFromCloudinary(publicId);
+    allAvatarsCache = null;
 
     return NextResponse.json({ success: true });
   } catch (error) {
