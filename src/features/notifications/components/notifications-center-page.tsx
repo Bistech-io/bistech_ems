@@ -24,6 +24,7 @@ import {
   StickyNote,
   UserCheck,
   Users,
+  Utensils,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
@@ -75,6 +76,13 @@ function NotificationIconBadge({ type }: { type: string }) {
     return (
       <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#2E8B57]/40 bg-[#1F5C3A]/35 text-[#4CAF7D]">
         <Pin className="h-4 w-4" />
+      </span>
+    );
+  }
+  if (type === 'board.food_menu.announced') {
+    return (
+      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-[#F59E0B]/35 bg-[#F59E0B]/15 text-[#F59E0B]">
+        <Utensils className="h-4 w-4" />
       </span>
     );
   }

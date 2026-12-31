@@ -11,7 +11,6 @@ import {
   Send,
   StickyNote,
   Trash2,
-  Utensils,
   X,
 } from 'lucide-react';
 import {
@@ -22,7 +21,6 @@ import {
   SIDE_PANEL_TRANSITION,
 } from '@/lib/ui/motion';
 import { useRegisterRightDrawer, useSwipeRightToClose } from '@/lib/ui/right-drawer';
-import { cn } from '@/lib/utils';
 import {
   createBoardComment,
   deleteBoardComment,
@@ -34,10 +32,8 @@ import {
   MINI_STICKY_COLORS,
   OPINION_STICKY_PALETTES,
   PUSHPIN_COLORS,
-  formatFoodDate,
   formatNoticeTimeRemaining,
   hashString,
-  isFoodAnnouncement,
   type BoardCommentItem,
   type BoardPostItem,
 } from '../types';
@@ -158,7 +154,6 @@ export function BoardPostDetailModal({
     }
   }
 
-  const isFood = post ? isFoodAnnouncement(post) : false;
   const hash = post ? hashString(post.id) : 0;
   const stickyPalette = OPINION_STICKY_PALETTES[hash % OPINION_STICKY_PALETTES.length];
   const pinColor = PUSHPIN_COLORS[hash % PUSHPIN_COLORS.length];
@@ -173,7 +168,7 @@ export function BoardPostDetailModal({
           className="fixed inset-0 z-50 flex justify-end"
           role="dialog"
           aria-modal="true"
-          aria-label={`${isFood ? 'Food menu' : post.isNotice ? 'Notice' : 'Opinion'} details: ${post.subject}`}
+          aria-label={`${post.isNotice ? 'Notice' : 'Opinion'} details: ${post.subject}`}
         >
           <motion.div
             initial={{ opacity: 0 }}
@@ -200,15 +195,13 @@ export function BoardPostDetailModal({
             {/* Drawer Header */}
             <div className="flex items-center justify-between gap-3 border-b border-[#23302B] px-4 py-3.5 sm:px-6 sm:py-4">
               <div className="flex items-center gap-2.5">
-                {isFood ? (
-                  <Utensils className="h-4 w-4 text-[#FBBF24]" />
-                ) : post.isNotice ? (
+                {post.isNotice ? (
                   <Pin className="h-4 w-4 text-[#F87171]" />
                 ) : (
                   <StickyNote className="h-4 w-4 text-[#FBBF24]" />
                 )}
                 <span className="font-heading text-sm font-bold text-[#F0F5F2]">
-                  {isFood ? 'Food Menu' : post.isNotice ? 'Pinned Notice' : 'Opinion Sticky Note'}
+                  {post.isNotice ? 'Pinned Notice' : 'Opinion Sticky Note'}
                 </span>
               </div>
 
@@ -248,10 +241,7 @@ export function BoardPostDetailModal({
               {/* Mother Notice Paper or Opinion Sticky Note */}
               {post.isNotice ? (
                 <div
-                  className={cn(
-                    'board-notice-paper relative overflow-hidden rounded-[8px] border border-[#E5DEC9] px-4 pb-5 pt-8 sm:rounded-md sm:px-6 sm:pb-6 sm:pt-9',
-                    isFood && 'board-food-paper',
-                  )}
+                  className="board-notice-paper relative overflow-hidden rounded-[8px] border border-[#E5DEC9] px-4 pb-5 pt-8 sm:rounded-md sm:px-6 sm:pb-6 sm:pt-9"
                 >
                   <span
                     aria-hidden="true"
@@ -261,23 +251,15 @@ export function BoardPostDetailModal({
                     }}
                   />
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5DEC9] pb-2.5">
-                    {isFood ? (
-                      <span className="food-badge inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em]">
-                        <Utensils aria-hidden="true" className="h-3 w-3" />
-                        Food Menu
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#DC2626]/20 bg-[#DC2626]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#B91C1C]">
-                        <span
-                          aria-hidden="true"
-                          className="h-1.5 w-1.5 rounded-full bg-[#DC2626]"
-                        />
-                        Official Notice
-                      </span>
-                    )}
+                    <span className="inline-flex items-center gap-1.5 whitespace-nowrap rounded-full border border-[#DC2626]/20 bg-[#DC2626]/10 px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.08em] text-[#B91C1C]">
+                      <span
+                        aria-hidden="true"
+                        className="h-1.5 w-1.5 rounded-full bg-[#DC2626]"
+                      />
+                      Official Notice
+                    </span>
                     <span className="paper-ink-muted inline-flex items-center whitespace-nowrap rounded-full bg-[#EFE9D8]/85 px-2.5 py-0.5 text-[11.5px] font-medium sm:text-xs">
-                      {BOARD_CATEGORY_LABELS[post.category]} ·{' '}
-                      {isFood ? formatFoodDate(post) : formatDate(post.createdAt)}
+                      {BOARD_CATEGORY_LABELS[post.category]} · {formatDate(post.createdAt)}
                     </span>
                   </div>
                   <h3 className="paper-ink mt-3.5 break-words font-heading text-lg font-bold leading-snug sm:text-xl">
@@ -288,11 +270,11 @@ export function BoardPostDetailModal({
                   </p>
                   <div className="paper-ink-muted mt-5 flex flex-wrap items-center justify-between gap-2 border-t border-dashed border-[#D6CEB8] pt-3 text-xs">
                     <span className="truncate">
-                      {isFood ? 'Announced by' : 'Pinned by'}{' '}
+                      Pinned by{' '}
                       <strong className="paper-ink">{post.submitter.displayName}</strong>
                     </span>
                     <div className="flex flex-wrap items-center gap-2">
-                      {!isFood && post.pinExpiresAt && (
+                      {post.pinExpiresAt && (
                         <span className="inline-flex items-center gap-1 rounded-full border border-[#B45309]/25 bg-[#FEF3C7]/85 px-2 py-0.5 text-[11px] font-medium text-[#92400E]">
                           <Clock className="h-3 w-3 shrink-0" />
                           {formatNoticeTimeRemaining(post.pinExpiresAt)} · {formatDate(post.pinExpiresAt)}
