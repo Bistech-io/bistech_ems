@@ -2,6 +2,7 @@
 
 import {
     useCallback,
+    useEffect,
     useMemo,
     useRef,
     useState,
@@ -46,6 +47,8 @@ interface DockSlot {
     label: string;
     icon: ComponentType<{ className?: string; strokeWidth?: number }>;
     href?: string;
+    /** Depends on the role, so a placeholder stands in until the role arrives. */
+    isPending?: boolean;
 }
 
 const CUTE_SPRING = {
@@ -57,8 +60,8 @@ const CUTE_SPRING = {
 
 const DOCK_EASE = SMOOTH_EASE_IN_OUT;
 
-/** Every role has these six; the menu button comes on top for some. */
-const PLACEHOLDER_ICONS = 6;
+/** The script in the root layout reads this before the first paint, to keep room for the menu. */
+const DOCK_MENU_STORAGE_KEY = "bistech_ems_dock_menu";
 
 function normalizePath(path: string): string {
     if (!path) return "/";
@@ -100,8 +103,6 @@ export function MobileBottomNav({
             ));
 
     const slots: DockSlot[] = useMemo(() => {
-        if (!isRoleReady) return [];
-
         const items: DockSlot[] = [
             {
                 id: "dashboard",
@@ -139,6 +140,7 @@ export function MobileBottomNav({
                       label: "Own Attendance",
                       icon: Clock,
                       href: "/attendance",
+                      isPending: !isRoleReady,
                   },
             {
                 id: "profile",
@@ -153,14 +155,24 @@ export function MobileBottomNav({
                 id: "menu",
                 label: "Open full navigation menu",
                 icon: Menu,
+                isPending: !isRoleReady,
             });
         }
 
         return items;
     }, [isEmployeeOnly, isRoleReady, isSuperAdmin]);
 
+    useEffect(() => {
+        if (!isRoleReady) return;
+        try {
+            if (isEmployeeOnly) localStorage.removeItem(DOCK_MENU_STORAGE_KEY);
+            else localStorage.setItem(DOCK_MENU_STORAGE_KEY, "1");
+        } catch {
+            // Storage is blocked: the icons only move a little when the role arrives.
+        }
+    }, [isEmployeeOnly, isRoleReady]);
+
     const routeActiveSlotId: DockSlotId | null = useMemo(() => {
-        if (!isRoleReady) return null;
         if (matchesPrefix(pathname, "/dashboard")) return "dashboard";
         if (matchesPrefix(pathname, "/tasks")) return "tasks";
         if (matchesPrefix(pathname, "/board")) return "board";
@@ -174,6 +186,7 @@ export function MobileBottomNav({
             return "attendance";
         }
         if (matchesPrefix(pathname, "/account/profile")) return "profile";
+        if (!isRoleReady) return null;
         return isEmployeeOnly ? null : "menu";
     }, [isEmployeeOnly, isRoleReady, isSuperAdmin, pathname]);
 
@@ -242,116 +255,112 @@ export function MobileBottomNav({
                             className="liquid-dock-caustic pointer-events-none absolute inset-0 z-0 rounded-full"
                         />
 
-                        {/* Before the role arrives: quiet placeholders; the icons fade in once it loads */}
-                        {!isRoleReady ? (
-                            <div
-                                aria-busy="true"
-                                className="relative z-10 grid h-full grid-cols-6 items-center justify-items-center gap-0.5"
-                            >
-                                {Array.from({ length: PLACEHOLDER_ICONS }, (_, i) => (
-                                    <span
-                                        key={i}
-                                        className="liquid-dock-placeholder h-[21px] w-[21px] rounded-[7px] motion-safe:animate-pulse"
-                                    />
-                                ))}
-                            </div>
-                        ) : (
-                            <motion.div
-                                initial={{ opacity: 0, scale: 0.94 }}
-                                animate={{ opacity: 1, scale: 1 }}
-                                transition={{ duration: 0.22, ease: DOCK_EASE }}
-                                className={cn(
-                                    "relative z-10 grid h-full items-center gap-0.5",
-                                    slots.length === 6
-                                        ? "grid-cols-6"
-                                        : "grid-cols-7",
-                                )}
-                            >
-                                {slots.map((slot) => {
-                                    const Icon = slot.icon;
-                                    const isActive = activeSlotId === slot.id;
-
-                                    const innerContent = (
-                                        <div className="relative flex h-full w-full flex-col items-center justify-center">
-                                            <motion.span
-                                                whileTap={{
-                                                    scale: isActive ? 1.12 : 0.84,
-                                                }}
-                                                animate={{
-                                                    scale: isActive ? 1.24 : 1,
-                                                    y: isActive ? -2 : 0,
-                                                }}
-                                                transition={CUTE_SPRING}
-                                                className="flex items-center justify-center"
-                                            >
-                                                <Icon
-                                                    className="h-[21px] w-[21px]"
-                                                    strokeWidth={
-                                                        isActive ? 2.45 : 1.85
-                                                    }
-                                                />
-                                            </motion.span>
-
-                                            {isActive && (
-                                                <motion.span
-                                                    layoutId="mobile-cute-dot"
-                                                    transition={CUTE_SPRING}
-                                                    aria-hidden="true"
-                                                    className="liquid-dock-dot pointer-events-none absolute bottom-[2px] h-[3.5px] w-[3.5px] rounded-full"
-                                                />
-                                            )}
-                                        </div>
-                                    );
-
-                                    const itemClassName = cn(
-                                        "liquid-dock-item relative flex h-11 w-full items-center justify-center rounded-full select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60",
-                                        isActive
-                                            ? "liquid-dock-item-active"
-                                            : "liquid-dock-item-idle",
-                                    );
-
-                                    if (slot.id === "menu") {
-                                        return (
-                                            <button
-                                                key={slot.id}
-                                                type="button"
-                                                onClick={() => {
-                                                    setPendingNav(null);
-                                                    onOpenSidebar();
-                                                }}
-                                                aria-label={slot.label}
-                                                title={slot.label}
-                                                aria-expanded={isSidebarOpen}
-                                                className={itemClassName}
-                                            >
-                                                {innerContent}
-                                            </button>
-                                        );
-                                    }
-
+                        {/* Icons every role has show at once; only role-dependent ones wait */}
+                        <div
+                            aria-busy={!isRoleReady}
+                            className="relative z-10 grid h-full auto-cols-fr grid-flow-col items-center gap-0.5"
+                        >
+                            {slots.map((slot) => {
+                                if (slot.isPending) {
                                     return (
-                                        <Link
+                                        <span
                                             key={slot.id}
-                                            href={slot.href!}
-                                            onClick={() =>
-                                                setPendingNav({
-                                                    slotId: slot.id,
-                                                    fromPathname: pathname,
-                                                })
-                                            }
+                                            aria-hidden="true"
+                                            className={cn(
+                                                "h-11 w-full items-center justify-center",
+                                                slot.id === "menu"
+                                                    ? "liquid-dock-menu-room"
+                                                    : "flex",
+                                            )}
+                                        >
+                                            <span className="liquid-dock-placeholder h-[21px] w-[21px] rounded-[7px]" />
+                                        </span>
+                                    );
+                                }
+
+                                const Icon = slot.icon;
+                                const isActive = activeSlotId === slot.id;
+
+                                const innerContent = (
+                                    <div className="relative flex h-full w-full flex-col items-center justify-center">
+                                        <motion.span
+                                            whileTap={{
+                                                scale: isActive ? 1.12 : 0.84,
+                                            }}
+                                            animate={{
+                                                scale: isActive ? 1.24 : 1,
+                                                y: isActive ? -2 : 0,
+                                            }}
+                                            transition={CUTE_SPRING}
+                                            className="flex items-center justify-center"
+                                        >
+                                            <Icon
+                                                className="h-[21px] w-[21px]"
+                                                strokeWidth={
+                                                    isActive ? 2.45 : 1.85
+                                                }
+                                            />
+                                        </motion.span>
+
+                                        {isActive && (
+                                            <motion.span
+                                                layoutId="mobile-cute-dot"
+                                                transition={CUTE_SPRING}
+                                                aria-hidden="true"
+                                                className="liquid-dock-dot pointer-events-none absolute bottom-[2px] h-[3.5px] w-[3.5px] rounded-full"
+                                            />
+                                        )}
+                                    </div>
+                                );
+
+                                const itemClassName = cn(
+                                    "liquid-dock-item relative flex h-11 w-full items-center justify-center rounded-full select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/60",
+                                    isActive
+                                        ? "liquid-dock-item-active"
+                                        : "liquid-dock-item-idle",
+                                );
+
+                                if (slot.id === "menu") {
+                                    return (
+                                        <button
+                                            key={slot.id}
+                                            type="button"
+                                            onClick={() => {
+                                                setPendingNav(null);
+                                                onOpenSidebar();
+                                            }}
                                             aria-label={slot.label}
                                             title={slot.label}
-                                            aria-current={
-                                                isActive ? "page" : undefined
-                                            }
+                                            aria-expanded={isSidebarOpen}
                                             className={itemClassName}
                                         >
                                             {innerContent}
-                                        </Link>
+                                        </button>
                                     );
-                                })}
-                            </motion.div>
-                        )}
+                                }
+
+                                return (
+                                    <Link
+                                        key={slot.id}
+                                        href={slot.href!}
+                                        onClick={() =>
+                                            setPendingNav({
+                                                slotId: slot.id,
+                                                fromPathname: pathname,
+                                            })
+                                        }
+                                        aria-label={slot.label}
+                                        title={slot.label}
+                                        aria-current={
+                                            isActive ? "page" : undefined
+                                        }
+                                        className={itemClassName}
+                                    >
+                                        {innerContent}
+                                    </Link>
+                                );
+                            })}
+                        </div>
                     </motion.div>
                 </nav>
             )}

@@ -241,7 +241,7 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
     expect(mockSignOut).toHaveBeenCalledTimes(1);
   });
 
-  it('shows placeholders in the glass capsule, at its final width, before role finishes loading', () => {
+  it('shows the icons every role has before the role loads, and placeholders only for the others', () => {
     vi.mocked(authProvider.useAuth).mockReturnValue({
       user: null,
       activeRole: null,
@@ -253,8 +253,17 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
 
     const mobileNav = screen.getByRole('navigation', { name: /Mobile Quick Navigation/i });
     expect(mobileNav).toBeInTheDocument();
-    expect(mobileNav.querySelectorAll('button, a')).toHaveLength(0);
-    expect(mobileNav.querySelectorAll('.liquid-dock-placeholder')).toHaveLength(6);
+    const hrefs = () =>
+      Array.from(mobileNav.querySelectorAll('a')).map((link) => link.getAttribute('href'));
+    expect(hrefs()).toEqual(['/dashboard', '/board', '/tasks', '/remote-workspace', '/account/profile']);
+    expect(within(mobileNav).getByRole('link', { name: /Public Board/i })).toHaveAttribute(
+      'aria-current',
+      'page',
+    );
+    expect(within(mobileNav).queryByRole('button')).not.toBeInTheDocument();
+    // Attendance, and the menu button that CSS only shows when this browser had it last time.
+    expect(mobileNav.querySelectorAll('.liquid-dock-placeholder')).toHaveLength(2);
+    expect(mobileNav.querySelectorAll('.liquid-dock-menu-room')).toHaveLength(1);
 
     vi.mocked(authProvider.useAuth).mockReturnValue({
       user: { userId: 'u-emp', name: 'Saad', roles: ['employee'], permissions: {} },
@@ -265,6 +274,27 @@ describe('MobileBottomNav & Sidebar Mobile Toggle', () => {
     expect(mobileNav.querySelectorAll('.liquid-dock-placeholder')).toHaveLength(0);
     expect(mobileNav.querySelectorAll('button, a')).toHaveLength(6);
     expect(document.querySelector('.liquid-dock-nav')!.className).toBe(before);
+  });
+
+  it('remembers whether the menu button was shown, so its room is kept on the next load', () => {
+    const saved = new Map<string, string>();
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => saved.get(key) ?? null,
+      setItem: (key: string, value: string) => saved.set(key, value),
+      removeItem: (key: string) => saved.delete(key),
+    });
+    const { unmount } = render(<Sidebar />);
+    expect(saved.get('bistech_ems_dock_menu')).toBe('1');
+    unmount();
+
+    vi.mocked(authProvider.useAuth).mockReturnValue({
+      user: { userId: 'u-emp', name: 'Test Employee', roles: ['employee'], permissions: {} },
+      activeRole: 'employee',
+      isLoading: false,
+    } as unknown as ReturnType<typeof authProvider.useAuth>);
+    render(<Sidebar />);
+    expect(saved.has('bistech_ems_dock_menu')).toBe(false);
+    vi.unstubAllGlobals();
   });
 
   it('immediately highlights a clicked icon before pathname finishes updating', () => {
