@@ -105,7 +105,7 @@ export function KanbanView(props: KanbanViewProps) {
                 <article
                   key={t.id}
                   className={`kc ${t.status}`}
-                  draggable={!readOnly}
+                  draggable={!readOnly && t.canEdit}
                   onDragStart={(e) => {
                     e.dataTransfer.setData('text/plain', t.id);
                     e.dataTransfer.effectAllowed = 'move';
@@ -138,7 +138,7 @@ export function KanbanView(props: KanbanViewProps) {
                       {formatDate(t.dueDate)}
                     </span>
                   </div>
-                  {!readOnly && (
+                  {!readOnly && t.canEdit && (
                     <select
                       aria-label={`Move ${t.ref ?? t.title} to`}
                       value={t.status}
