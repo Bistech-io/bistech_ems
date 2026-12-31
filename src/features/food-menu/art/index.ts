@@ -1,3 +1,5 @@
+// Next.js only writes next-env.d.ts on a build, so name its types for *.svg here
+/// <reference types="next/image-types/global" />
 import type { FoodDishCode } from '../dishes';
 import plainRice from './plain-rice.svg';
 import polao from './polao.svg';
