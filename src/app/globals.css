@@ -1482,31 +1482,40 @@ html.light .liquid-dock-shell::before {
     );
 }
 
-/* Bottom dock: Safari (WebKit) renders the clear glass well; other browsers get a more solid one so
-   the icons stay readable. Only WebKit knows this system font keyword, so it tells them apart. */
+/* Only Safari (WebKit) keeps the live blur. Elsewhere it is worked out again on every frame and made
+   the bars lag, so they get a solid background instead. Only WebKit knows this system font
+   keyword, so it tells them apart. */
 @supports not (font: -apple-system-body) {
-    /* Blur only: boosting the colors here turns the cream page behind the bars yellow. */
-    html.light .liquid-dock-shell {
-        backdrop-filter: blur(14px) !important;
-    }
-
-    .liquid-dock-nav {
+    .liquid-dock-shell {
         background: linear-gradient(
             155deg,
-            rgba(22, 29, 26, 0.8) 0%,
-            rgba(13, 18, 16, 0.86) 52%,
-            rgba(20, 27, 24, 0.8) 100%
+            #161d1a 0%,
+            #0d1210 52%,
+            #141b18 100%
         );
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
     }
 
-    html.light .liquid-dock-nav {
+    html.light .liquid-dock-shell {
         background: linear-gradient(
             155deg,
-            rgba(255, 255, 255, 0.84) 0%,
-            rgba(250, 248, 243, 0.76) 52%,
-            rgba(248, 245, 238, 0.84) 100%
+            #ffffff 0%,
+            #fbf9f4 52%,
+            #f9f6f0 100%
         ) !important;
+        -webkit-backdrop-filter: none !important;
+        backdrop-filter: none !important;
     }
+}
+
+/* Room for the menu button while the role loads, if this browser showed it last time. */
+.liquid-dock-menu-room {
+    display: none;
+}
+
+html[data-dock-menu] .liquid-dock-menu-room {
+    display: flex;
 }
 
 .liquid-dock-placeholder {
@@ -1599,8 +1608,13 @@ html.light .liquid-dock-dot {
 
 .liquid-dock-item-active {
     color: #ffffff;
-    filter: drop-shadow(0 0 10px rgba(255, 255, 255, 0.55))
-        drop-shadow(0 2px 5px rgba(0, 0, 0, 0.45));
+    /* A painted glow: a filter here is drawn again on every frame of the icon animation. */
+    background: radial-gradient(
+        circle at 50% 46%,
+        rgba(255, 255, 255, 0.2) 0,
+        rgba(255, 255, 255, 0.07) 13px,
+        transparent 21px
+    );
 }
 
 html.light .liquid-dock-item-idle {
@@ -1614,7 +1628,12 @@ html.light .liquid-dock-item-idle:active {
 
 html.light .liquid-dock-item-active {
     color: #0d0e0d !important;
-    filter: drop-shadow(0 2px 6px rgba(0, 0, 0, 0.22)) !important;
+    background: radial-gradient(
+        circle at 50% 50%,
+        rgba(20, 24, 21, 0.1) 0,
+        rgba(20, 24, 21, 0.04) 13px,
+        transparent 21px
+    );
 }
 
 html.light .liquid-dock-item:focus-visible {
